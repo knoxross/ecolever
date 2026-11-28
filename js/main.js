@@ -305,3 +305,9 @@ document.addEventListener('click', function(e){
   upd();
   window.addEventListener('scroll', upd, { passive: true });
 })();
+
+/* 11/29 '이렇게 나옵니다' 15초 영상: 움직임 줄이기 설정이면 자동재생 대신 재생 버튼 */
+(function(){
+  var v = document.querySelector('.see-vid video'); if(!v) return;
+  try{ if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){ v.removeAttribute('autoplay'); v.pause(); v.controls = true; } }catch(e){}
+})();
