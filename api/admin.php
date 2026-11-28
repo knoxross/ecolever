@@ -321,7 +321,7 @@ if ($f === 'visits') {
   for ($i = 0; $i < 14; $i++) { $x = pv_day(date('Y-m-d', strtotime("-$i day")));
     if (!empty($x['sd'])) { foreach ($x['sd'] as $a => $b) $src[$a] = ($src[$a] ?? 0) + (int)$b; } else { foreach ($x['sc'] as $a => $b) { $z = $old2sd[$a] ?? 'etc'; $src[$z] = ($src[$z] ?? 0) + (int)$b; } }
     foreach ($x['p'] as $a => $b) $tp[$a] = ($tp[$a] ?? 0) + (int)$b; foreach ($x['dv'] as $a => $b) $dv[$a] = ($dv[$a] ?? 0) + (int)$b; }
-  $sT = max(1, array_sum($src)); arsort($src); $srcT = '<div class="wrap2"><table><tr><th>들어온 경로</th><th style="text-align:right">사람</th><th style="text-align:right">비율</th></tr>';
+  $sT = max(1, array_sum($src)); arsort($src); $srcT = '<div class="wrap2"><table><tr><th>들어온 경로</th><th style="text-align:right;white-space:nowrap">사람</th><th style="text-align:right">비율</th></tr>';
   foreach ($SD as $k => $nm) if (!isset($src[$k])) $src[$k] = 0;
   foreach ($src as $k => $v) $srcT .= '<tr><td>' . eco_h($SD[$k] ?? $k) . '</td><td style="text-align:right">' . (int)$v . '</td><td style="text-align:right">' . round($v * 100 / $sT) . '%</td></tr>';
   $srcT .= '</table></div><p class="note">최근 14일, 그날 첫 방문 기준. 메일(DM) = 메일 링크(utm)나 웹메일에서 온 사람. 11/28 이전 날은 검색 엔진을 나누지 못해 \'검색 · 기타\'로 셉니다.</p>';
@@ -387,7 +387,7 @@ if ($f === 'visits') {
   if ($days >= 7) { $s7 = pv_sum(7); $range .= $big('최근 7일 방문', (int)$s7['uv'] . '명', '신규 ' . (int)$s7['nv'] . ' · 재방문 ' . max(0, (int)$s7['uv'] - (int)$s7['nv']), '날짜별 방문을 더한 값'); }
   if ($days >= 30) { $s30 = pv_sum(30); $range .= $big('최근 30일 방문', (int)$s30['uv'] . '명', '신규 ' . (int)$s30['nv'] . ' · 재방문 ' . max(0, (int)$s30['uv'] - (int)$s30['nv']), '날짜별 방문을 더한 값'); }
 
-  $css = '<style>.cards .lbl{font-weight:700;font-size:14px}.cards .v{font-size:30px}.cards .sub{font-size:13px;font-weight:700;color:#7a4b12;margin:2px 0}.cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}'
+  $css = '<style>.cards .lbl{font-weight:700;font-size:14px}.cards .v{font-size:26px;line-height:1.2}.cards .sub{font-size:13px;font-weight:700;color:#7a4b12;margin:2px 0}.cards{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}.cards .card{min-width:0;overflow-wrap:anywhere}'
     . '.since{background:#fff;border:1px dashed var(--l);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--m)}'
     . '.vtabs{display:flex;margin:6px 0 10px;border:1px solid var(--g);border-radius:10px;overflow:hidden;max-width:420px}.vtabs a{flex:1;text-align:center;padding:9px 0;font-weight:700;text-decoration:none;color:var(--g);background:#fff}.vtabs a.on{background:var(--g);color:#fff}'
     . '.terms{background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}.terms summary{font-weight:700;cursor:pointer}.terms ul{margin:6px 0 0;padding-left:18px}.terms li{margin:3px 0}'
