@@ -1,0 +1,13 @@
+# 화면의 한국어가 영·중·일 사전에 빠졌으면 PR 검사를 실패로 표시합니다.
+name: i18n-check
+on:
+  pull_request:
+    paths: ['index.html', 'guide/**', 'js/**', 'tools/check_i18n.mjs', 'tools/i18n-exceptions.json', '.github/workflows/i18n-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/check_i18n.mjs
