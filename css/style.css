@@ -581,3 +581,6 @@ a{color:inherit;}
   .see-card{width:208px;}
   .see-head{margin-bottom:10px;}
 }
+
+/* 11/29 뼈대: 아주 좁은 화면(340 이하) — 전화번호가 오른쪽 여백 안에, 맨 위로 단추가 바닥글 글자를 가리지 않게 */
+@media(max-width:340px){.masthead-top{gap:6px;}.masthead-tel{font-size:13px;}.footer-bottom{padding-right:56px;}}

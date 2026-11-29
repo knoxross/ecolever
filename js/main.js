@@ -316,3 +316,12 @@ document.addEventListener('click', function(e){
   var v = document.querySelector('.see-vid video'); if(!v) return;
   try{ if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){ v.removeAttribute('autoplay'); v.pause(); v.controls = true; } }catch(e){}
 })();
+
+/* 11/29 바닥글 '개인정보 수집·이용 안내': 문의서 안의 안내 상자를 펼쳐 보여 줌(가이드 쪽에서 /#privacyBox 로 와도 같음) */
+(function(){
+  var box = document.getElementById('privacyBox'), t = document.querySelector('.privacy-toggle');
+  if(!box) return;
+  function open(){ box.hidden = false; if(t){ t.setAttribute('aria-expanded', 'true'); t.textContent = '접기'; } box.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+  document.querySelectorAll('a[href="#privacyBox"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); open(); }); });
+  if(location.hash === '#privacyBox') window.addEventListener('load', open);
+})();
