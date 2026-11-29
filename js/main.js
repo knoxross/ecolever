@@ -67,6 +67,7 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
   const cap = document.getElementById('docLightboxCaption');
   let lastFocus = null;
 
+  // 11/29 휴대폰 ‹ 뒤로: 확대 사진이 열린 상태에서 뒤로 = 사진만 닫힘(사이트 밖으로 안 나감)
   function open(btn){
     const img = btn.querySelector('img');
     lbImg.src = img.src;
@@ -75,19 +76,23 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
     lastFocus = btn;
     lb.hidden = false;
     document.body.style.overflow = 'hidden';
+    try{ if(!(history.state && history.state.ecoLb)) history.pushState({ ecoLb: 1 }, ''); }catch(_){}
     lb.querySelector('.doc-lightbox-close').focus();
   }
-  function close(){
+  function close(fromBack){
     if(lb.hidden) return;
     lb.hidden = true;
     document.body.style.overflow = '';
-    if(lastFocus) lastFocus.focus();
+    if(lastFocus) lastFocus.focus({ preventScroll: true });
+    // 닫기·바깥 누름·Esc로 닫을 때는 열 때 넣은 기록 한 칸을 되돌려, 다음 뒤로가 정상 동작하게 함
+    if(!fromBack){ try{ if(history.state && history.state.ecoLb) history.back(); }catch(_){} }
   }
   document.querySelectorAll('.doc-thumb').forEach(function(btn){
     btn.addEventListener('click', function(){ open(btn); });
   });
-  lb.addEventListener('click', function(e){ if(e.target !== lbImg) close(); });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  lb.addEventListener('click', function(e){ if(e.target !== lbImg) close(false); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(false); });
+  window.addEventListener('popstate', function(){ close(true); });
 })();
 
 /* ---- YouTube videos ----
