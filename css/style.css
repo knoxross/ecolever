@@ -584,3 +584,16 @@ a{color:inherit;}
 
 /* 11/29 뼈대: 아주 좁은 화면(340 이하) — 전화번호가 오른쪽 여백 안에, 맨 위로 단추가 바닥글 글자를 가리지 않게 */
 @media(max-width:340px){.masthead-top{gap:6px;}.masthead-tel{font-size:13px;}.footer-bottom{padding-right:56px;}}
+
+/* 11/29 언어 고르기(js/i18n.js): 메뉴 줄 끝, 번역 안내 줄. 한국어 화면에는 .i18n-only 가 보이지 않음 */
+.lang-sel{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 4px;min-height:32px;max-width:88px;margin-left:6px;cursor:pointer;align-self:center;}
+html:not(:lang(ko)) .calc-seg b{white-space:nowrap;}
+html:lang(ko) .i18n-only{display:none;}
+html.i18n-wait body{visibility:hidden;}
+.i18n-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;padding:6px 16px;background:var(--moss-soft);font-size:12.5px;color:var(--body);text-align:center;}
+.i18n-bar button{font:inherit;font-weight:700;color:var(--moss);background:none;border:0;padding:6px 4px;text-decoration:underline;cursor:pointer;}
+.i18n-reply{font-size:13px;color:var(--muted);margin:0 0 10px;}
+html:lang(zh) body,html:lang(ja) body{word-break:normal;line-break:strict;}
+html:lang(zh) body{font-family:'Pretendard','Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif;}
+html:lang(ja) body{font-family:'Pretendard','Noto Sans JP','Yu Gothic','Hiragino Sans',sans-serif;}
+@media(max-width:760px){.masthead .nav-jump.has-lang{grid-template-columns:repeat(4,1fr) auto;align-items:center;}}

@@ -116,7 +116,7 @@ function parseYouTubeId(url){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'yt-btn';
-    btn.setAttribute('aria-label', title + ' 재생');
+    btn.setAttribute('aria-label', '영상 재생');
     btn.innerHTML = '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy">' +
       '<span class="yt-play" aria-hidden="true">&#9654;</span>' +
       '<span class="yt-title"></span>';
@@ -256,7 +256,7 @@ document.addEventListener('click', function(e){
       '문의내용': d.msg || '(내용 없음)'
     };
 
-    const originalBtnText = btn.textContent;
+    const originalBtnText = '견적 문의 보내기';
     btn.disabled = true;
     btn.textContent = '보내는 중…';
 
@@ -294,7 +294,7 @@ document.addEventListener('click', function(e){
     } catch(err){
       const body = Object.keys(fields).map(k => k + ': ' + fields[k]).join('\n');
       window.location.href = 'mailto:' + INQUIRY_EMAIL + '?subject=' + encodeURIComponent(subjectText) + '&body=' + encodeURIComponent(body);
-      doneEl.textContent = '자동 전송에 실패해 이메일 작성 화면을 열었습니다. 내용을 확인하고 그대로 전송해 주세요. 화면이 열리지 않으면 02-6368-9989로 전화 주시거나 ' + INQUIRY_EMAIL + '으로 직접 보내주세요.';
+      doneEl.textContent = '자동 전송에 실패해 이메일 작성 화면을 열었습니다. 내용을 확인하고 그대로 전송해 주세요. 화면이 열리지 않으면 02-6368-9989로 전화 주시거나 knox@ecolever.co.kr으로 직접 보내주세요.';
       doneEl.hidden = false;
       finish();
     }
