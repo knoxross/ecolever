@@ -2,7 +2,7 @@
 /* 영상뚝딱 — 만든 뒤 자동 검사 (2026-12-01, 에코레버 쇼츠용)
  *
  *   node tools/video-check.js 목록.json [-o 결과폴더]
- *   목록.json = [{ "id":"2w-25", "date":"12/7", "video":"….mp4", "spec":"…/shorts.json", "caption":"….md(없어도 됨)" }]
+ *   목록.json = [{ "id":"2w-25", "date":"12/7", "video":"….mp4", "spec":"…/shorts.json", "caption":"….md(없어도 됨)", "noVoice":"목소리를 일부러 뺀 이유(목소리가 있으면 생략)" }]
  *
  * 보는 것: ①길이 ②첫 1초 글 ③글이 얼굴·가방 글자(ECO)를 가리는지 ④금지어 ⑤값 옆 부가세·50개 옆 '로고 인쇄 없이' ⑥10MB 안쪽 ⑦이어지는 끝 ⑧같은 사진 3편 안 반복·주의 사진
  * 결과: 표(check.md) + 편마다 글 상자를 그린 그림(빨강=영상 글, 파랑=얼굴, 초록=ECO). 실패가 있으면 끝 코드 1.
@@ -10,7 +10,7 @@
  * 윈도우 글자 인식(한국어)과 얼굴 찾기를 쓰므로 윈도우에서만 ②③을 봅니다. 인터넷을 쓰지 않습니다.
  */
 'use strict';
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync, spawnSync } = require('child_process');
 const kit = JSON.parse(fs.readFileSync(path.join(__dirname, '../promo/kits/ecolever.json'), 'utf8'));
 const FORBID = [...new Set([...kit.forbidden, '합성섬유 0', '수의계약', '경품', '배송', '실물', '할인', '100% 천연'])];
@@ -41,7 +41,20 @@ function wordRules(units) {
   }
   return bad;
 }
-module.exports = { wordRules, hits };
+// 목소리 칸(필수): 완성.mp4.voice.json 이 이 파일 것이면 있음, 없으면 목록의 noVoice(이유)가 있어야 함
+function voiceRule(file, it, spec) {
+  const side = file + '.voice.json';
+  if (fs.existsSync(side)) {
+    const v = JSON.parse(fs.readFileSync(side, 'utf8'));
+    if (v.sha256 !== crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')) return ['실패', '목소리 기록이 이 영상 것이 아님(다시 합치기)'];
+    const off = v.lines.filter(l => { const c = spec.scenes[l.scene - 1]; return !c || (bare(l.text) !== bare(c.text) && bare(l.text) !== bare(c.text) + bare(c.sub || '')); });
+    if (off.length) return ['실패', '자막과 다른 대사 ' + off.length + '줄'];
+    return v.trial ? ['주의', v.lines.length + '줄, 합성 음성 시험판(공개용 아님)'] : ['통과', v.lines.length + '줄' + (v.ai ? ', AI 목소리(AI 표시)' : '')];
+  }
+  if (it.noVoice && String(it.noVoice).trim().length >= 5) return ['통과', '일부러 없음: ' + it.noVoice];
+  return ['실패', '목소리 없음(이유도 없음)'];
+}
+module.exports = { wordRules, hits, voiceRule };
 
 function main() {
   const args = process.argv.slice(2), oi = args.indexOf('-o');
@@ -88,6 +101,7 @@ function main() {
       const fl = fr.map((_, i) => `[${i}:v]${dl.filter(d => d[0] === i).map(d => `drawbox=x=${d[2].x}:y=${d[2].y}:w=${d[2].w}:h=${d[2].h}:color=${d[1]}:t=5`).join(',') || 'null'},scale=220:392,setsar=1[f${i}]`).join(';');
       ff(...fr.flatMap(f => ['-i', path.join(dir, f.f)]), '-filter_complex', fl + ';' + fr.map((_, i) => `[f${i}]`).join('') + `xstack=inputs=${n}:fill=white:layout=` + fr.map((_, i) => `${(i % cols) * 220}_${Math.floor(i / cols) * 392}`).join('|'), '-frames:v', '1', path.join(OUT, it.id + '.jpg'));
     }
+    R['목소리'] = voiceRule(v, it, spec);
     // 이어지는 끝: 글자만 있는 어두운 카드로 끝나는지, 첫 장면과 닮았는지(글 자리를 뺀 위쪽 절반)
     const px = f => { const a = [...ff('-i', f, '-vf', 'crop=iw:ih*0.45:0:ih*0.15,scale=32:32,format=gray', '-frames:v', '1', '-f', 'rawvideo', '-')], m = a.reduce((x, y) => x + y, 0) / a.length; return { a, m, sd: Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) }; };
     const A = px(name(0)), Z = px(name(ts.length - 1));
@@ -112,7 +126,7 @@ function main() {
     rows.push({ it, R, look, verdict });
     console.error(`${it.id}: ${verdict}`);
   }
-  const keys = ['길이', '첫 1초 글', '가림', '금지어', '값·부가세', '10MB', '이어지는 끝', '사진 반복', '화면·소리'];
+  const keys = ['길이', '목소리', '첫 1초 글', '가림', '금지어', '값·부가세', '10MB', '이어지는 끝', '사진 반복', '화면·소리'];
   let md = `| 게시 | 편 | 결과 | ${keys.join(' | ')} | 사람이 정할 것 |\n|---|---|---|${keys.map(() => '---').join('|')}|---|\n`;
   for (const { it, R, look, verdict } of rows) md += `| ${it.date || ''} | ${it.id} | **${verdict}** | ${keys.map(k => R[k][0] + (R[k][1] ? ': ' + R[k][1] : '')).join(' | ')} | ${look.join(' / ') || '-'} |\n`;
   fs.writeFileSync(path.join(OUT, 'check.md'), md);
