@@ -47,6 +47,7 @@ function voiceRule(file, it, spec) {
   if (fs.existsSync(side)) {
     const v = JSON.parse(fs.readFileSync(side, 'utf8'));
     if (v.sha256 !== crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')) return ['실패', '목소리 기록이 이 영상 것이 아님(다시 합치기)'];
+    if (v.kind === 'song') return ['통과', `AI 노래 ${(v.to - v.from).toFixed(1)}초(${v.phrases.map(p => p.text).join(' / ')}) · AI 표시`];
     const off = v.lines.filter(l => { const c = spec.scenes[l.scene - 1]; return !c || (bare(l.text) !== bare(c.text) && bare(l.text) !== bare(c.text) + bare(c.sub || '')); });
     if (off.length) return ['실패', '자막과 다른 대사 ' + off.length + '줄'];
     return v.trial ? ['주의', v.lines.length + '줄, 합성 음성 시험판(공개용 아님)'] : ['통과', v.lines.length + '줄' + (v.ai ? ', AI 목소리(AI 표시)' : '')];

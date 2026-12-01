@@ -2,6 +2,7 @@
 /* 영상뚝딱 — 목소리 트랙 합치기 (2026-12-01)
  *
  *   node tools/voice-mix.js 대사.json 영상.mp4 -o 완성.mp4 [--voices 목소리폴더] [--tts]
+ *   node tools/voice-mix.js 노래.json 영상.mp4 -o 완성.mp4 --song   (CM 노래 조각: {id,file,from,to,at,phrases:[{from,to,text}]})
  *   node tools/voice-mix.js 대사.json --check          (글·시간만 검사)
  *   node tools/voice-mix.js 대사.json --measure        (합성 음성으로 칸 길이 어림)
  *   대사.json = { "id":"2w-25", "spec":"shorts.json", "ai":true, "lines":[
@@ -62,9 +63,36 @@ $st=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($t.Result);$f=[I
   ff('-i', out + '.raw.wav', '-af', trim + (male ? ',aresample=44100,asetrate=44100*0.8,aresample=44100,atempo=1.25' : ''), '-ar', '44100', '-ac', '1', out);
 }
 
+// CM 노래 조각 하나를 영상 소리로 씀(대표님 12/1: 내레이션 대신 CM의 여성 목소리와 반주). 문장 중간에서 자르지 않게 노래 구간(from~to)이 phrases 안에 온전히 들어 있어야 함
+function checkSong(g, videoDur) {
+  const bad = [], at = g.at === undefined ? BREATH : g.at, ph = g.phrases || [];
+  if (!(g.to > g.from)) bad.push('노래 끝이 시작보다 앞');
+  if (at < 0.2 || at > 1) bad.push('노래는 0.2~1초 사이에 시작');
+  if (videoDur && at + (g.to - g.from) > videoDur + 0.01) bad.push('노래가 영상보다 김: ' + (at + g.to - g.from).toFixed(1) + '초 > ' + videoDur.toFixed(1) + '초(문장이 잘림)');
+  if (!ph.length) bad.push('노래 문장 시각(phrases)이 없음');
+  if (ph.length && (Math.abs(g.from - ph[0].from) > 0.3 || g.to < ph[ph.length - 1].to - 0.1)) bad.push('노래 구간이 문장 시작·끝과 다름(문장 중간에서 잘림)');
+  return bad;
+}
+module.exports.checkSong = checkSong;
+
+function mixSong(A, opt) {
+  const g = JSON.parse(fs.readFileSync(A[0], 'utf8')), video = path.resolve(A[1]), out = path.resolve(opt('-o')), total = dur(video);
+  if (!opt('-o') || out === video) { console.error('-o 로 다른 이름의 완성 파일을 적어 주세요'); process.exit(2); }
+  const bad = checkSong(g, total); if (bad.length) { console.error('노래 문제: ' + bad.join(' / ')); process.exit(1); }
+  const at = g.at === undefined ? BREATH : g.at, len = g.to - g.from, tail = Math.min(0.35, Math.max(0, total - at - len));
+  // 노래는 문장 끝까지 그대로 두고, 그 뒤 반주 꼬리(tail)만 짧게 줄임. 영상의 옛 음악은 쓰지 않음
+  ff('-i', video, '-ss', String(g.from), '-t', String(len + tail), '-i', path.resolve(path.dirname(path.resolve(A[0])), g.file), '-filter_complex',
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03${tail > 0.05 ? `,afade=t=out:st=${len}:d=${tail}` : ''},adelay=${Math.round(at * 1000)}:all=1,apad=whole_dur=${total},atrim=0:${total},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+    '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(total), out);
+  const sha = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');
+  fs.writeFileSync(out + '.voice.json', JSON.stringify({ id: g.id, kind: 'song', sha256: sha, ai: true, file: path.basename(g.file), from: g.from, to: g.to, at, phrases: g.phrases, lines: [] }, null, 1));
+  console.log(`${g.id}: 노래 ${len.toFixed(1)}초 · 영상 ${total.toFixed(1)}초 · ${(fs.statSync(out).size / 1e6).toFixed(1)}MB`);
+}
+
 function main() {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : ''; };
   const scFile = A[0]; if (!scFile) { console.error('사용법: node tools/voice-mix.js 대사.json 영상.mp4 -o 완성.mp4 [--voices 폴더] [--tts]'); process.exit(2); }
+  if (A.includes('--song')) return mixSong(A, opt);
   const sc = JSON.parse(fs.readFileSync(scFile, 'utf8')), here = path.dirname(path.resolve(scFile));
   const spec = sc.spec ? JSON.parse(fs.readFileSync(path.resolve(here, sc.spec), 'utf8')) : null;
   const onlyCheck = A.includes('--check') || A.includes('--measure'), video = onlyCheck ? '' : path.resolve(A[1]);

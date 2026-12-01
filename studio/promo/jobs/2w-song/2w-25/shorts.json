@@ -1,0 +1,114 @@
+{
+ "track": "2w-25-ecolever",
+ "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "50개만 사도\n될까요?",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2.045,
+   "transition": "none",
+   "energy": 1
+  },
+  {
+   "text": "네, 로고 인쇄 없이\n50개부터",
+   "image": "../../../assets/ecolever/photo/2color-stripe.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "1칼라 기본 ECO · 2칼라 글자 인쇄 없음"
+  },
+  {
+   "text": "50개든 500개든\n장당 같은 값",
+   "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "로고 인쇄 없는 주문"
+  },
+  {
+   "text": "1칼라 1,000원\n2칼라 1,200원",
+   "image": "../../../assets/ecolever/photo/2color-stripe.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.727,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "부가세 별도"
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2125
+ },
+ "upload": {
+  "title": "딱 50개만 필요한데, 주문될까요? | 에코백 로고 인쇄 없이 50개부터",
+  "hashtags": [
+   "에코백",
+   "단체에코백",
+   "자주묻는질문",
+   "행사굿즈",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-25-song-base"
+ }
+}
