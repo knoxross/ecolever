@@ -1,0 +1,128 @@
+{
+ "track": "2w-09-ecolever",
+ "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "1칼라? 2칼라?\n고르기 어렵죠",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2,
+   "transition": "none",
+   "energy": 2
+  },
+  {
+   "text": "1칼라는 크림톤\n큰 ECO 디자인",
+   "image": "../../../assets/ecolever/photo/blog-224376716923-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "장당 1,000원 · 부가세 별도"
+  },
+  {
+   "text": "2칼라는 줄무늬\n글자 인쇄 없음",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "장당 1,200원 · 부가세 별도"
+  },
+  {
+   "text": "둘 다 40×37cm\n약 70g",
+   "image": "../../../assets/ecolever/photo/blog-224376716923-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "손잡이 40cm"
+  },
+  {
+   "text": "로고 인쇄 없이\n50개부터",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "로고 인쇄는 10,000개부터"
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 2,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2109
+ },
+ "upload": {
+  "title": "1칼라와 2칼라, 어떤 색이 맞을까요? | 에코백 50개부터(로고 인쇄 없이)",
+  "hashtags": [
+   "에코백",
+   "단체에코백",
+   "행사기념품",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-09-loop"
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "track": "2w-26-ecolever",
+ "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "기념품 예산\n빠듯하시죠?",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-07.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2,
+   "transition": "none",
+   "energy": 2
+  },
+  {
+   "text": "조금만 사면\n더 비쌀까요?",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-03.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1
+  },
+  {
+   "text": "1칼라 1,000원\n2칼라 1,200원",
+   "image": "../../../assets/ecolever/photo/1color-eco-flat.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "장당 · 부가세 별도"
+  },
+  {
+   "text": "50개든 500개든\n같은 장당 가격",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-03.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "로고 인쇄 없는 주문"
+  },
+  {
+   "text": "50개면 1칼라\n55,000원",
+   "image": "../../../assets/ecolever/photo/1color-eco-flat.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "로고 인쇄 없이 · 부가세 포함"
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 2,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2126
+ },
+ "upload": {
+  "title": "에코백 50개 가격, 얼마일까요? | 1칼라 1,000원 · 부가세 별도",
+  "hashtags": [
+   "에코백",
+   "에코백가격",
+   "단체에코백",
+   "행사굿즈",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-26-loop"
+ }
+}

@@ -1,0 +1,127 @@
+{
+ "track": "2w-13-ecolever",
+ "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "로고 없는 가방\n어떻게 꾸밀까요?",
+   "image": "../../../assets/ecolever/photo/2color-stripe.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2,
+   "transition": "none",
+   "energy": 2
+  },
+  {
+   "text": "스티커 · 도장\n손글씨",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "한 장에 먼저 시험해 보세요"
+  },
+  {
+   "text": "글자 인쇄 없는\n2칼라",
+   "image": "../../../assets/ecolever/photo/2color-stripe.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "장당 1,200원 · 부가세 별도"
+  },
+  {
+   "text": "로고 인쇄는\n10,000개부터",
+   "image": "../../../assets/ecolever/photo/blog-224376716923-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1
+  },
+  {
+   "text": "로고 인쇄 없이\n50개부터",
+   "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/2color-stripe.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 2,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2113
+ },
+ "upload": {
+  "title": "로고 없는 에코백, 어떻게 꾸밀까요? | 50개부터(로고 인쇄 없이)",
+  "hashtags": [
+   "에코백꾸미기",
+   "에코백",
+   "행사굿즈",
+   "단체에코백",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-13-loop"
+ }
+}
