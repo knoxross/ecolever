@@ -60,24 +60,47 @@ function eco_device(string $ua): string {
 // 버튼 누름 기록(11/29): 가격 계산 · 가격표 PDF · 전화 · 메일. 같은 사람이 같은 날 같은 버튼을 여러 번 눌러도 1로 셉니다.
 const ECO_EVENTS = ['calc', 'pdf', 'tel', 'mail'];
 $ev = (string)($_POST['e'] ?? '');
-if ($ev !== '' && !in_array($ev, ECO_EVENTS, true)) exit('{"ok":true}');
+// 소비자 심리 신호(12/2): q = 가격 계산기 수량 구간, z = 가장 오래 본 구역(+구역별 초), fs = 문의서 쓰기 시작, fa = 그만둔 칸.
+// 정해 둔 값만 받고, 같은 사람은 하루 한 번만 셉니다. 일별 기록의 'sig'에 묶음 숫자로만 쌓습니다.
+const ECO_SIG = ['q' => ['lt50', '50', '51-99', '100', '101-299', '300', '301-499', '500-999', '1000', '1001-2999', '3000-4999', '5000-9999', '10000+'],
+  'z' => ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'], 'fs' => ['1'],
+  'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'print', 'msg', 'sample', 'agree', 'submit']];
+$sv = (string)($_POST['v'] ?? '');
+if ($ev !== '' && !in_array($ev, ECO_EVENTS, true) && !(isset(ECO_SIG[$ev]) && in_array($sv, ECO_SIG[$ev], true))) exit('{"ok":true}');
 
 // 오늘 처음 온 사람인지: 하루 단위 익명 값 목록(uv-YYYYMMDD.php, 첫 줄 가드)
 $vid = substr(eco_visitor_key() . substr(hash('sha256', $ua), 0, 6), 0, 18);
 $key = $ev === '' ? $vid : $vid . '|' . $ev;
-$uf = eco_dir() . '/uv-' . str_replace('-', '', $d) . '.php';
-$fh = fopen($uf, 'c+'); flock($fh, LOCK_EX);
-$body = (string)stream_get_contents($fh); $seen = strpos($body, $key . "\n") !== false;
-if ($body === '') fwrite($fh, ECO_GUARD);
-if (!$seen) { fseek($fh, 0, SEEK_END); fwrite($fh, $key . "\n"); }
-flock($fh, LOCK_UN); fclose($fh);
+// 구역 초(z)는 화면이 가려질 때마다 늘어난 초만 오므로 그대로 더하고, '가장 오래 본 구역'은 떠날 때(f=1) 하루 한 번만 셉니다.
+$zf = $ev === 'z' && (string)($_POST['f'] ?? '') === '1';
+$seen = false;
+if ($ev !== 'z' || $zf) {
+  $uf = eco_dir() . '/uv-' . str_replace('-', '', $d) . '.php';
+  $fh = fopen($uf, 'c+'); flock($fh, LOCK_EX);
+  $body = (string)stream_get_contents($fh); $seen = strpos($body, $key . "\n") !== false;
+  if ($body === '') fwrite($fh, ECO_GUARD);
+  if (!$seen) { fseek($fh, 0, SEEK_END); fwrite($fh, $key . "\n"); }
+  flock($fh, LOCK_UN); fclose($fh);
+}
 
 $mp = eco_dir() . '/pv-' . substr($d, 0, 7) . '.json.php';
 $fh = fopen($mp, 'c+'); flock($fh, LOCK_EX);
 $M = json_decode((string)preg_replace('/^<\?php.*?\?>\n/s', '', (string)stream_get_contents($fh)), true) ?: [];
 $t = ($M[$d] ?? []) + ['pv' => 0, 'uv' => 0, 'nv' => 0, 'p' => [], 'r' => [], 'u' => [], 'sc' => [], 'dv' => [], 'h' => []];
 if ($ev !== '') {
-  if (!$seen) { $t['ev'] = (array)($t['ev'] ?? []); $t['ev'][$ev] = (int)($t['ev'][$ev] ?? 0) + 1; $M[$d] = $t;
+  if (!$seen && isset(ECO_SIG[$ev])) {
+    $g = (array)($t['sig'] ?? []) + ['q' => [], 'zm' => [], 'zt' => [], 'zn' => 0, 'fs' => 0, 'fa' => []];
+    if ($ev === 'q') $g['q'][$sv] = (int)($g['q'][$sv] ?? 0) + 1;
+    if ($ev === 'fs') $g['fs'] = (int)$g['fs'] + 1;
+    if ($ev === 'fa') $g['fa'][$sv] = (int)($g['fa'][$sv] ?? 0) + 1;
+    if ($ev === 'z') {
+      if ($zf) { $g['zm'][$sv] = (int)($g['zm'][$sv] ?? 0) + 1; $g['zn'] = (int)$g['zn'] + 1; }      // zn = '가장 오래 본 구역'을 남긴 사람 수
+      $tot = 0; foreach (explode(',', substr((string)($_POST['s'] ?? ''), 0, 200)) as $pp) if (preg_match('/^([a-z]+):(\d{1,3})$/', $pp, $mm) && in_array($mm[1], ECO_SIG['z'], true)) {
+        $add = min(600 - $tot, (int)$mm[2]); if ($add <= 0) break; $tot += $add;                      // 한 번에 600초까지
+        $g['zt'][$mm[1]] = (int)($g['zt'][$mm[1]] ?? 0) + $add; } }
+    $t['sig'] = $g; $M[$d] = $t;
+    ftruncate($fh, 0); rewind($fh); fwrite($fh, ECO_GUARD . json_encode($M, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); fflush($fh); }
+  elseif (!$seen) { $t['ev'] = (array)($t['ev'] ?? []); $t['ev'][$ev] = (int)($t['ev'][$ev] ?? 0) + 1; $M[$d] = $t;
     ftruncate($fh, 0); rewind($fh); fwrite($fh, ECO_GUARD . json_encode($M, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); fflush($fh); }
   flock($fh, LOCK_UN); fclose($fh);
   exit('{"ok":true}');

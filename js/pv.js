@@ -35,5 +35,41 @@
       if(t.closest('#calcGo, .calc-seg button, .calc-quick button')) ev('calc');
     }, true);
     document.addEventListener('input', function(e){ if(e.target && e.target.id === 'calcQty') ev('calc'); }, true);
+
+    /* 소비자 심리 신호(12/2): 개인 정보 없이 묶음 숫자만 보냅니다. 같은 사람은 하루 한 번만 셉니다.
+       ① 가격 계산기에 넣은 수량(구간)  ② 가장 오래 본 구역과 구역별 머문 초  ③ 문의서를 쓰다 그만둔 칸(칸 이름만, 쓴 내용은 보내지 않음) */
+    var sent = {};
+    var sig = function(k, v, s){ if(sent[k] || !v) return; sent[k] = 1; var b = { p: location.pathname, e: k, v: v }; if(s) b.s = s; send(new URLSearchParams(b)); };
+    var qb = function(n){ n = parseInt(n, 10); if(!(n > 0)) return '';
+      if(n < 50) return 'lt50'; if(n === 50) return '50'; if(n < 100) return '51-99'; if(n === 100) return '100'; if(n < 300) return '101-299'; if(n === 300) return '300';
+      if(n < 500) return '301-499'; if(n < 1000) return '500-999'; if(n === 1000) return '1000'; if(n < 3000) return '1001-2999'; if(n < 5000) return '3000-4999'; if(n < 10000) return '5000-9999'; return '10000+'; };
+    var cq = document.getElementById('calcQty'), qTouched = false;
+    if(cq){
+      cq.addEventListener('input', function(){ qTouched = true; });
+      document.querySelectorAll('.calc-quick button').forEach(function(b){ b.addEventListener('click', function(){ qTouched = true; }); });
+      var go = document.getElementById('calcGo'); if(go) go.addEventListener('click', function(){ sig('q', qb(cq.value)); });
+    }
+    // 구역: 화면 가운데에 걸친 구역에 1초씩 더함(화면이 보일 때만)
+    var ZONES = ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'], zt = {}, zSent = {};
+    var zs = ZONES.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+    if(zs.length > 2) setInterval(function(){
+      if(document.visibilityState !== 'visible') return; var mid = innerHeight / 2;
+      for(var i = 0; i < zs.length; i++){ var r = zs[i].getBoundingClientRect(); if(r.top <= mid && r.bottom >= mid){ zt[zs[i].id] = Math.min(600, (zt[zs[i].id] || 0) + 1); break; } }
+    }, 1000);
+    // 문의서: 처음 칸을 누르면 '쓰기 시작', 보내지 않고 떠나면 마지막에 만진 칸
+    var FIELDS = { inqCompany: 'company', inqName: 'name', inqPhone: 'phone', inqEmail: 'email', inqLineup: 'lineup', inqSize: 'size', inqQty: 'qty', inqDue: 'due', inqPrint: 'print', inqMsg: 'msg', inqSample: 'sample', inqAgree: 'agree', inqSubmit: 'submit' };
+    var fm = document.getElementById('inquiryForm'), lastF = '';
+    if(fm) fm.addEventListener('focusin', function(e){ var f = FIELDS[e.target && e.target.id]; if(!f) return; lastF = f; sig('fs', '1'); }, true);
+    var leave = function(final){
+      if(cq && qTouched) sig('q', qb(cq.value));
+      // 구역 초: 화면이 가려질 때마다 지난번 뒤로 늘어난 초만 보냄. 가장 오래 본 구역은 떠날 때 한 번(f=1)
+      var best = '', bs = 0, parts = []; for(var k in zt){ var dz = zt[k] - (zSent[k] || 0); if(dz >= 1){ parts.push(k + ':' + dz); zSent[k] = zt[k]; } if(zt[k] > bs){ bs = zt[k]; best = k; } }
+      if(best && (parts.length || (final && !sent.zf))){ if(final) sent.zf = 1; send(new URLSearchParams({ p: location.pathname, e: 'z', v: best, s: parts.join(','), f: final && bs >= 3 ? '1' : '0' })); }
+      // 그만둔 칸은 페이지를 실제로 떠날 때만(다른 앱을 잠깐 보고 돌아와 마저 쓰는 경우를 세지 않음)
+      var done = document.getElementById('inquiryDone');
+      if(final && lastF && !(done && !done.hidden)) sig('fa', lastF);
+    };
+    addEventListener('pagehide', function(){ leave(true); });
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') leave(false); });
   }catch(e){}
 })();
