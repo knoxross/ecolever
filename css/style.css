@@ -512,6 +512,8 @@ a{color:inherit;}
 .price-pair figcaption{border-top:1px solid var(--line);padding:10px 12px;font-size:13.5px;color:var(--muted);line-height:1.5;}
 .price-pair figcaption b{display:block;font-size:16px;color:var(--ink);}
 .price-spec{font-size:15px;color:var(--body);}
+.roll-line{font-size:15px;line-height:1.6;color:var(--body);border-left:3px solid var(--moss);padding-left:var(--g1);}
+.roll-line b{color:var(--moss);font-size:16px;}
 #order-guide{margin-bottom:8px;}
 .order-card{padding:18px 18px;gap:6px;}
 .order-qty{font-size:15px;color:var(--body);}
