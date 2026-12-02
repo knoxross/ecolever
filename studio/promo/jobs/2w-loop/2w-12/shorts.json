@@ -1,0 +1,128 @@
+{
+ "track": "2w-12-ecolever",
+ "source": "한국환경산업기술원 탄소중립포인트 녹색생활 실천 누리집(2026-12-01 열어 봄) · brand-facts.md",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "장바구니 쓰면\n포인트 쌓일까요?",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2,
+   "transition": "none",
+   "energy": 2
+  },
+  {
+   "text": "탄소중립포인트\n'장바구니 이용'",
+   "image": "../../../assets/ecolever/photo/blog-224427148917-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "기본 1회 50원 · 한국환경산업기술원"
+  },
+  {
+   "text": "참여 기업에서만\n쌓입니다",
+   "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "12월 1일 기준 1곳 · cpoint.or.kr에서 확인"
+  },
+  {
+   "text": "행사 기념품은\n다시 드는 가방으로",
+   "image": "../../../assets/ecolever/photo/blog-224427148917-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1
+  },
+  {
+   "text": "로고 인쇄 없이\n50개부터",
+   "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "1칼라 장당 1,000원 · 부가세 별도"
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.2,
+   "transition": "fade",
+   "energy": 2,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2112
+ },
+ "upload": {
+  "title": "장바구니 쓰면 포인트가 쌓일까요? | 탄소중립포인트 확인할 것",
+  "hashtags": [
+   "탄소중립포인트",
+   "장바구니",
+   "에코백",
+   "행사굿즈",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-12-loop"
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "track": "2w-27-ecolever",
+ "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+ "look": "natural",
+ "emoji": false,
+ "scenes": [
+  {
+   "text": "이 가방에\n얼마나 들어갈까요?",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 74,
+   "textPos": "bottom",
+   "textAnim": "none",
+   "duration": 2.045,
+   "transition": "none",
+   "energy": 1
+  },
+  {
+   "text": "가로 40 세로 37\n손잡이 40cm",
+   "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 3.409,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "장당 약 70g"
+  },
+  {
+   "text": "속이 비치고\n옆면이 없어요",
+   "image": "../../../assets/ecolever/photo/blog-224427148917-07.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1
+  },
+  {
+   "text": "혼용률은\n시험성적서로 확인",
+   "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "면 85.2 · 황마 10.9 · 레이온 3.9% (FITI)"
+  },
+  {
+   "text": "로고 인쇄 없이\n50개부터",
+   "image": "../../../assets/ecolever/photo/blog-224427148917-07.jpg",
+   "fit": "cover",
+   "motion": "zoomIn",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "1칼라 1,000원 · 2칼라 1,200원 (부가세 별도)"
+  },
+  {
+   "text": "네이버에서\n'에코레버' 검색",
+   "image": "../../../assets/ecolever/photo/blog-224328257497-06.jpg",
+   "fit": "cover",
+   "motion": "zoomOut",
+   "font": "serif",
+   "textBg": true,
+   "fontSize": 62,
+   "textPos": "bottom",
+   "textAnim": "fade",
+   "duration": 2.045,
+   "transition": "fade",
+   "energy": 1,
+   "sub": "50개부터 · 로고 인쇄 없이"
+  }
+ ],
+ "logo": {
+  "image": "../../../assets/ecolever/symbol-ecolever-light.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "music": {
+  "style": "acoustic",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 2127
+ },
+ "upload": {
+  "title": "이 에코백에 얼마나 들어갈까요? | 40×37cm · 50개부터(로고 인쇄 없이)",
+  "hashtags": [
+   "에코백",
+   "에코백크기",
+   "단체에코백",
+   "행사굿즈",
+   "에코레버"
+  ],
+  "link": "https://www.ecolever.co.kr/"
+ },
+ "footer": "(주)알앤케이그린월드",
+ "aspect": "9:16",
+ "platform": "shorts",
+ "export": {
+  "quality": 1080,
+  "fps": 30,
+  "vq": "high",
+  "maxSizeMB": 9.5,
+  "name": "2w-27-voice-base"
+ }
+}
