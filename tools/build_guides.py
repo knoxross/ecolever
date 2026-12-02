@@ -95,7 +95,7 @@ HEAD = """<!DOCTYPE html>
 """
 FOOT = """
 <aside class="g-box">
-  <b>에코레버 — 친환경 에코백 대량 맞춤제작</b>
+  <b>에코레버 — 일회용 봉투 대신 다시 쓰는 에코백</b>
   <p>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서) · 최소주문 50개 (로고 인쇄 10,000개부터) · 제품 사진·시험성적서 바로 제공 · 여성기업 확인서 · 견적서·세금계산서 발행</p>
   <a href="/#inquiry" class="btn btn-moss">무료 견적 받기</a> <a href="tel:02-6368-9989" class="btn btn-outline">☎ 02-6368-9989</a>
 </aside>
@@ -105,7 +105,7 @@ FOOT = """
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <p class="footer-tagline"><b>ECOLEVER 에코레버</b><br>행사에서 나눠주고, 일상에서 다시 들게 되는 친환경 에코백</p>
+        <p class="footer-tagline"><b>ECOLEVER 에코레버</b><br>행사에서 나눠주고, 일상에서 다시 들게 되는 에코백</p>
         <a href="/#inquiry" class="btn btn-moss">무료 견적 받기</a>
       </div>
       <nav class="footer-col" aria-label="바닥글 메뉴">
@@ -179,7 +179,7 @@ def main():
         page += f'<p class="g-crumb"><a href="/guide/">구매 가이드</a> · {m["date"]}</p>\n<article class="g-art">\n<h1>{html.escape(m["title"])}</h1>\n<p class="g-lead">{html.escape(m["description"])}</p>\n{md(m["body"])}\n</article>' + FOOT
         (OUT / f"{m['slug']}.html").write_text(page, encoding="utf-8")
     items = "\n".join(f'<li><a href="/guide/{u}.html"><b>{html.escape(t)}</b><span>{html.escape(d)}</span></a></li>' for u, t, d in USES) + "\n" + "\n".join(f'<li><a href="/guide/{m["slug"]}.html"><b>{html.escape(m["title"])}</b><span>{html.escape(m["description"])}</span></a></li>' for m in posts)
-    idx = HEAD.format(title="에코백 대량 구매 가이드", desc="행사·판촉용 친환경 에코백을 대량 구매할 때 알아야 할 서류, 납기, 사양, 공공구매 정보를 정리했습니다.",
+    idx = HEAD.format(title="에코백 대량 구매 가이드", desc="행사·판촉용 에코백을 대량 구매할 때 알아야 할 서류, 납기, 사양, 공공구매 정보를 정리했습니다.",
                       url=f"{SITE}/guide/", ogtype="website", site=SITE, ld="")
     idx += f'<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>' + FOOT
     (OUT / "index.html").write_text(idx, encoding="utf-8")
@@ -195,7 +195,7 @@ def main():
             "",
             "## 제품 사실 (2026-11-25 기준, 회사 사실표와 같음)",
             "- 소재: 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서)",
-            "- 사이즈: 40×37cm(가로×세로), 손잡이 40cm, 장당 약 70g. 1칼라(크림톤 단색)·2칼라(그레이·크림 투톤)",
+            "- 사이즈: 40×37cm(가로×세로), 손잡이 40cm, 장당 약 35g(실측 35.49g). 1칼라(크림톤 단색)·2칼라(그레이·크림 투톤)",
             "- 최소 수량: 로고 인쇄 없이 50개부터. 로고 인쇄는 10,000개부터",
             "- 가격(로고 인쇄 없음, 1칼라는 기본 ECO 디자인 포함): 장당 1칼라 1,000원 · 2칼라 1,200원, 부가세 별도(부가세 포함 1,100원·1,320원). 로고 인쇄는 시안 확인 뒤 견적",
             "- 자료·납기: 제품 사진·FITI 시험성적서·여성기업 확인서를 바로 보내 드립니다. 납기는 수량과 원하시는 날짜를 받아 견적서로 안내합니다. 출고일은 수량과 행사 날짜를 받은 뒤 안내합니다",
