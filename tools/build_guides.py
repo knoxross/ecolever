@@ -55,6 +55,7 @@ HEAD = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-85K19J7B8D"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-85K19J7B8D');</script><script src="/js/pv.js" defer></script>
+<script src="/js/i18n.js?v=20261130a"></script>
 <title>{title} | ECOLEVER 에코레버</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
@@ -69,8 +70,8 @@ HEAD = """<!DOCTYPE html>
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261129e">
-<link rel="stylesheet" href="/css/guide.css?v=20261129e">
+<link rel="stylesheet" href="/css/style.css?v=20261129f">
+<link rel="stylesheet" href="/css/guide.css?v=20261130a">
 {ld}
 </head>
 <body>

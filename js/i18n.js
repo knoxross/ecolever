@@ -5,7 +5,7 @@
    - 빠짐 검사: node tools/check_i18n.mjs */
 (function(){
   'use strict';
-  var VER = '20261129a', KEY = 'eco_lang';
+  var VER = '20261130a', KEY = 'eco_lang';
   var NAMES = { ko: '한국어', en: 'English', zh: '中文', ja: '日本語' };
   var HTML_LANG = { ko: 'ko', en: 'en', zh: 'zh-Hans', ja: 'ja' };
   var HANGUL = /[ㄱ-ㆎ가-힣]/, NUM = /\d+(?:[.,]\d+)*/g;
@@ -29,7 +29,7 @@
     var i = 0;
     v = /\{\d+\}/.test(v) ? v.replace(/\{(\d+)\}/g, function(_, n){ return nums[n - 1]; })
                           : nums.length ? v.replace(/#/g, function(){ return nums[i++]; }) : v;
-    return /^\s*/.exec(src)[0] + v + /\s*$/.exec(src)[0];
+    return (/^[.,;:)、。，；：]/.test(v) ? '' : /^\s*/.exec(src)[0]) + v   /* 문장부호 앞 빈칸은 뺌 */ + /\s*$/.exec(src)[0];
   }
   function skip(el){ return !el || (el.closest && el.closest('script,style,noscript,[data-i18n-skip]')); }
   function doText(n){

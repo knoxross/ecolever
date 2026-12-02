@@ -1,16 +1,17 @@
 // 언어 빠짐 검사 (2026-11-29). 사용: node tools/check_i18n.mjs        (검사)
 //                                  node tools/check_i18n.mjs --list  (찾은 한국어 열쇠 목록)
 // 소스의 한국어를 뽑아 js/i18n.{en,zh,ja}.json 에 없으면 실패합니다. 번역하지 않는 것은 tools/i18n-exceptions.json 에 이유와 함께 적습니다.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
-const PAGES = ['index.html', 'guide/faq.html'];      // 2차: guide/*.html 을 여기에 추가
+const PAGES = ['index.html', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html')).sort().map(f => 'guide/' + f)];   // 안내 글은 새로 생겨도 자동으로 검사
+// 번역의 번호 순서가 한국어와 다르면 {1}{2} 를 씁니다(순서는 사람이 확인)
 const SCRIPTS = ['js/main.js', 'js/i18n.js'];
 const LANGS = ['en', 'zh', 'ja'];
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const NUM = /\d+(?:[.,]\d+)*/g;
 const norm = s => s.replace(/\s+/g, ' ').trim().replace(NUM, '#');
-const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, '\u00a0').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, '\u00a0').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
 const ATTRS = ['alt', 'aria-label', 'placeholder', 'title', 'data-caption', 'data-title'];
 const found = new Map();  // 열쇠 → 나온 곳
 const add = (raw, where) => { if (!HANGUL.test(raw)) return; const k = norm(raw); if (!found.has(k)) found.set(k, where); };
