@@ -64,10 +64,13 @@ $st=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($t.Result);$f=[I
 }
 
 // CM 노래 조각 하나를 영상 소리로 씀(대표님 12/1: 내레이션 대신 CM의 여성 목소리와 반주). 문장 중간에서 자르지 않게 노래 구간(from~to)이 phrases 안에 온전히 들어 있어야 함
+// 귀 검사(12/2 대표님 "귀가 안 좋다"): 노래는 0.1초 안에 시작(첫 1초에 소리), 끝은 반주 꼬리로 영상 끝까지 채우고(끝 무음 0.3초 안),
+// 크기는 한 번 재서 고정 크기로 맞춤(실시간 크기 맞춤 loudnorm 은 앞부분을 출렁이게 해 '갑자기 커짐'을 만듦)
+const SONG_AT = 0.05, SONG_FADE = 0.45;
 function checkSong(g, videoDur) {
-  const bad = [], at = g.at === undefined ? BREATH : g.at, ph = g.phrases || [];
+  const bad = [], at = g.at === undefined ? SONG_AT : g.at, ph = g.phrases || [];
   if (!(g.to > g.from)) bad.push('노래 끝이 시작보다 앞');
-  if (at < 0.2 || at > 1) bad.push('노래는 0.2~1초 사이에 시작');
+  if (at < 0 || at > 0.1) bad.push('노래는 0.1초 안에 시작(첫 1초에 소리)');
   if (videoDur && at + (g.to - g.from) > videoDur + 0.01) bad.push('노래가 영상보다 김: ' + (at + g.to - g.from).toFixed(1) + '초 > ' + videoDur.toFixed(1) + '초(문장이 잘림)');
   if (!ph.length) bad.push('노래 문장 시각(phrases)이 없음');
   if (ph.length && (Math.abs(g.from - ph[0].from) > 0.3 || g.to < ph[ph.length - 1].to - 0.1)) bad.push('노래 구간이 문장 시작·끝과 다름(문장 중간에서 잘림)');
@@ -75,17 +78,46 @@ function checkSong(g, videoDur) {
 }
 module.exports.checkSong = checkSong;
 
+// 갑자기 커짐 줄이기(귀 검사 '0.4초 사이 +6 LU 넘게 커짐'): 노래 편곡상 짧게 조용했다가 반주가 한꺼번에 들어오는 자리(예: 12.85초 +11dB)는
+// 그 앞 조용한 자리를 '다음 0.4초 크기 - 5dB'까지(최대 +10dB) 미리 올리고, 올림은 0.3초에 걸쳐 부드럽게 바꿈. 소리를 자르거나 늦추지 않음.
+function smoothRises(wav) {
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 'f32le', '-ac', '2', '-ar', '48000', '-'], { maxBuffer: 1 << 28 });
+  const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4), SR = 48000, F = 2400, n = Math.floor(x.length / 2 / F);
+  if (n < 10) return;
+  const L = []; for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F * 2; j < (i + 1) * F * 2; j++) s += x[j] * x[j]; L.push(10 * Math.log10(s / (F * 2) + 1e-12)); }
+  const b = L.map((l, i) => { if (l < -60) return 0; let nx = -99; for (let k = i + 1; k <= Math.min(n - 1, i + 8); k++) nx = Math.max(nx, L[k]); return Math.min(10, Math.max(0, nx - 5 - l)); });
+  if (Math.max(...b) < 0.5) return;
+  // 0.3초(6칸) 앞뒤로 퍼뜨린 뒤 평균으로 부드럽게
+  const sp = b.map((_, i) => Math.max(...b.slice(Math.max(0, i - 1), Math.min(n, i + 2))));
+  const sm = sp.map((_, i) => { const w = sp.slice(Math.max(0, i - 3), Math.min(n, i + 4)); return w.reduce((a, c) => a + c, 0) / w.length; });
+  for (let i = 0; i < x.length / 2; i++) { const p = i / F - 0.5, k = Math.max(0, Math.min(n - 1, Math.floor(p))), t = Math.max(0, Math.min(1, p - k)), d = sm[k] + (sm[Math.min(n - 1, k + 1)] - sm[k]) * t, gm = Math.pow(10, d / 20); x[2 * i] *= gm; x[2 * i + 1] *= gm; }
+  const tmp = wav + '.f32'; fs.writeFileSync(tmp, Buffer.from(x.buffer, x.byteOffset, x.length * 4));
+  ff('-f', 'f32le', '-ac', '2', '-ar', String(SR), '-i', tmp, wav); fs.rmSync(tmp, { force: true });
+}
+
 function mixSong(A, opt) {
   const g = JSON.parse(fs.readFileSync(A[0], 'utf8')), video = path.resolve(A[1]), out = path.resolve(opt('-o')), total = dur(video);
   if (!opt('-o') || out === video) { console.error('-o 로 다른 이름의 완성 파일을 적어 주세요'); process.exit(2); }
   const bad = checkSong(g, total); if (bad.length) { console.error('노래 문제: ' + bad.join(' / ')); process.exit(1); }
-  const at = g.at === undefined ? BREATH : g.at, len = g.to - g.from, tail = Math.min(0.35, Math.max(0, total - at - len));
-  // 노래는 문장 끝까지 그대로 두고, 그 뒤 반주 꼬리(tail)만 짧게 줄임. 영상의 옛 음악은 쓰지 않음
-  ff('-i', video, '-ss', String(g.from), '-t', String(len + tail), '-i', path.resolve(path.dirname(path.resolve(A[0])), g.file), '-filter_complex',
-    `[1:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03${tail > 0.05 ? `,afade=t=out:st=${len}:d=${tail}` : ''},adelay=${Math.round(at * 1000)}:all=1,apad=whole_dur=${total},atrim=0:${total},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+  const src = path.resolve(path.dirname(path.resolve(A[0])), g.file);
+  const at = g.at === undefined ? SONG_AT : g.at, len = g.to - g.from;
+  // 노래는 문장 끝까지 그대로 두고, 그 뒤는 원곡의 반주 꼬리로 영상 끝까지 채운 다음 마지막 0.45초를 줄임(끝이 뚝 끊기지 않게).
+  // 꼬리에 새 가사가 들어가지 않는지는 노래.json 의 tailOk(사람이 받아쓰기로 확인한 꼬리 최대 초)로 막음. 없으면 0.35초까지만.
+  const want = Math.max(0, total - at - len), tail = Math.min(want, g.tailOk === undefined ? 0.35 : +g.tailOk, Math.max(0, dur(src) - g.to));
+  const segLen = len + tail, fade = Math.min(SONG_FADE, Math.max(0.15, tail + 0.2));
+  const seg = out + '.seg.wav';
+  // 큰 소리는 살짝 누름(가사 알아듣기는 귀 검사가 확인)
+  ff('-ss', String(g.from), '-t', String(segLen), '-i', src, '-af', `aresample=48000,aformat=channel_layouts=stereo,acompressor=threshold=0.063:ratio=6:attack=10:release=400:knee=6:detection=rms,afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, segLen - fade).toFixed(3)}:d=${fade}`, seg);
+  smoothRises(seg);
+  // 고정 크기: 한 번 재서(-14 LUFS 목표) 같은 만큼 올리고, 최고점은 리미터로 -1.5 dBTP 근처에서 막음
+  const e = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', seg, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const I = +(/I:\s+(-?[\d.]+) LUFS/.exec(e.split('Summary:').pop()) || [, -14])[1], gain = (-14 - I).toFixed(2);
+  ff('-i', video, '-i', seg, '-filter_complex',
+    `[1:a]volume=${gain}dB,alimiter=limit=0.84:attack=5:release=60:level=disabled,adelay=${Math.round(at * 1000)}:all=1,apad=whole_dur=${total},atrim=0:${total},aresample=48000[a]`,
     '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(total), out);
+  fs.rmSync(seg, { force: true });
   const sha = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');
-  fs.writeFileSync(out + '.voice.json', JSON.stringify({ id: g.id, kind: 'song', sha256: sha, ai: true, file: path.basename(g.file), from: g.from, to: g.to, at, phrases: g.phrases, lines: [] }, null, 1));
+  fs.writeFileSync(out + '.voice.json', JSON.stringify({ id: g.id, kind: 'song', sha256: sha, ai: true, file: path.basename(g.file), from: g.from, to: g.to, at, tail: +tail.toFixed(2), gainDb: +gain, phrases: g.phrases, lines: [] }, null, 1));
   console.log(`${g.id}: 노래 ${len.toFixed(1)}초 · 영상 ${total.toFixed(1)}초 · ${(fs.statSync(out).size / 1e6).toFixed(1)}MB`);
 }
 

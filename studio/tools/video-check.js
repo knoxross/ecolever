@@ -58,6 +58,19 @@ function voiceRule(file, it, spec) {
 }
 module.exports = { wordRules, hits, voiceRule };
 
+// 귀 검사(12/2 총괄 '귀검사.cjs', 대표님 '귀가 안 좋다'): 크기·최고점·갑자기 커짐·시작/끝/중간 무음·길이·균형·가사 받아쓰기.
+// 도구 위치는 ECO_EAR(기본 C:/Work/RNK/음원/분석/귀검사.cjs). 없으면 '확인 못함'.
+function earCheck(v) {
+  const ear = process.env.ECO_EAR || 'C:/Work/RNK/음원/분석/귀검사.cjs';
+  if (!fs.existsSync(ear)) return ['확인 못함', '귀 검사 도구 없음'];
+  const r = spawnSync(process.execPath, [ear, v], { encoding: 'utf8', maxBuffer: 1 << 24 }), o = (r.stdout || '') + (r.stderr || '');
+  const lines = o.split(String.fromCharCode(10)).map(x => x.trim()).filter(x => /^(통과|주의|실패) · /.test(x));
+  if (!lines.length) return ['확인 못함', '귀 검사 결과 없음'];
+  const bad = lines.filter(x => x.startsWith('실패')), warn = lines.filter(x => x.startsWith('주의'));
+  const pick = (bad.length ? bad : warn).map(x => x.slice(4)).join(' / ');
+  return [bad.length ? '실패' : warn.length ? '주의' : '통과', pick || lines.length + '가지 통과'];
+}
+
 function main() {
   const args = process.argv.slice(2), oi = args.indexOf('-o');
   const listFile = args[0], OUT = path.resolve(oi >= 0 ? args[oi + 1] : 'video-check');
@@ -70,6 +83,7 @@ function main() {
     const p = probe(v), dur = +p.format.duration, size = +p.format.size, vs = p.streams.find(s => s.codec_type === 'video'), R = {}, look = [];
     R['길이'] = dur < LEN.min || dur > LEN.max ? ['실패', `${dur.toFixed(1)}초`] : dur > LEN.good ? ['주의', `${dur.toFixed(1)}초(15초 넘음)`] : ['통과', `${dur.toFixed(1)}초`];
     R['10MB'] = [size < MAXB ? '통과' : '실패', (size / 1e6).toFixed(1) + 'MB'];
+    R['귀'] = earCheck(v);
     R['화면·소리'] = vs.width === 1080 && vs.height === 1920 && p.streams.some(s => s.codec_type === 'audio') ? ['통과', '1080×1920·소리 있음'] : ['실패', `${vs.width}×${vs.height}`];
     // 프레임: 첫 1초 세 장, 이후 1초 간격, 끝
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-')), ts = [0.1, 0.5, 0.9];
@@ -128,7 +142,7 @@ function main() {
     rows.push({ it, R, look, verdict });
     console.error(`${it.id}: ${verdict}`);
   }
-  const keys = ['길이', '목소리', '첫 1초 글', '가림', '금지어', '값·부가세', '10MB', '이어지는 끝', '사진 반복', '화면·소리'];
+  const keys = ['길이', '목소리', '첫 1초 글', '가림', '금지어', '값·부가세', '10MB', '이어지는 끝', '사진 반복', '화면·소리', '귀'];
   let md = `| 게시 | 편 | 결과 | ${keys.join(' | ')} | 사람이 정할 것 |\n|---|---|---|${keys.map(() => '---').join('|')}|---|\n`;
   for (const { it, R, look, verdict } of rows) md += `| ${it.date || ''} | ${it.id} | **${verdict}** | ${keys.map(k => R[k][0] + (R[k][1] ? ': ' + R[k][1] : '')).join(' | ')} | ${look.join(' / ') || '-'} |\n`;
   fs.writeFileSync(path.join(OUT, 'check.md'), md);
