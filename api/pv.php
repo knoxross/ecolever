@@ -64,6 +64,7 @@ $ev = (string)($_POST['e'] ?? '');
 // 정해 둔 값만 받고, 같은 사람은 하루 한 번만 셉니다. 일별 기록의 'sig'에 묶음 숫자로만 쌓습니다.
 const ECO_SIG = ['q' => ['lt50', '50', '51-99', '100', '101-299', '300', '301-499', '500-999', '1000', '1001-2999', '3000-4999', '5000-9999', '10000+'],
   'z' => ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'], 'fs' => ['1'],
+  'd' => ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'],                       // 가장 깊이 내려온 구역(12/2)
   'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'print', 'msg', 'sample', 'agree', 'submit']];
 $sv = (string)($_POST['v'] ?? '');
 if ($ev !== '' && !in_array($ev, ECO_EVENTS, true) && !(isset(ECO_SIG[$ev]) && in_array($sv, ECO_SIG[$ev], true))) exit('{"ok":true}');
@@ -74,6 +75,27 @@ $key = $ev === '' ? $vid : $vid . '|' . $ev;
 // 구역 초(z)는 화면이 가려질 때마다 늘어난 초만 오므로 그대로 더하고, '가장 오래 본 구역'은 떠날 때(f=1) 하루 한 번만 셉니다.
 $zf = $ev === 'z' && (string)($_POST['f'] ?? '') === '1';
 $seen = false;
+// 도달 깊이(d): 사람마다 하루 가장 깊은 곳 하나. 더 깊은 값이 오면 앞의 칸에서 빼고 새 칸에 더합니다.
+if ($ev === 'd') {
+  $ni = array_search($sv, ECO_SIG['d'], true);
+  $uf = eco_dir() . '/uv-' . str_replace('-', '', $d) . '.php';
+  $fh = fopen($uf, 'c+'); flock($fh, LOCK_EX);
+  $body = (string)stream_get_contents($fh); if ($body === '') fwrite($fh, ECO_GUARD);
+  $pi = -1; if (preg_match_all('/^' . preg_quote($vid, '/') . '\|d:(\d)$/m', $body, $mm)) $pi = max(array_map('intval', $mm[1]));
+  if ($ni > $pi) { fseek($fh, 0, SEEK_END); fwrite($fh, $vid . '|d:' . $ni . "\n"); }
+  flock($fh, LOCK_UN); fclose($fh);
+  if ($ni <= $pi) exit('{"ok":true}');
+  $mp = eco_dir() . '/pv-' . substr($d, 0, 7) . '.json.php';
+  $fh = fopen($mp, 'c+'); flock($fh, LOCK_EX);
+  $M = json_decode((string)preg_replace('/^<\?php.*?\?>\n/s', '', (string)stream_get_contents($fh)), true) ?: [];
+  $t = ($M[$d] ?? []) + ['pv' => 0, 'uv' => 0, 'nv' => 0, 'p' => [], 'r' => [], 'u' => [], 'sc' => [], 'dv' => [], 'h' => []];
+  $g = (array)($t['sig'] ?? []); $g['dp'] = (array)($g['dp'] ?? []);
+  if ($pi >= 0) { $pk = ECO_SIG['d'][$pi]; $g['dp'][$pk] = max(0, (int)($g['dp'][$pk] ?? 0) - 1); } else $g['dn'] = (int)($g['dn'] ?? 0) + 1;   // dn = 깊이를 남긴 사람 수
+  $g['dp'][$sv] = (int)($g['dp'][$sv] ?? 0) + 1;
+  $t['sig'] = $g; $M[$d] = $t;
+  ftruncate($fh, 0); rewind($fh); fwrite($fh, ECO_GUARD . json_encode($M, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); fflush($fh); flock($fh, LOCK_UN); fclose($fh);
+  exit('{"ok":true}');
+}
 if ($ev !== 'z' || $zf) {
   $uf = eco_dir() . '/uv-' . str_replace('-', '', $d) . '.php';
   $fh = fopen($uf, 'c+'); flock($fh, LOCK_EX);
