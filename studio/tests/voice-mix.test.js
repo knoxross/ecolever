@@ -12,10 +12,11 @@ assert(t(l => { l[1].text = '1칼라 1,000원'; }).includes('부가세'));
 assert(t(l => { l[1].text = '다른 글'; }).includes('자막과 다른'));
 assert(t(l => { l[1].end = 6; }).includes('영상보다'));
 assert(t(l => { l[0].who = '아이'; }).includes('who'));
-const g = o => checkSong(Object.assign({ from: 17.3, to: 27.8, at: 0.3, phrases: [{ from: 17.3, to: 21.3, text: 'a' }, { from: 21.3, to: 27.8, text: 'b' }] }, o), 10.9).join('/');
+const g = o => checkSong(Object.assign({ from: 17.3, to: 27.8, at: 0.05, phrases: [{ from: 17.3, to: 21.3, text: 'a' }, { from: 21.3, to: 27.8, text: 'b' }] }, o), 10.6).join('/');
 assert.strictEqual(g({}), '');
 assert(g({ to: 25 }).includes('문장'));
 assert(g({ from: 18.5 }).includes('문장'));
-assert(g({ at: 0.6 }).includes('영상보다'));
+assert(g({ at: 0.3 }).includes('0.1초 안'));        // 귀 검사: 첫 1초에 소리(12/2)
+assert(g({ to: 28.0 }).includes('영상보다'));
 assert(g({ phrases: [] }).includes('phrases'));
-console.log('통과 14');
+console.log('통과 15');
