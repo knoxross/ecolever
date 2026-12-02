@@ -56,12 +56,19 @@
       if(document.visibilityState !== 'visible') return; var mid = innerHeight / 2;
       for(var i = 0; i < zs.length; i++){ var r = zs[i].getBoundingClientRect(); if(r.top <= mid && r.bottom >= mid){ zt[zs[i].id] = Math.min(600, (zt[zs[i].id] || 0) + 1); break; } }
     }, 1000);
+    // 어디까지 내려왔나(12/2 총괄): 구역 윗부분이 화면 아래쪽 85% 안으로 들어오면 '도달'. 가장 깊이 도달한 구역 하나만 보냄.
+    // → 첫 화면에서 나간 비율(가장 깊은 곳 = top), 가격 칸까지 내려온 비율(price 이후)
+    var deep = 0, dSent = -1;
+    var reach = function(){ for(var i = zs.length - 1; i > deep; i--){ if(zs[i].getBoundingClientRect().top < innerHeight * 0.85){ deep = i; break; } } };
+    if(zs.length > 2){ addEventListener('scroll', reach, { passive: true }); setTimeout(reach, 1500); }
     // 문의서: 처음 칸을 누르면 '쓰기 시작', 보내지 않고 떠나면 마지막에 만진 칸
     var FIELDS = { inqCompany: 'company', inqName: 'name', inqPhone: 'phone', inqEmail: 'email', inqLineup: 'lineup', inqSize: 'size', inqQty: 'qty', inqDue: 'due', inqPrint: 'print', inqMsg: 'msg', inqSample: 'sample', inqAgree: 'agree', inqSubmit: 'submit' };
     var fm = document.getElementById('inquiryForm'), lastF = '';
     if(fm) fm.addEventListener('focusin', function(e){ var f = FIELDS[e.target && e.target.id]; if(!f) return; lastF = f; sig('fs', '1'); }, true);
     var leave = function(final){
       if(cq && qTouched) sig('q', qb(cq.value));
+      // 도달 깊이: 더 깊어졌을 때만 다시 보냄(서버가 사람마다 가장 깊은 곳 하나로 셈)
+      if(zs.length > 2 && deep > dSent){ dSent = deep; send(new URLSearchParams({ p: location.pathname, e: 'd', v: zs[deep].id })); }
       // 구역 초: 화면이 가려질 때마다 지난번 뒤로 늘어난 초만 보냄. 가장 오래 본 구역은 떠날 때 한 번(f=1)
       var best = '', bs = 0, parts = []; for(var k in zt){ var dz = zt[k] - (zSent[k] || 0); if(dz >= 1){ parts.push(k + ':' + dz); zSent[k] = zt[k]; } if(zt[k] > bs){ bs = zt[k]; best = k; } }
       if(best && (parts.length || (final && !sent.zf))){ if(final) sent.zf = 1; send(new URLSearchParams({ p: location.pathname, e: 'z', v: best, s: parts.join(','), f: final && bs >= 3 ? '1' : '0' })); }
