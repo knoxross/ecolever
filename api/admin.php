@@ -29,7 +29,7 @@ function page(string $title, string $body): void {
     . '.wrap{overflow-x:auto}input,select,button,textarea{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid #c9d3cb;max-width:100%}button{background:var(--g);color:#fff;border:0;cursor:pointer}'
     . '.note{color:var(--m);font-size:13px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.card{background:#fff;border:1px solid var(--l);border-radius:10px;padding:10px 12px}'
     . '.card .v{font-size:26px;font-weight:800;color:var(--g)}.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:#eef3ec;font-size:12px}.new{background:#fde8d8;color:#9a3d10}'
-    . 'form.inl{display:flex;flex-wrap:wrap;gap:4px}.warn{background:#fde8d8;border:1px solid #e8a77f;color:#7a2e08;padding:8px 10px;border-radius:8px;margin:8px 0}.deal{background:#fff;border:2px solid var(--g);border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px}'
+    . 'form.inl{display:flex;flex-wrap:wrap;gap:4px}.todo{background:#fff;border:2px solid var(--l);border-radius:10px;padding:8px 12px;margin:0 0 10px}.todo.hot{border-color:#b3261e}.todo a{text-decoration:none;color:inherit;white-space:nowrap}.tdr{color:#b3261e}.tdz{color:var(--g)}.warn{background:#fde8d8;border:1px solid #e8a77f;color:#7a2e08;padding:8px 10px;border-radius:8px;margin:8px 0}.deal{background:#fff;border:2px solid var(--g);border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px}'
     . '@media(max-width:600px){.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr:first-child{display:none}.wrap tr{background:#fff;border:1px solid var(--l);border-radius:10px;margin:0 0 8px;padding:4px}.wrap td{border:0;padding:4px 6px}}.msg{background:#fff;border:1px solid var(--g);padding:8px 10px;border-radius:8px}</style></head><body><main>' . $body . '</main></body></html>';
   exit;
 }
@@ -157,6 +157,20 @@ function pv_add(array $T, array $x): array {
 const SRC = ['youtube' => '유튜브', 'gmadang' => '지마당', 'utm' => '메일·캠페인(utm)', 'search' => '검색', 'sns' => 'SNS·블로그', 'mail' => '웹메일', 'site' => '다른 사이트', 'direct' => '직접'];
 const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼'];
 function led_date($v): string { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''; }
+// 맨 위 '오늘 할 일'(12/2 대표님): 답 안 한 문의 · 보낼 견적. 문의 단계가 '접수'인 것 중
+// 장부에 견적이 아직 없으면 '답 안 한 문의', 장부에 견적을 적었는데 단계가 아직 '접수'면 '보낼 견적'으로 셉니다(겹치지 않음).
+function todo_box(array $S, array $L): string {
+  $hasQ = []; foreach ($L as $x) { if (($x['stage'] ?? '') === '취소') continue; $i = (string)($x['inq'] ?? ''); if ($i !== '') $hasQ[$i] = 1; }
+  $ans = 0; $send = 0; $old = 0; $cut = date('Y-m-d H:i:s', time() - 86400);
+  foreach (eco_rows('inquiry') as $r) { $id = (string)($r['id'] ?? ''); if ((string)($S[$id]['st'] ?? '접수') !== '접수') continue;
+    if (isset($hasQ[$id])) $send++; else { $ans++; if ((string)($r['at'] ?? '') < $cut) $old++; } }
+  $n = fn(int $v, string $u): string => '<b class="' . ($v > 0 ? 'tdr' : 'tdz') . '">' . $v . $u . '</b>';
+  return '<div class="todo' . ($ans + $send > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
+    . '<a href="?f=inbox&st=' . rawurlencode('접수') . '">답 안 한 문의 ' . $n($ans, '건') . '</a>' . ($old > 0 ? ' <span class="tdr">(24시간 넘음 ' . $old . ')</span>' : '')
+    . ' · <a href="?f=ledger">보낼 견적 ' . $n($send, '건') . '</a>'
+    . ($ans + $send === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
+    . '<div class="note">답 안 한 문의 = 문의함 단계 \'접수\'이고 장부에 견적이 없는 것. 보낼 견적 = 장부에 견적을 적었지만 문의 단계가 아직 \'접수\'인 것(보내면 \'견적 발송\'으로 바꿔 주세요).</div></div>';
+}
 $M = isset($_SESSION['msg']) ? '<p class="msg">' . eco_h($_SESSION['msg']) . '</p>' : ''; unset($_SESSION['msg']);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -297,13 +311,15 @@ if ($f === 'visits') {
   $st = [
     ['방문', $uvSum($fFrom, $today), '사이트에 들어온 사람'],
     ['가격 확인', $evSum($fFrom, $today, 'calc') + $evSum($fFrom, $today, 'pdf'), '가격 계산 · 가격표 PDF' . ($evOn ? '' : ' (11/29부터 기록)')],
-    ['문의 · 전화', $sumRange($IQ, $fFrom, $today) + $evSum($fFrom, $today, 'tel'), '문의서 ' . $sumRange($IQ, $fFrom, $today) . ' · 전화 버튼 ' . $evSum($fFrom, $today, 'tel')],
+    ['문의', $sumRange($IQ, $fFrom, $today) + $evSum($fFrom, $today, 'tel'), '문의서 ' . $sumRange($IQ, $fFrom, $today) . ' · 전화 버튼 ' . $evSum($fFrom, $today, 'tel')],
     ['견적', $sumRange($QD, $fFrom, $today), '장부에 적은 견적'],
     ['주문', $sumRange($OD, $fFrom, $today), "장부 '주문 확정'"],
   ];
+  // 단계별 전환율(12/2 대표님): 방문 대비 % 와 앞 단계 대비 % 를 함께. 1% 아래는 소수 한 자리.
+  $pc = function (int $a, int $b): string { if ($b <= 0) return '-'; $p = $a * 100 / $b; return ($p > 0 && $p < 10 ? rtrim(rtrim(number_format($p, 1), '0'), '.') : (string)round($p)) . '%'; };
   $mx = max(1, $st[0][1]); $funnel = '<div class="funnel">'; $prev = null;
   foreach ($st as $i => [$n, $v, $d]) { $w = max(2, (int)round($v * 100 / $mx));
-    $rate = $prev === null ? '' : ($prev > 0 ? ' · 앞 단계의 ' . round($v * 100 / $prev) . '%' : ' · -');
+    $rate = $prev === null ? '' : ' · 방문의 ' . $pc($v, (int)$st[0][1]) . ' · 앞 단계의 ' . $pc($v, (int)$prev);
     $funnel .= '<div class="fs"><div class="fl"><b>' . ($i + 1) . '. ' . eco_h($n) . '</b> <span class="fv">' . (int)$v . '</span><span class="note">' . eco_h($rate) . '</span></div><div class="fb"><i style="width:' . $w . '%"></i></div><div class="note">' . eco_h($d) . '</div></div>';
     $prev = $v; }
   $funnel .= '</div>';
@@ -333,7 +349,7 @@ if ($f === 'visits') {
   $dvLine = '<p class="note">기기(14일): 모바일 ' . (int)($dv['mobile'] ?? 0) . '명(' . round((int)($dv['mobile'] ?? 0) * 100 / $dvT) . '%) · PC ' . (int)($dv['pc'] ?? 0) . '명 · 태블릿 ' . (int)($dv['tablet'] ?? 0) . '명</p>';
 
   // ---- 11/29 추가(대표님 "일일·월·신규·기존 개념"): [오늘 | 일별 | 월별] 탭, 전일·전월 대비, 용어 정의, 신규·기존 고객 ----
-  $vw = in_array($_GET['v'] ?? 'today', ['today', 'day', 'month'], true) ? (string)($_GET['v'] ?? 'today') : 'today';
+  $vw = in_array($_GET['v'] ?? 'today', ['today', 'day', 'month', 'src'], true) ? (string)($_GET['v'] ?? 'today') : 'today';
   $arw = function (int $cur, ?int $prev): string { if ($prev === null) return '<span class="note">-</span>'; $d = $cur - $prev; return $d > 0 ? '<span class="up">▲ ' . $d . '</span>' : ($d < 0 ? '<span class="dn">▼ ' . abs($d) . '</span>' : '<span class="note">같음</span>'); };
   $c = fn(string $l, $v, bool $b = false): string => '<td data-l="' . $l . '" style="text-align:right">' . ($b ? '<b>' . $v . '</b>' : $v) . '</td>';
 
@@ -360,6 +376,7 @@ if ($f === 'visits') {
   $terms = '<details class="terms"' . ($vw === 'today' ? ' open' : '') . '><summary>이 화면의 말 뜻</summary><ul>'
     . '<li><b>방문</b> = 그날 사이트에 들어온 사람 수. 같은 기기는 하루 1명으로 셉니다(IP 저장 안 함).</li>'
     . '<li><b>신규 방문자</b> = 이 기기로 처음 온 사람. <b>재방문(기존) 방문자</b> = 전에 온 적 있는 사람.</li>'
+    . '<li><b>신규 방문자와 신규 고객의 차이</b>: 신규 방문자 = 처음 온 브라우저(사이트를 처음 연 기기·브라우저), 신규 고객 = 문의·견적·주문 장부에 처음 오른 사람(회사). 방문만 하고 연락이 없으면 고객으로 세지 않습니다.</li>'
     . '<li><b>신규 고객</b> = 처음 문의하거나 처음 견적·주문한 곳(회사). <b>기존 고객</b> = 전에 주문한 곳이 다시 문의·주문한 경우.</li>'
     . '<li><b>가격 확인</b> = 가격 계산을 쓰거나 가격표 PDF를 연 사람. <b>전화</b> = 휴대폰에서 전화 버튼을 누른 사람. 둘 다 같은 사람 하루 1번.</li>'
     . '<li><b>▲▼</b> = 일별은 전날보다, 월별은 전달보다 늘었는지 줄었는지.</li></ul></details>';
@@ -372,15 +389,26 @@ if ($f === 'visits') {
     . '<p class="note">한 줄 = 하루. 방문 = 그날 들어온 사람 수, 신규 방문자 + 재방문 = 방문. 문의 = 그날 들어온 문의서 건수.</p>';
 
   // 월별: 달마다 한 줄 + 누계, 전월 대비
-  $mrows = ''; $prevU = null; $T = ['uv' => 0, 'nv' => 0, 'iq' => 0, 'ck' => 0, 'tel' => 0, 'q' => 0, 'o' => 0, 'cn' => 0, 'co' => 0];
+  // 전월 대비(12/2 대표님): 달마다 센 날 수가 달라(예: 11월 30일치 · 12월 2일치) 합계 대신 '하루 평균'으로 비교합니다.
+  $avgArw = function (float $cur, ?float $prev): string { if ($prev === null) return '<span class="note">-</span>'; $d = round($cur - $prev, 1); $s = rtrim(rtrim(number_format(abs($d), 1), '0'), '.');
+    return $d > 0 ? '<span class="up">▲ ' . $s . '</span>' : ($d < 0 ? '<span class="dn">▼ ' . $s . '</span>' : '<span class="note">같음</span>'); };
+  $f1 = fn(float $v): string => rtrim(rtrim(number_format($v, 1), '0'), '.');
+  // 월별 단계 전환율 표: 숫자(방문의 %) 한 칸씩
+  $cvRows = ''; $cvRow = function (string $lab, int $uv, int $ck, int $iq, int $q, int $o, bool $sum = false) use (&$cvRows, $c, $pc): void {
+    $cell = fn(string $l, int $v): string => $c($l, $v . ' <span class="note">(' . $pc($v, $uv) . ')</span>');
+    $cvRows .= '<tr' . ($sum ? ' class="sum"' : '') . '><td class="dk">' . eco_h($lab) . '</td>' . $c('방문', $uv, true) . $cell('가격 확인', $ck) . $cell('문의', $iq) . $cell('견적', $q) . $cell('주문', $o) . $c('문의→주문', $pc($o, $iq)) . '</tr>'; };
+  $mrows = ''; $prevU = null; $prevA = null; $prevD = 0; $prevK = ''; $T = ['uv' => 0, 'nv' => 0, 'iq' => 0, 'ck' => 0, 'tel' => 0, 'q' => 0, 'o' => 0, 'cn' => 0, 'co' => 0];
   foreach ($MT as $mk => $x) { $uv = (int)($x['uv'] ?? 0); $nv = (int)($x['nv'] ?? 0); $a = $mk . '-01'; $b = date('Y-m-t', strtotime($a));
     $iq = $sumRange($IQ, $a, $b); $q = $sumRange($QD, $a, $b); $o = $sumRange($OD, $a, $b); [$mn, $mo] = $cust($a, $b);
     $chk = (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $tel = (int)($x['ev']['tel'] ?? 0);
-    $mrows .= '<tr><td class="dk">' . eco_h($mk) . ' (' . (int)($x['days'] ?? 0) . '일)</td>' . $c('방문', $uv, true) . '<td data-l="전월 대비" style="text-align:right">' . $arw($uv, $prevU) . '</td>' . $c('신규 방문자', $nv) . $c('재방문', max(0, $uv - $nv)) . $c('문의', $iq) . $c('가격 확인', $chk) . $c('전화', $tel) . $c('견적', $q) . $c('주문', $o) . $c('신규 고객', $mn) . $c('기존 고객', $mo) . '</tr>';
-    $prevU = $uv; foreach (['uv' => $uv, 'nv' => $nv, 'iq' => $iq, 'ck' => $chk, 'tel' => $tel, 'q' => $q, 'o' => $o, 'cn' => $mn, 'co' => $mo] as $kk => $vv) $T[$kk] += $vv; }
-  $mrows .= '<tr class="sum"><td class="dk">누계 (' . (int)$GT['days'] . '일)</td>' . $c('방문', $T['uv'], true) . '<td data-l="전월 대비"></td>' . $c('신규 방문자', $T['nv']) . $c('재방문', max(0, $T['uv'] - $T['nv'])) . $c('문의', $T['iq']) . $c('가격 확인', $T['ck']) . $c('전화', $T['tel']) . $c('견적', $T['q']) . $c('주문', $T['o']) . $c('신규 고객', $T['cn']) . $c('기존 고객', $T['co']) . '</tr>';
-  $monthly = '<div class="wrap lab"><table><tr><th>월</th><th>방문</th><th>전월 대비</th><th>신규 방문자</th><th>재방문</th><th>문의</th><th>가격 확인</th><th>전화</th><th>견적</th><th>주문</th><th>신규 고객</th><th>기존 고객</th></tr>' . $mrows . '</table></div>'
-    . "<p class=\"note\">한 줄 = 한 달. 월 방문 = 그달 날짜별 방문을 더한 값(같은 사람이 다른 날 오면 따로 셉니다). 견적·주문·고객은 '견적·주문 장부'와 문의함 기준. 누계 = 집계 시작일부터 지금까지.</p>";
+    $md = max(1, (int)($x['days'] ?? 0)); $avg = $uv / $md;
+    $cmp = $avgArw($avg, $prevA) . ($prevA !== null && $prevD !== $md ? '<div class="note">' . (int)substr((string)$prevK, 5) . '월 ' . $prevD . '일치 · ' . (int)substr($mk, 5) . '월 ' . $md . '일치라 하루 평균으로 비교</div>' : '');
+    $mrows .= '<tr><td class="dk">' . eco_h($mk) . ' (' . (int)($x['days'] ?? 0) . '일)</td>' . $c('방문', $uv, true) . $c('하루 평균', $f1($avg) . '명') . '<td data-l="전월 대비(하루 평균)" style="text-align:right">' . $cmp . '</td>' . $c('합계 차이', '<span class="note">' . ($prevU === null ? '-' : ($uv - $prevU >= 0 ? '+' : '') . ($uv - $prevU)) . '</span>') . $c('신규 방문자', $nv) . $c('재방문', max(0, $uv - $nv)) . $c('문의', $iq) . $c('가격 확인', $chk) . $c('전화', $tel) . $c('견적', $q) . $c('주문', $o) . $c('신규 고객', $mn) . $c('기존 고객', $mo) . '</tr>';
+    $cvRow($mk . ' (' . $md . '일)', $uv, $chk, $iq + $tel, $q, $o);
+    $prevU = $uv; $prevA = $avg; $prevD = $md; $prevK = $mk; foreach (['uv' => $uv, 'nv' => $nv, 'iq' => $iq, 'ck' => $chk, 'tel' => $tel, 'q' => $q, 'o' => $o, 'cn' => $mn, 'co' => $mo] as $kk => $vv) $T[$kk] += $vv; }
+  $mrows .= '<tr class="sum"><td class="dk">누계 (' . (int)$GT['days'] . '일)</td>' . $c('방문', $T['uv'], true) . $c('하루 평균', $f1($T['uv'] / max(1, (int)$GT['days'])) . '명') . '<td data-l="전월 대비(하루 평균)"></td><td data-l="합계 차이"></td>' .$c('신규 방문자', $T['nv']) . $c('재방문', max(0, $T['uv'] - $T['nv'])) . $c('문의', $T['iq']) . $c('가격 확인', $T['ck']) . $c('전화', $T['tel']) . $c('견적', $T['q']) . $c('주문', $T['o']) . $c('신규 고객', $T['cn']) . $c('기존 고객', $T['co']) . '</tr>';
+  $monthly = '<div class="wrap lab"><table><tr><th>월</th><th>방문</th><th>하루 평균</th><th>전월 대비(하루 평균)</th><th>합계 차이</th><th>신규 방문자</th><th>재방문</th><th>문의</th><th>가격 확인</th><th>전화</th><th>견적</th><th>주문</th><th>신규 고객</th><th>기존 고객</th></tr>' . $mrows . '</table></div>'
+    . "<p class=\"note\">한 줄 = 한 달. 월 방문 = 그달 날짜별 방문을 더한 값(같은 사람이 다른 날 오면 따로 셉니다). 하루 평균 = 월 방문 ÷ 그달 센 날 수(괄호 안 날 수, 이번 달은 오늘까지). 전월 대비 ▲▼ = 하루 평균의 차이, 합계 차이 = 참고용(날 수가 다르면 크게 틀어집니다). 견적·주문·고객은 '견적·주문 장부'와 문의함 기준. 누계 = 집계 시작일부터 지금까지.</p>";
 
   $since = '<p class="since">' . eco_h(substr($from, 5)) . '부터 집계 (' . $days . '일째)' . ($days < 7 ? ' · 7일이 지나면 7일·30일 합계가 나타납니다' : '') . ' · 내부 점검 기기(?qa=1)와 검색 로봇은 세지 않음</p>';
   $range = '';
@@ -389,25 +417,63 @@ if ($f === 'visits') {
 
   $css = '<style>.cards .lbl{font-weight:700;font-size:14px}.cards .v{font-size:26px;line-height:1.2}.cards .sub{font-size:13px;font-weight:700;color:#7a4b12;margin:2px 0}.cards{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}.cards .card{min-width:0;overflow-wrap:anywhere}'
     . '.since{background:#fff;border:1px dashed var(--l);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--m)}'
-    . '.vtabs{display:flex;margin:6px 0 10px;border:1px solid var(--g);border-radius:10px;overflow:hidden;max-width:420px}.vtabs a{flex:1;text-align:center;padding:9px 0;font-weight:700;text-decoration:none;color:var(--g);background:#fff}.vtabs a.on{background:var(--g);color:#fff}'
+    . '.vtabs{display:flex;margin:6px 0 10px;border:1px solid var(--g);border-radius:10px;overflow:hidden;max-width:420px}.vtabs a{flex:1;text-align:center;padding:9px 2px;white-space:nowrap;font-weight:700;text-decoration:none;color:var(--g);background:#fff}.vtabs a.on{background:var(--g);color:#fff}@media(max-width:360px){.vtabs a{font-size:13.5px}}'
     . '.terms{background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}.terms summary{font-weight:700;cursor:pointer}.terms ul{margin:6px 0 0;padding-left:18px}.terms li{margin:3px 0}'
     . '.up{color:#2f6b3d;font-weight:700}.dn{color:#b3261e;font-weight:700}tr.sum td{background:#eef3ec;font-weight:700}'
     . '.funnel{background:#fff;border:1px solid var(--l);border-radius:10px;padding:10px 12px}.fs{margin:0 0 10px}.fl{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.fv{font-size:20px;font-weight:800;color:var(--g)}.fb{height:12px;background:#eef3ec;border-radius:6px;overflow:hidden;margin:3px 0}.fb i{display:block;height:100%;background:var(--g);border-radius:6px}'
     . '.bars{display:flex;gap:3px;align-items:flex-end;height:170px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px 6px 4px}.bc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}.bn{font-size:11px;color:var(--m);height:14px}.bw{flex:1;width:100%;display:flex;gap:1px;align-items:flex-end;justify-content:center}.bw i{display:block;width:45%;min-height:0;border-radius:3px 3px 0 0}.b1{background:#2f6b3d}.b2{background:#e08a3c}.bd{font-size:11px;color:var(--m);margin-top:2px}'
     . '.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}.d1{background:#2f6b3d}.d2{background:#e08a3c}'
+    . '.hrs{background:#fff;border:1px solid var(--l);border-radius:10px;padding:6px 10px;margin-top:8px}.hr{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:1px 4px;border-radius:4px}.hr.hp{background:#fdf1e4}.hh{width:34px;color:var(--m)}.hb{flex:1;height:10px;background:#eef3ec;border-radius:5px;overflow:hidden}.hb i{display:block;height:100%;background:var(--g)}.hr.hp .hb i{background:#e08a3c}.hv{width:28px;text-align:right;font-weight:700}'
     . '.wrap2{overflow-x:auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.two{grid-template-columns:1fr}}'
     . '@media(max-width:600px){.lab td[data-l]{display:inline-block;width:auto;text-align:left!important;padding:2px 8px 2px 0}.lab td[data-l]::before{content:attr(data-l) " ";color:var(--m);font-size:12px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}.lab td[data-l]:empty{display:none}}</style>';
   $tabsV = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger">견적·주문 장부</a><a href="?f=visits" class="on">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
-  $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별 (14일)</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a></nav>';
+  $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별 (14일)</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a><a href="?f=visits&v=src"' . ($vw === 'src' ? ' class="on"' : '') . '>경로·시간</a></nav>';
   $dl = '<p class="note">내려받기: <a href="?f=visits&csv=days">날짜별 전체 CSV</a> · <a href="?f=visits&csv=months">월별 CSV</a></p>';
-  $head = $css . '<h1>에코레버 관리</h1>' . $tabsV . $vt . $since . $terms;
+  $head = $css . '<h1>에코레버 관리</h1>' . $tabsV . todo_box($S, $L) . $vt . $since . $terms;
+  // ---- 12/2 추가(대표님): 경로·시간 탭 — utm 캠페인별 방문·문의, 시간대별 방문 ----
+  if ($vw === 'src') {
+    $srcLab = function (string $s): string { $s = strtolower($s);
+      if (preg_match('/^(youtube|yt|shorts)/', $s)) return '유튜브'; if (preg_match('/^(instagram|ig|insta)/', $s)) return '인스타그램';
+      if (preg_match('/^(mail|email|e-mail|dm|newsletter|knox|gmail|naver_mail)/', $s)) return '메일'; if (strpos($s, 'naver') === 0) return '네이버';
+      if (strpos($s, 'gmadang') === 0) return '지마당'; return $s; };
+    // 문의서에 남은 utm(같은 'source/medium/campaign' 꼴)
+    $IQU = []; foreach (eco_rows('inquiry') as $r) { $u = strtolower((string)($r['src'] ?? '')); if ($u !== '') $IQU[$u] = ($IQU[$u] ?? 0) + 1; }
+    $CU = []; foreach ($AD as $ds) foreach ($ds as $k => $x) foreach ((array)($x['u'] ?? []) as $u => $v) { $u = (string)$u;
+      $CU[$u] = ($CU[$u] ?? ['n' => 0, 'a' => $k, 'b' => $k]); $CU[$u]['n'] += (int)$v; $CU[$u]['b'] = $k; }
+    uasort($CU, fn($a, $b) => $b['n'] <=> $a['n']);
+    $BY = []; foreach ($CU as $u => $z) { $l = $srcLab((string)strtok($u, '/')); $BY[$l] = ($BY[$l] ?? 0) + $z['n']; } arsort($BY);
+    $cuT = '<div class="wrap lab"><table><tr><th>출처(utm_source)</th><th>캠페인·매체</th><th>방문</th><th>문의</th><th>기간</th></tr>'; $nn = 0;
+    foreach ($CU as $u => $z) { if ($nn++ >= 60) break; $p = explode('/', $u); $s0 = array_shift($p);
+      $cuT .= '<tr><td class="dk">' . eco_h($srcLab($s0)) . ($srcLab($s0) !== $s0 ? ' <span class="note">' . eco_h($s0) . '</span>' : '') . '</td><td data-l="캠페인">' . eco_h($p ? implode(' / ', array_reverse($p)) : '(없음)') . '</td>'
+        . $c('방문', $z['n'], true) . $c('문의', (int)($IQU[$u] ?? 0)) . '<td data-l="기간">' . eco_h(substr($z['a'], 5) . ($z['b'] !== $z['a'] ? '~' . substr($z['b'], 5) : '')) . '</td></tr>'; }
+    $cuT .= ($CU ? '' : '<tr><td colspan="5">아직 utm 주소로 들어온 방문이 없습니다.</td></tr>') . '</table></div>';
+    $byT = ''; foreach ($BY as $l => $v) $byT .= '<span class="badge">' . eco_h($l) . ' ' . (int)$v . '</span> ';
+    // 시간대(그날 첫 방문 시각, 한국 시간). 게시 시각 07:50 · 12:30 · 18:30 은 그 시와 다음 시를 묶어 봅니다.
+    $hr = fn(int $n): array => (function () use ($n) { $H = array_fill(0, 24, 0); for ($i = 0; $i < $n; $i++) foreach ((array)(pv_day(date('Y-m-d', strtotime("-$i day")))['h'] ?? []) as $h => $v) $H[(int)$h] += (int)$v; return $H; })();
+    $H14 = $hr(14); $H7 = $hr(7); $hT = max(1, array_sum($H14)); $hM = max(1, max($H14));
+    $POST = [7 => '07:50 게시', 8 => '07:50 게시', 12 => '12:30 게시', 13 => '12:30 게시', 18 => '18:30 게시', 19 => '18:30 게시'];
+    $hrs = '<div class="hrs">'; foreach ($H14 as $h => $v) $hrs .= '<div class="hr' . (isset($POST[$h]) ? ' hp' : '') . '"><span class="hh">' . sprintf('%02d', $h) . '시</span><span class="hb"><i style="width:' . ($v > 0 ? max(2, (int)round($v * 100 / $hM)) : 0) . '%"></i></span><span class="hv">' . $v . '</span></div>'; $hrs .= '</div>';
+    $slot = '<div class="wrap lab"><table><tr><th>게시 시각</th><th>그 뒤 2시간 방문 (14일)</th><th>비율</th><th>최근 7일</th></tr>';
+    foreach (['07:50' => [7, 8], '12:30' => [12, 13], '18:30' => [18, 19]] as $lb => [$h1, $h2]) { $v = $H14[$h1] + $H14[$h2];
+      $slot .= '<tr><td class="dk">' . $lb . ' <span class="note">(' . sprintf('%02d~%02d', $h1, $h2 + 1) . '시)</span></td>' . $c('방문', $v, true) . $c('비율', $pc($v, $hT)) . $c('최근 7일', $H7[$h1] + $H7[$h2]) . '</tr>'; }
+    $slot .= '</table></div>';
+    page('방문 리포트 · 경로·시간', $head
+      . '<h2>캠페인별 방문 (utm 주소)</h2><p>' . ($byT ?: '<span class="note">기록 없음</span>') . '</p>' . $cuT
+      . '<p class="note">영상 설명·메일 링크에 붙인 utm(예: utm_source=youtube&amp;utm_campaign=1207roll, 메일 dm7)로 들어온 사람을 셉니다. 방문 = 그날 첫 방문 기준(같은 사람이 다른 날 오면 따로 셈), 문의 = 같은 utm으로 들어와 문의서를 보낸 건수. 집계 시작일부터 전체, 많은 순 60줄까지.</p>'
+      . '<h2>들어온 경로 (utm 없는 방문 포함, 최근 14일)</h2>' . $srcT
+      . '<h2>시간대별 방문 (최근 14일)</h2>' . $slot . $hrs
+      . '<p class="note">한국 시간, 그날 처음 들어온 시각 기준. 색칠한 줄 = 게시 시각(07:50 · 12:30 · 18:30)과 그다음 시간. 7시 50분에 올리면 7시·8시 방문을 함께 봅니다.</p>' . $dl);
+  }
   if ($vw === 'day') page('방문 리포트 · 일별', $head . '<h2>최근 14일 방문 · 문의</h2>' . $bars . '<h2>일별 (최근 14일)</h2>' . $daily . $dl);
-  if ($vw === 'month') page('방문 리포트 · 월별', $head . '<h2>월별 · 누계</h2>' . $monthly . $dl);
+  $cvRow('누계 (' . (int)$GT['days'] . '일)', (int)$T['uv'], (int)$T['ck'], (int)$T['iq'] + (int)$T['tel'], (int)$T['q'], (int)$T['o'], true);
+  $conv = '<div class="wrap lab"><table><tr><th>월</th><th>방문</th><th>가격 확인</th><th>문의</th><th>견적</th><th>주문</th><th>문의→주문</th></tr>' . $cvRows . '</table></div>'
+    . '<p class="note">괄호 안 % = 그달 방문한 사람 중 그 단계까지 온 비율. 문의 = 문의서 + 전화 버튼. 가격 확인·전화는 11/29부터 기록합니다.</p>';
+  if ($vw === 'month') page('방문 리포트 · 월별', $head . '<h2>월별 · 누계</h2>' . $monthly . '<h2>월별 단계 전환율 (방문 → 가격 확인 → 문의 → 견적 → 주문)</h2>' . $conv . $dl);
   page('방문 리포트', $head
     . '<h2>오늘 한눈에</h2>' . $cards . ($range !== '' ? '<div class="cards" style="margin-top:8px">' . $range . '</div>' : '')
     . '<h2>고객 (이번 달)</h2>' . $custCards
     . '<h2>손님이 주문까지 가는 흐름 <span class="note">(' . eco_h($fLab) . ')</span></h2>' . $funnel
-    . '<p class="note">쇼핑몰의 "방문 → 장바구니 → 결제"와 같은 흐름입니다. 각 단계 숫자 = 그 단계까지 온 사람·건수, % = 앞 단계 중 몇 %가 다음으로 왔는지.</p>'
+    . '<p class="note">쇼핑몰의 "방문 → 장바구니 → 결제"와 같은 흐름입니다. 각 단계 숫자 = 그 단계까지 온 사람·건수. 방문의 % = 방문한 사람 중 그 단계까지 온 비율, 앞 단계의 % = 바로 앞 단계 중 몇 %가 다음으로 왔는지. 문의 = 문의서 + 전화 버튼. 달마다 전환율은 <a href="?f=visits&v=month">월별</a> 탭.</p>'
     . '<h2>최근 14일 방문 · 문의</h2>' . $bars
     . '<div class="two"><div><h2>들어온 경로</h2>' . $srcT . '</div><div><h2>많이 본 화면 5개</h2>' . $pgT . $dvLine . '</div></div>'
     . '<p class="note">날짜마다 숫자는 <a href="?f=visits&v=day">일별</a>, 달마다 숫자는 <a href="?f=visits&v=month">월별</a> 탭에서 봅니다. <b>내부 접속 제외:</b> 대표님·총괄 휴대폰과 PC에서 <a href="https://www.ecolever.co.kr/?qa=1" target="_blank" rel="noopener">ecolever.co.kr/?qa=1</a> 을 한 번 열어 두면 그 기기는 숫자에서 빠집니다(기기마다 한 번).</p>' . $dl);
@@ -502,7 +568,7 @@ if ($f === 'today') {
   $sl = ''; foreach ($src as $k => $v) $sl .= $card($k, $v . '건');
   $steps = ''; foreach ($byStep as $k => $v) $steps .= '<span class="badge">' . eco_h($k) . ' ' . (int)$v . '</span> ';
   $deal = '첫 거래 진행: 이메일 ' . number_format((int)$DM['sent']) . ' / 양식 ' . (int)$DM['form'] . ' · 답장 ' . (int)$DM['reply'] . ' / 견적 ' . (int)$DM['quote'] . ' / 주문 ' . (int)$DM['order'];
-  page('오늘', $H
+  page('오늘', $H . todo_box($S, $L)
     . '<div class="deal">' . eco_h($deal) . '<div class="note" style="font-weight:400">' . ($DM['at'] !== '' ? '숫자 고친 때 ' . eco_h($DM['at']) : '아래 「이메일 DM 숫자」에서 입력') . '</div></div>'
     . ($stale ? '<div class="warn">⚠ 24시간 넘게 처리하지 않은 문의가 <b>' . count($stale) . '건</b> 있습니다. <a href="?f=inbox&st=접수">문의함에서 보기</a></div>' : '')
     . (function () use ($L, $card) { $m = date('Y-m'); $q = 0; $qa = 0; $n = 0; $sa = 0; foreach ($L as $x) { if (($x['stage'] ?? '') === '취소') continue; if (substr((string)($x['made'] ?? ''), 0, 7) === $m) { $q++; $qa += (int)($x['total'] ?? 0); } if (substr((string)($x['paid'] ?? ''), 0, 7) === $m) { $n++; $sa += (int)($x['supply'] ?? 0) + (int)($x['ship'] ?? 0); } }
