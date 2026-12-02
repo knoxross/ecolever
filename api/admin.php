@@ -349,7 +349,7 @@ if ($f === 'visits') {
   $dvLine = '<p class="note">기기(14일): 모바일 ' . (int)($dv['mobile'] ?? 0) . '명(' . round((int)($dv['mobile'] ?? 0) * 100 / $dvT) . '%) · PC ' . (int)($dv['pc'] ?? 0) . '명 · 태블릿 ' . (int)($dv['tablet'] ?? 0) . '명</p>';
 
   // ---- 11/29 추가(대표님 "일일·월·신규·기존 개념"): [오늘 | 일별 | 월별] 탭, 전일·전월 대비, 용어 정의, 신규·기존 고객 ----
-  $vw = in_array($_GET['v'] ?? 'today', ['today', 'day', 'month', 'src'], true) ? (string)($_GET['v'] ?? 'today') : 'today';
+  $vw = in_array($_GET['v'] ?? 'today', ['today', 'trend', 'day', 'month', 'src'], true) ? (string)($_GET['v'] ?? 'today') : 'today';
   $arw = function (int $cur, ?int $prev): string { if ($prev === null) return '<span class="note">-</span>'; $d = $cur - $prev; return $d > 0 ? '<span class="up">▲ ' . $d . '</span>' : ($d < 0 ? '<span class="dn">▼ ' . abs($d) . '</span>' : '<span class="note">같음</span>'); };
   $c = fn(string $l, $v, bool $b = false): string => '<td data-l="' . $l . '" style="text-align:right">' . ($b ? '<b>' . $v . '</b>' : $v) . '</td>';
 
@@ -424,12 +424,78 @@ if ($f === 'visits') {
     . '.bars{display:flex;gap:3px;align-items:flex-end;height:170px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px 6px 4px}.bc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}.bn{font-size:11px;color:var(--m);height:14px}.bw{flex:1;width:100%;display:flex;gap:1px;align-items:flex-end;justify-content:center}.bw i{display:block;width:45%;min-height:0;border-radius:3px 3px 0 0}.b1{background:#2f6b3d}.b2{background:#e08a3c}.bd{font-size:11px;color:var(--m);margin-top:2px}'
     . '.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}.d1{background:#2f6b3d}.d2{background:#e08a3c}'
     . '.hrs{background:#fff;border:1px solid var(--l);border-radius:10px;padding:6px 10px;margin-top:8px}.hr{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:1px 4px;border-radius:4px}.hr.hp{background:#fdf1e4}.hh{width:34px;color:var(--m)}.hb{flex:1;height:10px;background:#eef3ec;border-radius:5px;overflow:hidden}.hb i{display:block;height:100%;background:var(--g)}.hr.hp .hb i{background:#e08a3c}.hv{width:28px;text-align:right;font-weight:700}'
+    . '.trw{background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px}.tr{display:block;width:100%;height:auto}'
     . '.wrap2{overflow-x:auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.two{grid-template-columns:1fr}}'
     . '@media(max-width:600px){.lab td[data-l]{display:inline-block;width:auto;text-align:left!important;padding:2px 8px 2px 0}.lab td[data-l]::before{content:attr(data-l) " ";color:var(--m);font-size:12px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}.lab td[data-l]:empty{display:none}}</style>';
   $tabsV = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger">견적·주문 장부</a><a href="?f=visits" class="on">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
-  $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별 (14일)</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a><a href="?f=visits&v=src"' . ($vw === 'src' ? ' class="on"' : '') . '>경로·시간</a></nav>';
+  $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=trend"' . ($vw === 'trend' ? ' class="on"' : '') . '>흐름</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a><a href="?f=visits&v=src"' . ($vw === 'src' ? ' class="on"' : '') . '>경로·시간</a></nav>';
   $dl = '<p class="note">내려받기: <a href="?f=visits&csv=days">날짜별 전체 CSV</a> · <a href="?f=visits&csv=months">월별 CSV</a></p>';
   $head = $css . '<h1>에코레버 관리</h1>' . $tabsV . todo_box($S, $L) . $vt . $since . $terms;
+  // ---- 12/2 추가(대표님 "트렌드·방향을 정하는 구조"): 흐름 탭 — 7·30일 평균, 지난주·지난달 대비, 급변 알림, 오르는 것·내리는 것 ----
+  if ($vw === 'trend') {
+    $yd = date('Y-m-d', strtotime('-1 day'));                       // 비교는 다 끝난 날(어제)까지
+    $nd = $from <= $yd ? (int)round((strtotime($yd) - strtotime($from)) / 86400) + 1 : 0;   // 다 끝난 날 수 = 자료 n일치
+    $dayv = function (string $k) use ($IQ): array { $x = pv_day($k); $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $dn = (int)($g['dn'] ?? 0);
+      $deep = 0; foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
+      return ['uv' => (int)$x['uv'], 'nv' => (int)$x['nv'], 'ck' => (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0), 'iq' => (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0), 'dn' => $dn, 'top' => (int)($dp['top'] ?? 0), 'deep' => $deep]; };
+    // a일 전부터 b일 전까지(어제 기준) 합계와 그 안에 자료가 있는 날 수
+    $win = function (int $a, int $b) use ($dayv, $from, $yd): array { $s = ['uv' => 0, 'nv' => 0, 'ck' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'n' => 0];
+      for ($i = $a; $i <= $b; $i++) { $k = date('Y-m-d', strtotime($yd . " -$i day")); if ($k < $from) break; foreach ($dayv($k) as $kk => $vv) $s[$kk] += $vv; $s['n']++; } return $s; };
+    $MET = ['uv' => ['방문', '명'], 'nv' => ['신규 방문자', '명'], 'ck' => ['가격 확인', '명'], 'iq' => ['문의(문의서+전화)', '건']];
+    $f1t = fn(float $v): string => rtrim(rtrim(number_format($v, 1), '0'), '.');
+    $chg = function (float $cur, float $prev) use ($f1t): string { if ($prev <= 0) return $cur > 0 ? '<span class="up">새로 생김</span>' : '<span class="note">-</span>';
+      $p = ($cur - $prev) * 100 / $prev; return $p > 0.5 ? '<span class="up">▲ ' . $f1t($p) . '%</span>' : ($p < -0.5 ? '<span class="dn">▼ ' . $f1t(abs($p)) . '%</span>' : '<span class="note">같음</span>'); };
+    $cmpT = function (int $len, string $lab) use ($win, $nd, $MET, $chg, $f1t, $c): string {
+      if ($nd < $len * 2) return '<p class="since">' . $lab . ': 자료 ' . $nd . '일치 — 비교하려면 ' . ($len * 2) . '일치가 필요합니다(' . ($len * 2 - $nd) . '일 뒤부터). 그 전 숫자로 결론을 내리지 않습니다.</p>';
+      $A = $win(0, $len - 1); $B = $win($len, $len * 2 - 1);
+      $o = '<div class="wrap lab"><table><tr><th>지표</th><th>최근 ' . $len . '일 하루 평균</th><th>그 전 ' . $len . '일</th><th>변화</th></tr>';
+      foreach ($MET as $k => [$nm, $u]) { $a = $A[$k] / max(1, $A['n']); $b = $B[$k] / max(1, $B['n']);
+        $o .= '<tr><td class="dk">' . $nm . '</td>' . $c('최근 ' . $len . '일', $f1t($a) . $u, true) . $c('그 전 ' . $len . '일', $f1t($b) . $u) . '<td data-l="변화" style="text-align:right">' . $chg($a, $b) . '</td></tr>'; }
+      return $o . '</table></div>'; };
+    // 급변 알림: 어제 값이 그 전 7일 평균의 2배 이상 또는 절반 이하(차이가 작으면 빼고)
+    $alerts = [];
+    if ($nd >= 8) { $Y = $win(0, 0); $P = $win(1, 7);
+      foreach ($MET as $k => [$nm, $u]) { $y = $Y[$k]; $p = $P[$k] / max(1, $P['n']); $min = $k === 'uv' || $k === 'nv' ? 3 : 2;
+        if (abs($y - $p) < $min) continue;
+        if ($p > 0 && $y >= 2 * $p) $alerts[] = ['up', $nm . ' 급증: 어제 ' . $y . $u . ' — 평소(그 전 7일 평균 ' . $f1t($p) . $u . ')의 ' . $f1t($y / $p) . '배'];
+        elseif ($p == 0 && $y >= $min) $alerts[] = ['up', $nm . ' 새로 생김: 어제 ' . $y . $u . ' (그 전 7일 0)'];
+        elseif ($y <= $p / 2) $alerts[] = ['dn', $nm . ' 급감: 어제 ' . $y . $u . ' — 평소(그 전 7일 평균 ' . $f1t($p) . $u . ')의 절반 이하']; } }
+    $alT = $nd < 8 ? '<p class="since">급변 알림: 자료 ' . $nd . '일치 — 8일치부터 켜집니다.</p>'
+      : ($alerts ? implode('', array_map(fn($a) => '<div class="' . ($a[0] === 'up' ? 'msg' : 'warn') . '">' . ($a[0] === 'up' ? '▲ ' : '▼ ') . eco_h($a[1]) . ' → 원인(영상·메일·게시)을 적어 두세요.</div>', $alerts)) : '<p class="note">어제는 평소와 크게 다른 숫자가 없습니다.</p>');
+    // 오르는 것 · 내리는 것(최근 7일 대 그 전 7일)
+    $ud = '';
+    if ($nd >= 14) { $A = $win(0, 6); $B = $win(7, 13); $up = []; $dn = [];
+      foreach ($MET as $k => [$nm, $u]) { $a = $A[$k] / max(1, $A['n']); $b = $B[$k] / max(1, $B['n']); if ($a > $b) $up[] = $nm . ' ' . $f1t($b) . '→' . $f1t($a); elseif ($a < $b) $dn[] = $nm . ' ' . $f1t($b) . '→' . $f1t($a); }
+      $ud = '<div class="two"><div class="card"><b class="up">오르는 것</b><div class="note">' . eco_h($up ? implode(' · ', $up) : '없음') . '</div></div><div class="card"><b class="dn">내리는 것</b><div class="note">' . eco_h($dn ? implode(' · ', $dn) : '없음') . '</div></div></div>'; }
+    // 랜딩 첫 화면(도달 깊이, 12/3부터 수집): 첫 화면에서 나간 비율 · 가격 칸까지 내려온 비율
+    $R7 = $win(0, 6); $Rn = 0; for ($i = 0; $i < 7; $i++) { $k = date('Y-m-d', strtotime($yd . " -$i day")); if ($k >= $from && (int)($dayv($k)['dn']) > 0) $Rn++; }
+    $land = $R7['dn'] > 0
+      ? '<div class="cards">' . $big('첫 화면에서 나간 비율', $pc($R7['top'], $R7['dn']), $R7['top'] . ' / ' . $R7['dn'] . '명 · 자료 ' . $Rn . '일치', '홈에서 첫 화면만 보고 나간 사람')
+        . $big('가격 칸까지 내려온 비율', $pc($R7['deep'], $R7['dn']), $R7['deep'] . ' / ' . $R7['dn'] . '명 · 자료 ' . $Rn . '일치', '가격 구역이나 그 아래까지 본 사람') . '</div>'
+      : '<p class="since">첫 화면 지표: 아직 자료가 없습니다(12/3 배포 뒤부터 쌓임).</p>';
+    // 30일 그래프: 막대 = 하루 방문, 선 = 7일 이동평균(7일이 다 차기 전은 점선)
+    $pts = []; for ($i = 29; $i >= 0; $i--) { $k = date('Y-m-d', strtotime("-$i day")); $pts[] = [$k, $k < $from ? null : (int)pv_day($k)['uv']]; }
+    $mxv = max(1, max(array_map(fn($p) => (int)$p[1], $pts))); $W = 600; $Hh = 160; $bw = $W / 30;
+    $svg = '<svg viewBox="0 0 ' . $W . ' ' . ($Hh + 26) . '" class="tr" role="img" aria-label="최근 30일 방문과 7일 평균">';
+    $line = []; $dash = [];
+    foreach ($pts as $i => [$k, $v]) { $x = $i * $bw;
+      if ($v !== null) $svg .= '<rect x="' . round($x + 2, 1) . '" y="' . round($Hh - $v * $Hh / $mxv, 1) . '" width="' . round($bw - 4, 1) . '" height="' . round($v * $Hh / $mxv, 1) . '" fill="#cfe0d2"/>';
+      $vals = []; for ($j = 0; $j < 7; $j++) { $kj = date('Y-m-d', strtotime($k . " -$j day")); if ($kj >= $from) $vals[] = (int)pv_day($kj)['uv']; }   // 창 밖 앞날도 씀
+      if ($v !== null && $vals) { $ma = array_sum($vals) / count($vals); $pt = round($x + $bw / 2, 1) . ',' . round($Hh - $ma * $Hh / $mxv, 1); if (count($vals) >= 7) $line[] = $pt; else $dash[] = $pt; }
+      if ($i % 5 === 4 || $i === 29) $svg .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . ($Hh + 22) . '" font-size="18" text-anchor="middle" fill="#6b6b6b">' . substr($k, 8) . '</text>'; }
+    if ($dash) { if ($line) $dash[] = $line[0]; $svg .= '<polyline points="' . implode(' ', $dash) . '" fill="none" stroke="#2f6b3d" stroke-width="2" stroke-dasharray="4 4"/>'; }
+    if ($line) $svg .= '<polyline points="' . implode(' ', $line) . '" fill="none" stroke="#2f6b3d" stroke-width="2.5"/>';
+    $svg .= '</svg>';
+    page('방문 리포트 · 흐름', $head
+      . '<p class="since"><b>자료 ' . $nd . '일치</b>(어제까지 다 끝난 날, ' . eco_h(substr($from, 5)) . '부터). 7일 비교는 14일치, 30일 비교는 60일치부터 나옵니다. 짧은 자료로는 방향을 정하지 않습니다.</p>'
+      . '<h2>급변 알림 (어제)</h2>' . $alT
+      . '<h2>오르는 것 · 내리는 것 (지난주 대비)</h2>' . ($ud ?: '<p class="since">자료 ' . $nd . '일치 — 14일치부터 나옵니다.</p>')
+      . '<h2>최근 30일 방문 · 7일 평균선</h2><div class="trw">' . $svg . '</div><p class="note">막대 = 하루 방문, 진한 선 = 7일 이동평균(점선은 7일이 다 차기 전). 오늘은 아직 끝나지 않은 날입니다.</p>'
+      . '<h2>지난주 대비 (최근 7일 하루 평균)</h2>' . $cmpT(7, '지난주 대비')
+      . '<h2>지난달 대비 (최근 30일 하루 평균)</h2>' . $cmpT(30, '지난달 대비')
+      . '<h2>랜딩 첫 화면 (최근 7일)</h2>' . $land
+      . '<p class="note">흐름 → 가설 한 줄 → 한 가지만 바꿈 → 7일 뒤 비교 → 결정 기록장. 하루 평균으로 비교하므로 날 수가 달라도 공정합니다.</p>' . $dl);
+  }
   // ---- 12/2 추가(대표님): 경로·시간 탭 — utm 캠페인별 방문·문의, 시간대별 방문 ----
   if ($vw === 'src') {
     $srcLab = function (string $s): string { $s = strtolower($s);
