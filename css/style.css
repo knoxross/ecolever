@@ -203,7 +203,7 @@ a{color:inherit;}
 .channel-label{font-size:10.5px;color:var(--taupe);text-align:center;line-height:1.4;}
 .channel-label strong{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11.5px;color:var(--ink);font-weight:700;}
 .ci-icon{width:13px;height:13px;flex:none;border-radius:3px;}
-.channel-go{font-size:10px;font-weight:700;color:var(--moss);text-decoration:underline;}
+.channel-go{display:inline-block;padding:5px 4px;font-size:10px;font-weight:700;color:var(--moss);text-decoration:underline;}
 
 /* ---- FAQ ---- */
 .faq-list{max-width:780px;display:flex;flex-direction:column;gap:10px;}
@@ -230,7 +230,7 @@ a{color:inherit;}
 .field-hint{font-size:11.5px;color:var(--brass);}
 .check{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin-bottom:10px;cursor:pointer;line-height:1.5;}
 .check input{margin-top:3px;width:16px;height:16px;accent-color:var(--moss);flex:none;}
-.privacy-toggle{background:none;border:none;color:var(--taupe);text-decoration:underline;cursor:pointer;font-size:12px;font-family:inherit;margin-left:4px;}
+.privacy-toggle{background:none;border:none;padding:8px 6px;margin-block:-8px;color:var(--taupe);text-decoration:underline;cursor:pointer;font-size:12px;font-family:inherit;margin-left:4px;}
 .privacy-box{font-size:11.5px;color:var(--muted);background:var(--paper);border-radius:8px;padding:12px 14px;margin:0 0 12px 24px;line-height:1.7;}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
 .form-error{background:#FDF3EE;color:#9a3f1f;border:1px solid rgba(192,96,60,.35);border-radius:8px;padding:10px 12px;font-size:13px;margin:6px 0 12px;}
@@ -535,7 +535,8 @@ a{color:inherit;}
 .faq-list details p{font-size:15.5px;line-height:1.7;}
 /* 꼬리말: 2단·14px·줄간 1.6 */
 .site-footer{font-size:14px;line-height:1.6;}
-.footer-links{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;}
+.footer-links{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+.footer-links a{display:block;padding:4px 0;}
 .footer-col a{font-size:14px;}
 .footer-biz span{font-size:13.5px;line-height:1.6;}
 @media (max-width:760px){
