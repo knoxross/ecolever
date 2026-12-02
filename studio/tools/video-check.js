@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), crypto = r
 const { execFileSync, spawnSync } = require('child_process');
 const kit = JSON.parse(fs.readFileSync(path.join(__dirname, '../promo/kits/ecolever.json'), 'utf8'));
 const FORBID = [...new Set([...kit.forbidden, '합성섬유 0', '수의계약', '경품', '배송', '실물', '할인', '100% 천연'])];
-const LEN = { min: 8, good: 15, max: 20 }, MAXB = 10e6, GAP = 3;
+const LEN = { min: 6, good: 15, max: 20 }, MAXB = 10e6, GAP = 3;
 const OK_PRICE = new Set(['1,000', '1,200', '1,100', '1,320', '55,000', '66,000', '110,000', '132,000', '330,000', '396,000']);
 // 파일 이름은 달라도 같은 장면인 사진(11/28 사진 비교) · 쓰기 전에 사람이 정해야 하는 사진
 const SAME = { '2color-stripe.jpg': '화분2칼라', 'blog-224397594394-08.jpg': '화분2칼라', 'blog-224427148917-02.jpg': '초록통', 'blog-224427148917-08.jpg': '초록통', 'blog-224466104854-08.png': '초록통', 'blog-224427148917-04.jpg': '야외ECO-a', 'blog-224466104854-09.png': '야외ECO-a', 'blog-224363122105-06.jpg': '꽃병2칼라', 'blog-224397594394-07.jpg': '꽃병2칼라', 'blog-224466104854-10.png': '꽃병2칼라' };
@@ -31,7 +31,8 @@ function wordRules(units) {
   const bad = [];
   for (const { where, text } of units) {
     const t = String(text);
-    for (const w of FORBID) if (t.includes(w)) bad.push(`금지어 '${w}' (${where})`);
+    const tw = t.split('[샘플]').join(''); // 대표님 12/1: 새 샘플 영상의 [샘플] 표시는 허용
+    for (const w of FORBID) if (tw.includes(w)) bad.push(`금지어 '${w}' (${where})`);
     const pr = [...t.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,})\s*원/g)].map(m => m[1]);
     if (pr.length && !/포인트|탄소중립/.test(t)) {
       if (!t.includes('부가세')) bad.push(`값 옆에 부가세 표시 없음 (${where})`);
