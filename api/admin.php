@@ -515,10 +515,25 @@ if ($f === 'visits') {
     $CU = []; foreach ($AD as $ds) foreach ($ds as $k => $x) foreach ((array)($x['u'] ?? []) as $u => $v) { $u = (string)$u;
       $CU[$u] = ($CU[$u] ?? ['n' => 0, 'a' => $k, 'b' => $k]); $CU[$u]['n'] += (int)$v; $CU[$u]['b'] = $k; }
     uasort($CU, fn($a, $b) => $b['n'] <=> $a['n']);
-    $BY = []; foreach ($CU as $u => $z) { $l = $srcLab((string)strtok($u, '/')); $BY[$l] = ($BY[$l] ?? 0) + $z['n']; } arsort($BY);
+    // 지마당 광고(12/2 총괄): 새 형식 gmadang/ad/<광고 칸>(기사 키는 utm_content라 여기엔 안 옴)과
+    // 예전 형식 gmadang/card/<기사 키>·esg_ad·house_ad 를 모두 '지마당 광고'로 묶고, 광고 칸별로 다시 셉니다.
+    $gmSlot = function (string $u): ?string { $p = explode('/', $u); if (($p[0] ?? '') !== 'gmadang') return null; $m = $p[1] ?? ''; $cp = $p[2] ?? '';
+      if ($m === 'ad') return $cp !== '' ? $cp : '(칸 없음)';
+      if ($m === 'card') return 'article_card';                                   // 예전 기사 카드(캠페인 = 기사 키)
+      if ($m === 'esg_ad') return 'esg_adzone';
+      if ($m === 'house_ad') return $cp === 'flyer' ? 'flyer' : '예전 house_ad' . ($cp !== '' ? '/' . $cp : '');
+      return null; };                                                              // company·site 등은 광고가 아님
+    $lab = fn(string $u): string => $gmSlot($u) !== null ? '지마당 광고' : $srcLab((string)strtok($u, '/'));
+    $BY = []; foreach ($CU as $u => $z) { $l = $lab((string)$u); $BY[$l] = ($BY[$l] ?? 0) + $z['n']; } arsort($BY);
+    $GS = []; foreach ($CU as $u => $z) { $s = $gmSlot((string)$u); if ($s === null) continue; $GS[$s] = ($GS[$s] ?? ['n' => 0, 'q' => 0, 'old' => 0]); $GS[$s]['n'] += $z['n']; $GS[$s]['q'] += (int)($IQU[$u] ?? 0); if (strpos((string)$u, 'gmadang/ad/') !== 0) $GS[$s]['old'] += $z['n']; }
+    uasort($GS, fn($a, $b) => $b['n'] <=> $a['n']);
+    $gmT = '';
+    if ($GS) { $gmT = '<h2>지마당 광고 칸별 (새·예전 형식 합침)</h2><div class="wrap lab"><table><tr><th>광고 칸</th><th>방문</th><th>그중 예전 형식</th><th>문의</th></tr>';
+      foreach ($GS as $s => $g) $gmT .= '<tr><td class="dk">' . eco_h($s) . '</td>' . $c('방문', $g['n'], true) . $c('그중 예전 형식', $g['old']) . $c('문의', $g['q']) . '</tr>';
+      $gmT .= '</table></div><p class="note">새 형식 utm_source=gmadang&amp;utm_medium=ad&amp;utm_campaign=광고 칸(front_card·feed·brand_box·flyer·class_card·esg_adzone·article_card). 예전 기사 카드(utm_medium=card)는 article_card, esg_ad는 esg_adzone으로 셉니다. 기사별 키(utm_content)는 방문 집계에 남지 않습니다.</p>'; }
     $cuT = '<div class="wrap lab"><table><tr><th>출처(utm_source)</th><th>캠페인·매체</th><th>방문</th><th>문의</th><th>기간</th></tr>'; $nn = 0;
     foreach ($CU as $u => $z) { if ($nn++ >= 60) break; $p = explode('/', $u); $s0 = array_shift($p);
-      $cuT .= '<tr><td class="dk">' . eco_h($srcLab($s0)) . ($srcLab($s0) !== $s0 ? ' <span class="note">' . eco_h($s0) . '</span>' : '') . '</td><td data-l="캠페인">' . eco_h($p ? implode(' / ', array_reverse($p)) : '(없음)') . '</td>'
+      $cuT .= '<tr><td class="dk">' . eco_h($lab((string)$u)) . ($lab((string)$u) !== $s0 ? ' <span class="note">' . eco_h($s0) . '</span>' : '') . '</td><td data-l="캠페인">' . eco_h($p ? implode(' / ', array_reverse($p)) : '(없음)') . '</td>'
         . $c('방문', $z['n'], true) . $c('문의', (int)($IQU[$u] ?? 0)) . '<td data-l="기간">' . eco_h(substr($z['a'], 5) . ($z['b'] !== $z['a'] ? '~' . substr($z['b'], 5) : '')) . '</td></tr>'; }
     $cuT .= ($CU ? '' : '<tr><td colspan="5">아직 utm 주소로 들어온 방문이 없습니다.</td></tr>') . '</table></div>';
     $byT = ''; foreach ($BY as $l => $v) $byT .= '<span class="badge">' . eco_h($l) . ' ' . (int)$v . '</span> ';
@@ -533,7 +548,7 @@ if ($f === 'visits') {
     $slot .= '</table></div>';
     page('방문 리포트 · 경로·시간', $head
       . '<h2>캠페인별 방문 (utm 주소)</h2><p>' . ($byT ?: '<span class="note">기록 없음</span>') . '</p>' . $cuT
-      . '<p class="note">영상 설명·메일 링크에 붙인 utm(예: utm_source=youtube&amp;utm_campaign=1207roll, 메일 dm7)로 들어온 사람을 셉니다. 방문 = 그날 첫 방문 기준(같은 사람이 다른 날 오면 따로 셈), 문의 = 같은 utm으로 들어와 문의서를 보낸 건수. 집계 시작일부터 전체, 많은 순 60줄까지.</p>'
+      . '<p class="note">영상 설명·메일 링크에 붙인 utm(예: utm_source=youtube&amp;utm_campaign=1207roll, 메일 dm7)로 들어온 사람을 셉니다. 방문 = 그날 첫 방문 기준(같은 사람이 다른 날 오면 따로 셈), 문의 = 같은 utm으로 들어와 문의서를 보낸 건수. 집계 시작일부터 전체, 많은 순 60줄까지.</p>' . $gmT
       . '<h2>들어온 경로 (utm 없는 방문 포함, 최근 14일)</h2>' . $srcT
       . '<h2>시간대별 방문 (최근 14일)</h2>' . $slot . $hrs
       . '<p class="note">한국 시간, 그날 처음 들어온 시각 기준. 색칠한 줄 = 게시 시각(07:50 · 12:30 · 18:30)과 그다음 시간. 7시 50분에 올리면 7시·8시 방문을 함께 봅니다.</p>' . $dl);
