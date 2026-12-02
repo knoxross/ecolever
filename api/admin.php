@@ -157,19 +157,26 @@ function pv_add(array $T, array $x): array {
 const SRC = ['youtube' => '유튜브', 'gmadang' => '지마당', 'utm' => '메일·캠페인(utm)', 'search' => '검색', 'sns' => 'SNS·블로그', 'mail' => '웹메일', 'site' => '다른 사이트', 'direct' => '직접'];
 const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼'];
 function led_date($v): string { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''; }
-// 맨 위 '오늘 할 일'(12/2 대표님): 답 안 한 문의 · 보낼 견적. 문의 단계가 '접수'인 것 중
-// 장부에 견적이 아직 없으면 '답 안 한 문의', 장부에 견적을 적었는데 단계가 아직 '접수'면 '보낼 견적'으로 셉니다(겹치지 않음).
+// 맨 위 '오늘 할 일'(12/2 대표님·총괄 정의)
+// 답 안 한 문의 = 문의함 단계가 아직 '접수'인 문의.
+// 보낼 견적 = ① 접수 단계 문의 중 견적 발송 기록이 없는 것(장부에 이어진 견적도 없음) + ② 장부의 견적 중 '견적 보낸 날'이 비어 있는 것. ①과 ②는 겹치지 않게 셉니다.
 function todo_box(array $S, array $L): string {
-  $hasQ = []; foreach ($L as $x) { if (($x['stage'] ?? '') === '취소') continue; $i = (string)($x['inq'] ?? ''); if ($i !== '') $hasQ[$i] = 1; }
-  $ans = 0; $send = 0; $old = 0; $cut = date('Y-m-d H:i:s', time() - 86400);
-  foreach (eco_rows('inquiry') as $r) { $id = (string)($r['id'] ?? ''); if ((string)($S[$id]['st'] ?? '접수') !== '접수') continue;
-    if (isset($hasQ[$id])) $send++; else { $ans++; if ((string)($r['at'] ?? '') < $cut) $old++; } }
+  $linked = []; $b = 0;
+  foreach ($L as $x) { if (($x['stage'] ?? '') === '취소') continue; $i = (string)($x['inq'] ?? ''); if ($i !== '') $linked[$i] = 1;
+    if (($x['stage'] ?? '') === '견적' && (string)($x['sentq'] ?? '') === '') $b++; }
+  $ans = 0; $a = 0; $old = 0; $cut = date('Y-m-d H:i:s', time() - 86400);
+  foreach (eco_rows('inquiry') as $r) { $id = (string)($r['id'] ?? ''); $cur = $S[$id] ?? [];
+    if ((string)($cur['st'] ?? '접수') !== '접수') continue;
+    $ans++; if ((string)($r['at'] ?? '') < $cut) $old++;
+    $sentLog = false; foreach ((array)($cur['log'] ?? []) as $l) if (($l['st'] ?? '') === '견적 발송') $sentLog = true;
+    if (!$sentLog && !isset($linked[$id])) $a++; }
+  $send = $a + $b;
   $n = fn(int $v, string $u): string => '<b class="' . ($v > 0 ? 'tdr' : 'tdz') . '">' . $v . $u . '</b>';
   return '<div class="todo' . ($ans + $send > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
     . '<a href="?f=inbox&st=' . rawurlencode('접수') . '">답 안 한 문의 ' . $n($ans, '건') . '</a>' . ($old > 0 ? ' <span class="tdr">(24시간 넘음 ' . $old . ')</span>' : '')
-    . ' · <a href="?f=ledger">보낼 견적 ' . $n($send, '건') . '</a>'
+    . ' · <a href="?f=ledger">보낼 견적 ' . $n($send, '건') . '</a> <span class="note">(① 문의에 견적 안 보냄 ' . $a . ' · ② 장부 견적 \'보냄\' 표시 없음 ' . $b . ')</span>'
     . ($ans + $send === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
-    . '<div class="note">답 안 한 문의 = 문의함 단계 \'접수\'이고 장부에 견적이 없는 것. 보낼 견적 = 장부에 견적을 적었지만 문의 단계가 아직 \'접수\'인 것(보내면 \'견적 발송\'으로 바꿔 주세요).</div></div>';
+    . '<div class="note">답 안 한 문의 = 문의함 단계 \'접수\'. 보낼 견적 = ① 접수된 문의 중 견적 발송 기록도, 장부 견적도 없는 것 + ② 장부에 적은 견적 중 \'견적 보낸 날\'이 비어 있는 것. 견적을 보내면 장부에 보낸 날을 적고 문의 단계를 \'견적 발송\'으로 바꿔 주세요.</div></div>';
 }
 $M = isset($_SESSION['msg']) ? '<p class="msg">' . eco_h($_SESSION['msg']) . '</p>' : ''; unset($_SESSION['msg']);
 
@@ -226,6 +233,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         'made' => led_date($_POST['made'] ?? '') ?: date('Y-m-d'), 'company' => eco_cut($_POST['company'] ?? '', 80), 'inq' => eco_cut($_POST['inq'] ?? '', 24),
         'color' => $color, 'qty' => $qty, 'unit' => $unit, 'supply' => $supply, 'ship' => $ship, 'vat' => $vat, 'total' => $base + $vat,
         'stage' => in_array($_POST['stage'] ?? '', ['견적', '주문 확정', '취소'], true) ? (string)$_POST['stage'] : '견적',
+        'sentq' => led_date($_POST['sentq'] ?? ''),                                                  // 견적 보낸 날(12/2 '보낼 견적' 셈에 씀)
         'paid' => led_date($_POST['paid'] ?? ''), 'shipped' => led_date($_POST['shipped'] ?? ''), 'tax' => !empty($_POST['tax']), 'note' => eco_cut($_POST['note'] ?? '', 200), 'at' => date('Y-m-d H:i'),
       ];
       if ($L[$id]['company'] === '') { unset($L[$id]); $_SESSION['msg'] = '업체 이름을 넣어 주세요.'; }
@@ -485,8 +493,8 @@ if ($f === 'ledger') {
   if (isset($_GET['csv'])) {
     header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="ecolever-ledger-' . date('Ymd') . '.csv"');
     echo "\xEF\xBB\xBF"; $o = fopen('php://output', 'w');
-    fputcsv($o, ['번호', '작성일', '업체', '문의 번호', '단계', '색상', '수량', '단가', '공급가', '배송비', '부가세', '합계', '입금일', '출고일', '세금계산서', '메모']);
-    foreach ($L as $id => $x) fputcsv($o, array_map('csv_safe', [$id, $x['made'] ?? '', $x['company'] ?? '', $x['inq'] ?? '', $x['stage'] ?? '', $x['color'] ?? '', $x['qty'] ?? 0, $x['unit'] ?? 0, $x['supply'] ?? 0, $x['ship'] ?? 0, $x['vat'] ?? 0, $x['total'] ?? 0, $x['paid'] ?? '', $x['shipped'] ?? '', !empty($x['tax']) ? '발행' : '', $x['note'] ?? '']));
+    fputcsv($o, ['번호', '작성일', '업체', '문의 번호', '단계', '색상', '수량', '단가', '공급가', '배송비', '부가세', '합계', '견적 보낸 날', '입금일', '출고일', '세금계산서', '메모']);
+    foreach ($L as $id => $x) fputcsv($o, array_map('csv_safe', [$id, $x['made'] ?? '', $x['company'] ?? '', $x['inq'] ?? '', $x['stage'] ?? '', $x['color'] ?? '', $x['qty'] ?? 0, $x['unit'] ?? 0, $x['supply'] ?? 0, $x['ship'] ?? 0, $x['vat'] ?? 0, $x['total'] ?? 0, $x['sentq'] ?? '', $x['paid'] ?? '', $x['shipped'] ?? '', !empty($x['tax']) ? '발행' : '', $x['note'] ?? '']));
     exit;
   }
   // 월 합계: 매출은 입금일 기준(입금된 것만), 견적은 작성일 기준
@@ -506,7 +514,7 @@ if ($f === 'ledger') {
     . '<label>작성일 <input type="date" name="made" value="' . $v('made') . '"></label><label>업체 <input name="company" value="' . $v('company') . '" required maxlength="80"></label><label>문의 번호 <input name="inq" value="' . $v('inq') . '" placeholder="Q…(선택)" maxlength="24" style="width:170px"></label>'
     . '<label>단계 <select name="stage">' . $sg . '</select></label><label>색상 <select name="color">' . $co . '</select></label><label>수량 <input type="number" name="qty" min="0" value="' . (int)($x['qty'] ?? 0) . '" style="width:100px"></label>'
     . '<label>단가 <input type="number" name="unit" min="0" value="' . (((int)($x['unit'] ?? 0)) ?: '') . '" placeholder="비우면 색상 단가" style="width:100px"></label><label>공급가 <input type="number" name="supply" min="0" value="' . (((int)($x['supply'] ?? 0)) ?: '') . '" placeholder="비우면 수량×단가" style="width:120px"></label>'
-    . '<label>배송비 <input type="number" name="ship" min="0" value="' . (int)($x['ship'] ?? 0) . '" style="width:100px"></label><label>입금일 <input type="date" name="paid" value="' . $v('paid') . '"></label><label>출고일 <input type="date" name="shipped" value="' . $v('shipped') . '"></label>'
+    . '<label>배송비 <input type="number" name="ship" min="0" value="' . (int)($x['ship'] ?? 0) . '" style="width:100px"></label><label>견적 보낸 날 <input type="date" name="sentq" value="' . $v('sentq') . '"></label><label>입금일 <input type="date" name="paid" value="' . $v('paid') . '"></label><label>출고일 <input type="date" name="shipped" value="' . $v('shipped') . '"></label>'
     . '<label><input type="checkbox" name="tax" value="1"' . (!empty($x['tax']) ? ' checked' : '') . '> 세금계산서 발행</label><label>메모 <input name="note" value="' . $v('note') . '" maxlength="200"></label>'
     . '<button>' . ($edit !== '' ? '고쳐 저장' : '장부에 넣기') . '</button>' . ($edit !== '' ? ' <a href="?f=ledger">새로 쓰기</a>' : '') . '</form><p class="note">공급가를 비우면 수량×단가, 단가를 비우면 색상 단가(1칼라 1,000원 · 2칼라 1,200원). 부가세는 (공급가+배송비)의 10%로 계산합니다. 계좌번호는 여기에 적지 않습니다.</p>';
   $rows = '';
@@ -514,7 +522,7 @@ if ($f === 'ledger') {
     $rows .= '<tr><td>' . eco_h($id) . '<br><span class="note">' . eco_h($y['made'] ?? '') . '</span></td><td><b>' . eco_h($y['company'] ?? '') . '</b>' . (($y['inq'] ?? '') !== '' ? '<br><span class="note">' . eco_h($y['inq']) . '</span>' : '') . '</td>'
       . '<td>' . eco_h($y['stage'] ?? '') . '</td><td>' . eco_h($y['color'] ?? '') . ' ' . number_format((int)($y['qty'] ?? 0)) . '개 × ' . number_format((int)($y['unit'] ?? 0)) . '</td>'
       . '<td style="text-align:right">' . number_format((int)($y['supply'] ?? 0) + (int)($y['ship'] ?? 0)) . '<br><span class="note">부가세 ' . number_format((int)($y['vat'] ?? 0)) . '</span></td><td style="text-align:right"><b>' . number_format((int)($y['total'] ?? 0)) . '</b></td>'
-      . '<td class="note">입금 ' . eco_h(($y['paid'] ?? '') ?: '-') . '<br>출고 ' . eco_h(($y['shipped'] ?? '') ?: '-') . '<br>계산서 ' . (!empty($y['tax']) ? '발행' : '-') . '</td>'
+      . '<td class="note">견적 ' . ((string)($y['sentq'] ?? '') !== '' ? '보냄 ' . eco_h(substr((string)$y['sentq'], 5)) : (($y['stage'] ?? '') === '견적' ? '<b class="tdr">안 보냄</b>' : '-')) . '<br>입금 ' . eco_h(($y['paid'] ?? '') ?: '-') . '<br>출고 ' . eco_h(($y['shipped'] ?? '') ?: '-') . '<br>계산서 ' . (!empty($y['tax']) ? '발행' : '-') . '</td>'
       . '<td><a href="?f=ledger&e=' . eco_h(rawurlencode($id)) . '">고치기</a><form method="post" class="inl" style="margin-top:4px">' . hid() . '<input type="hidden" name="act" value="led_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 지우기 확인</label><button style="background:#9a3d10">지우기</button></form></td></tr>';
   }
   $tabsL = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger" class="on">견적·주문 장부</a><a href="?f=visits">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
