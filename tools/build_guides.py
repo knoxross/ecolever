@@ -54,7 +54,7 @@ HEAD = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-85K19J7B8D"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-85K19J7B8D');</script><script src="/js/pv.js" defer></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-85K19J7B8D');</script><script src="/js/pv.js?v=20261129" defer></script>
 <title>{title} | ECOLEVER 에코레버</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
@@ -166,7 +166,7 @@ USES = [
 
 def main():
     OUT.mkdir(exist_ok=True)
-    posts = sorted((parse(p) for p in SRC.glob("*.md")), key=lambda m: m.get("date", ""), reverse=True)
+    posts = sorted((parse(p) for p in sorted(SRC.glob("*.md"), reverse=True)), key=lambda m: m.get("date", ""), reverse=True)   # 같은 날짜는 파일 이름 거꾸로(늘 같은 순서)
     for m in posts:
         url = f"{SITE}/guide/{m['slug']}.html"
         ld = ldjson({"@context": "https://schema.org", "@type": "Article", "headline": m["title"],
@@ -181,7 +181,7 @@ def main():
     items = "\n".join(f'<li><a href="/guide/{u}.html"><b>{html.escape(t)}</b><span>{html.escape(d)}</span></a></li>' for u, t, d in USES) + "\n" + "\n".join(f'<li><a href="/guide/{m["slug"]}.html"><b>{html.escape(m["title"])}</b><span>{html.escape(m["description"])}</span></a></li>' for m in posts)
     idx = HEAD.format(title="에코백 대량 구매 가이드", desc="행사·판촉용 에코백을 대량 구매할 때 알아야 할 서류, 납기, 사양, 공공구매 정보를 정리했습니다.",
                       url=f"{SITE}/guide/", ogtype="website", site=SITE, ld="")
-    idx += f'<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>' + FOOT
+    idx += f'<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>\n</article>' + FOOT
     (OUT / "index.html").write_text(idx, encoding="utf-8")
 
     latest = posts[0]["date"] if posts else "2026-11-01"
