@@ -21,4 +21,6 @@ side({ trial: true }); assert.strictEqual(voiceRule(mp4, {}, spec)[0], '주의')
 side({ sha256: '0' }); assert.strictEqual(voiceRule(mp4, {}, spec)[0], '실패');
 side({ lines: [{ scene: 1, text: '다른 글' }] }); assert.strictEqual(voiceRule(mp4, {}, spec)[0], '실패');
 fs.rmSync(d, { recursive: true, force: true });
-console.log('통과 16');
+assert.deepStrictEqual(w('[샘플] 새로 만든 가방'), []);
+assert(w('실물 샘플을 보내 드려요').some(x => x.includes('금지어')));
+console.log('통과 18');
