@@ -5,19 +5,22 @@
 .g-nav{margin-left:auto;font-size:14px;color:var(--body);text-decoration:none;}
 .g-cta{padding:9px 14px;}
 .g-main{padding-top:28px;padding-bottom:48px;max-width:760px;}
-.g-crumb{font-size:13px;color:var(--muted);margin-bottom:10px;}
-.g-main h1{font-size:clamp(24px,5vw,32px);line-height:1.35;margin-bottom:12px;color:var(--ink);}
-.g-lead{font-size:16.5px;color:var(--body);margin-bottom:24px;}
-.g-art h2{font-size:20px;margin:32px 0 10px;color:var(--moss-deep);}
-.g-art h3{font-size:17px;margin:22px 0 8px;}
+.g-crumb{font-size:13px;color:var(--muted);margin-bottom:var(--g1);}
+.g-main h1{font-size:clamp(24px,5vw,32px);line-height:1.35;color:var(--ink);}
+.g-lead{font-size:16.5px;color:var(--body);}
+/* 여백 세 값(대표님 12/2): 글끼리·제목 아래 1, 제목 위 2 */
+.g-art > * + *{margin-top:var(--g1);}
+.g-art > * + h2,.g-art > * + h3{margin-top:var(--g2);}
+.g-art h2{font-size:20px;color:var(--moss-deep);}
+.g-art h3{font-size:17px;}
 .g-art p,.g-art li{font-size:16px;color:var(--body);line-height:1.8;}
-.g-art p{margin-bottom:14px;}
-.g-art ul{margin:0 0 16px 20px;}
+
+.g-art ul{margin-left:20px;}
 .g-art a{color:var(--moss);font-weight:600;}
 .g-art a.btn-moss{color:#fff;}.g-art a.btn-outline{color:var(--ink);}
-.g-box{margin-top:40px;padding:22px;border-radius:12px;background:var(--moss-soft);border:1px solid var(--line);}
+.g-box{margin-top:var(--g2);padding:22px;border-radius:12px;background:var(--moss-soft);border:1px solid var(--line);}
 .g-box p{font-size:14.5px;color:var(--body);margin:6px 0 14px;}
-.g-list{list-style:none;display:grid;gap:12px;}
+.g-list{list-style:none;display:grid;gap:var(--g1);}
 .g-list a{display:block;padding:18px;background:#fff;border:1px solid var(--line);border-radius:12px;text-decoration:none;}
 .g-list b{display:block;font-size:17px;margin-bottom:4px;color:var(--ink);}
 .g-list span{font-size:14px;color:var(--muted);}
