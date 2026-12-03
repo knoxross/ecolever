@@ -1,0 +1,18 @@
+# 배포 때 tools/build_guides.py 가 llms.txt 를 다시 만듭니다. 저장소 llms.txt 와 다르면(손으로 고친 단락이 배포 때 지워지면) PR 검사를 실패로 표시합니다.
+name: llms-check
+on:
+  pull_request:
+    paths: ['llms.txt', 'tools/build_guides.py', 'guides-src/**', '.github/workflows/llms-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_guides.py
+      - name: llms.txt 가 빌드 뒤에도 같은지
+        run: |
+          git diff --stat llms.txt
+          git diff --exit-code llms.txt
+          grep -c '## AI 비서용 주문 순서' llms.txt
