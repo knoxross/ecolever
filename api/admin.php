@@ -14,7 +14,7 @@ header('X-Robots-Tag: noindex, nofollow');
 
 $dir = eco_dir();
 const STEPS = ['접수', '견적 발송', '주문 확정', '출고', '세금계산서', '종료'];
-const TABS = ['today' => '오늘', 'inbox' => '문의함', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'mail' => '메일 설정'];
+const TABS = ['today' => '오늘', 'inbox' => '문의함', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'team' => '역할·계정', 'mail' => '메일 설정'];
 
 function tok(): string { if (empty($_SESSION['t'])) $_SESSION['t'] = bin2hex(random_bytes(16)); return $_SESSION['t']; }
 function chk(): void { if (!hash_equals($_SESSION['t'] ?? '', (string)($_POST['t'] ?? ''))) { http_response_code(400); exit('잘못된 요청입니다(보안 토큰). 화면을 새로 고친 뒤 다시 해 주세요.'); } }
@@ -159,6 +159,15 @@ const SRC = ['youtube' => '유튜브', 'gmadang' => '지마당', 'utm' => '메�
 const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼'];
 function led_date($v): string { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''; }
 // 관리 화면 탭(12/3): 한 곳에서만 정함. 탭을 더할 때 여기만 고칩니다.
+// 역할(운영체계 12/3): 사람이 늘면 이 표대로 보이는 화면·바꿀 수 있는 것을 나눕니다. 지금은 로그인이 하나라 모두 '대표' 권한입니다.
+const ROLES = [
+  '대표' => ['모든 화면', '모두(설정·메일 설정·지우기 포함)'],
+  '총괄' => ['모든 화면', '결정 기록·장부·문의 단계·방문 리포트 (메일 설정·지우기 제외)'],
+  '영업' => ['오늘·문의함·견적·주문 장부', '문의 단계·메모, 견적 쓰기, 견적 보낸 날'],
+  '제작' => ['방문 리포트·결정 기록·안내', '결정 기록의 결과 칸(영상·사진·글 결과)'],
+  '보기' => ['오늘·방문 리포트', '바꿀 수 없음'],
+];
+const TEAM_STATE = ['예정', '일함', '쉼', '끝남'];
 function nav_tabs(string $on): string {
   $o = ''; foreach (TABS as $k => $v) $o .= '<a href="?f=' . $k . '"' . ($k === $on ? ' class="on"' : '') . '>' . $v . '</a>';
   return '<p class="tabs">' . $o . '<a href="?out=1">나가기</a></p>';
@@ -289,6 +298,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       'at' => date('Y-m-d H:i'), 'made' => (string)($D[$id]['made'] ?? date('Y-m-d H:i'))];
     eco_write_json('decisions', $D); sec_audit('dec_save', ['id' => $id]); $_SESSION['msg'] = "결정 $id 를 저장했습니다.";
     header('Location: admin.php?f=decide'); exit;
+  }
+  if ($act === 'team_save') {
+    $T = eco_read_json('team'); $id = (string)($_POST['id'] ?? '');
+    if ($id === '' || !isset($T[$id])) $id = 'P' . date('ymd') . '-' . substr(bin2hex(random_bytes(3)), 0, 4);
+    $mail = trim((string)($_POST['mail'] ?? ''));
+    $T[$id] = ['name' => eco_cut($_POST['name'] ?? '', 30), 'role' => array_key_exists($_POST['role'] ?? '', ROLES) ? (string)$_POST['role'] : '보기',
+      'mail' => filter_var($mail, FILTER_VALIDATE_EMAIL) ? $mail : '', 'state' => in_array($_POST['state'] ?? '', TEAM_STATE, true) ? (string)$_POST['state'] : '예정',
+      'start' => led_date($_POST['start'] ?? ''), 'note' => eco_cut($_POST['note'] ?? '', 120), 'at' => date('Y-m-d H:i')];
+    if ($T[$id]['name'] === '') { $_SESSION['msg'] = '이름을 적어 주세요.'; header('Location: admin.php?f=team'); exit; }
+    eco_write_json('team', $T); sec_audit('team_save', ['id' => $id, 'role' => $T[$id]['role'], 'state' => $T[$id]['state']]); $_SESSION['msg'] = "$id 를 저장했습니다.";
+    header('Location: admin.php?f=team'); exit;
   }
   if ($act === 'dec_result') {
     $D = eco_read_json('decisions'); $id = (string)($_POST['id'] ?? '');
@@ -624,6 +644,39 @@ if ($f === 'visits') {
 }
 
 // ---- 견적·주문 장부 ----
+// ---- 역할·계정 ----
+if ($f === 'team') {
+  $T = eco_read_json('team'); $e = (string)($_GET['e'] ?? ''); $x = $T[$e] ?? [];
+  $v = fn(string $k, string $d = ''): string => eco_h((string)($x[$k] ?? $d));
+  $ro = ''; foreach (ROLES as $k => $_) $ro .= '<option' . (($x['role'] ?? '영업') === $k ? ' selected' : '') . '>' . $k . '</option>';
+  $so = ''; foreach (TEAM_STATE as $k) $so .= '<option' . (($x['state'] ?? '예정') === $k ? ' selected' : '') . '>' . $k . '</option>';
+  $rt = ''; foreach (ROLES as $k => [$see, $can]) $rt .= '<tr><td class="dk">' . $k . '</td><td data-l="보는 화면">' . eco_h($see) . '</td><td data-l="바꿀 수 있는 것">' . eco_h($can) . '</td></tr>';
+  $pt = ''; foreach ($T as $id => $t) $pt .= '<tr><td class="dk">' . eco_h((string)$t['name']) . ' <span class="badge">' . eco_h((string)$t['role']) . '</span></td>'
+    . '<td data-l="회사 메일">' . ((string)$t['mail'] !== '' ? eco_h((string)$t['mail']) : '<span class="note">아직 없음(만들 때 적기)</span>') . '</td>'
+    . '<td data-l="상태">' . eco_h((string)$t['state']) . ((string)($t['start'] ?? '') !== '' ? ' · ' . eco_h((string)$t['start']) . '부터' : '') . '</td>'
+    . '<td data-l="메모">' . eco_h((string)($t['note'] ?? '')) . ' <a class="note" href="?f=team&e=' . eco_h(rawurlencode($id)) . '">고치기</a></td></tr>';
+  $form = '<form method="post" class="dec">' . hid() . '<input type="hidden" name="act" value="team_save"><input type="hidden" name="id" value="' . eco_h($e) . '">'
+    . '<label>이름 <input name="name" maxlength="30" required value="' . $v('name') . '"></label><label>역할 <select name="role">' . $ro . '</select></label>'
+    . '<label>회사 메일 <input type="email" name="mail" maxlength="80" value="' . $v('mail') . '" placeholder="이름@ecolever.co.kr (만든 뒤)"></label>'
+    . '<label>상태 <select name="state">' . $so . '</select></label><label>시작일 <input type="date" name="start" value="' . $v('start') . '"></label>'
+    . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
+    . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
+  $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
+  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험'];
+  foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
+  $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
+    . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
+  page('역할·계정', $css . '<h1>에코레버 관리</h1>' . nav_tabs('team') . $M
+    . '<p class="warn">지금은 로그인이 하나(지마당 관리 비밀번호)라 들어온 사람은 모두 \'대표\' 권한입니다. 아래 역할표는 사람이 생길 때 켤 기준이고, 역할별 로그인은 그때 따로 만듭니다.</p>'
+    . '<h2>역할표</h2><div class="wrap lab"><table><tr><th>역할</th><th>보는 화면</th><th>바꿀 수 있는 것</th></tr>' . $rt . '</table></div>'
+    . '<h2>사람 <span class="note">(' . count($T) . '명)</span></h2><div class="wrap lab"><table><tr><th>이름·역할</th><th>회사 메일</th><th>상태</th><th>메모</th></tr>' . ($pt ?: '<tr><td colspan="4">아직 없음 — 직원이 생기면 여기에 더합니다.</td></tr>') . '</table></div>'
+    . '<h2>' . ($e !== '' && isset($T[$e]) ? '사람 고치기' : '사람 더하기') . '</h2>' . $form
+    . '<h2>직원이 생기면 (순서)</h2><ol class="steps"><li>대표님이 회사 메일을 만들지 정합니다(Google Workspace, 사람마다 월 요금).</li><li>만들면 이름@ecolever.co.kr 계정을 열고 2단계 인증을 켭니다. 비밀번호는 본인이 정하고 이 화면에 적지 않습니다.</li>'
+    . '<li>위 \'사람\'에 역할·회사 메일·시작일을 적습니다. 문의 받는 주소(knox@)는 공용으로 두고 담당만 정합니다.</li><li>첫날은 \'안내\' 탭만 읽으면 일을 시작할 수 있게 합니다.</li><li>그만두면 상태를 \'끝남\'으로 바꾸고, 메일 계정은 멈춘 뒤 받은 메일을 넘깁니다(지우지 않음).</li></ol>'
+    . '<h2>바꾼 기록 <span class="note">(최근 40건)</span></h2><div class="wrap lab"><table><tr><th>때</th><th>한 일</th><th>자세히</th></tr>' . ($at ?: '<tr><td colspan="3">기록 없음</td></tr>') . '</table></div>'
+    . '<p class="note">누가 무엇을 바꿨는지는 로그인 하나라 아직 사람별로 나뉘지 않습니다. 접속 주소는 원래 값 대신 알아볼 수 없는 짧은 값으로만 남깁니다.</p>');
+}
+
 // ---- 결정 기록 ----
 if ($f === 'decide') {
   $D = eco_read_json('decisions'); uasort($D, fn($a, $b) => strcmp((string)$b['date'] . $b['made'], (string)$a['date'] . $a['made']));
