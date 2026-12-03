@@ -198,6 +198,23 @@ function dec_compare(array $d): array {
   [$a0, $an] = $end >= $dd ? dec_metric((string)$d['metric'], $st, $end, (string)($d['camp'] ?? '')) : [null, 0];
   return [$b0, $a0, $an];
 }
+// 이번 주 시사점(12/3): 어제까지 7일 묶음 숫자. 자료가 짧으면 n이 작게 나오고 화면에 '자료 n일치'로 밝힘
+function week_stats(): array {
+  $from = pv_total()['from']; $yd = date('Y-m-d', strtotime('-1 day')); $a = date('Y-m-d', strtotime('-7 day'));
+  $o = ['n' => 0, 'uv' => 0, 'ck' => 0, 'iq' => 0, 'tel' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'q' => [], 'fa' => [], 'fs' => 0, 'camp' => [], 'from' => $from];
+  if ($from === '' || $yd < $from) return $o; if ($a < $from) $a = $from;
+  $IQ = []; $IQU = []; foreach (eco_rows('inquiry') as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if ($k >= $a && $k <= $yd) { $IQ[$k] = ($IQ[$k] ?? 0) + 1; $u = strtolower((string)($r['src'] ?? '')); if ($u !== '') { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); $IQU[$c] = ($IQU[$c] ?? 0) + 1; } } }
+  for ($t = strtotime($a); $t <= strtotime($yd); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $o['n']++;
+    $o['uv'] += (int)$x['uv']; $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
+    $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0); $o['fs'] += (int)($g['fs'] ?? 0);
+    foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
+    foreach ((array)($g['q'] ?? []) as $b => $v) $o['q'][$b] = ($o['q'][$b] ?? 0) + (int)$v;
+    foreach ((array)($g['fa'] ?? []) as $b => $v) $o['fa'][$b] = ($o['fa'][$b] ?? 0) + (int)$v;
+    foreach ((array)($x['u'] ?? []) as $u => $v) { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); if ($c === '') continue; $o['camp'][$c] = ($o['camp'][$c] ?? ['v' => 0, 'q' => 0]); $o['camp'][$c]['v'] += (int)$v; } }
+  foreach ($o['camp'] as $c => $_) $o['camp'][$c]['q'] = (int)($IQU[$c] ?? 0);
+  uasort($o['camp'], fn($x, $y) => $y['v'] <=> $x['v']); arsort($o['q']); arsort($o['fa']);
+  return $o;
+}
 function dec_due(): int { $n = 0; $t = date('Y-m-d'); foreach (eco_read_json('decisions') as $d) if ((string)($d['cmp'] ?? '9999') <= $t && (string)($d['verdict'] ?? '') === '') $n++; return $n; }
 
 // 맨 위 '오늘 할 일'(12/2 대표님·총괄 정의)
@@ -693,6 +710,41 @@ if ($f === 'team') {
     . '<p class="note">누가 무엇을 바꿨는지는 로그인 하나라 아직 사람별로 나뉘지 않습니다. 접속 주소는 원래 값 대신 알아볼 수 없는 짧은 값으로만 남깁니다.</p>');
 }
 
+// ---- 이번 주 시사점 3줄 + 다음 행동 3개(자동 초안) + 첫 랜딩 실험 제안 ----
+function week_box(): string {
+  $w = week_stats(); $n = $w['n']; $pc = fn(int $a, int $b): string => $b > 0 ? round($a * 100 / $b) . '%' : '-';
+  $FA = ['company' => '회사명', 'name' => '담당자', 'phone' => '전화번호', 'email' => '이메일', 'lineup' => '라인업', 'size' => '사이즈', 'qty' => '수량', 'due' => '납기', 'print' => '로고 인쇄', 'msg' => '문의 내용', 'sample' => '샘플 요청', 'agree' => '개인정보 동의', 'submit' => '보내기 버튼'];
+  $iqt = $w['iq'] + $w['tel']; $steps = [['방문 → 가격 확인', $w['ck'], $w['uv']], ['가격 확인 → 문의', $iqt, max(1, $w['ck'])]];
+  usort($steps, fn($a, $b) => ($a[1] / max(1, $a[2])) <=> ($b[1] / max(1, $b[2]))); $low = $steps[0];
+  $L1 = '흐름: 방문 ' . $w['uv'] . '명 → 가격 확인 ' . $w['ck'] . '명(' . $pc($w['ck'], $w['uv']) . ') → 문의 ' . $iqt . '건(방문의 ' . $pc($iqt, $w['uv']) . '). 가장 크게 빠지는 곳: ' . $low[0] . '.';
+  $c3 = array_slice($w['camp'], 0, 3, true); $cs = []; foreach ($c3 as $c => $z) $cs[] = $c . ' ' . $z['v'] . '명·문의 ' . $z['q'];
+  $L2 = '유입: ' . ($cs ? implode(' / ', $cs) : 'utm 주소로 온 방문 없음') . (isset($w['camp']['dm9']) ? '' : ' · dm9(12/3 메일)는 아직 0명');
+  $qt = array_key_first($w['q']); $ft = array_key_first($w['fa']);
+  $L3 = '심리: ' . ($w['dn'] > 0 ? '첫 화면에서 나간 비율 ' . $pc($w['top'], $w['dn']) . ' · 가격 칸까지 내려온 비율 ' . $pc($w['deep'], $w['dn']) : '첫 화면 지표 아직 없음')
+    . ($qt !== null ? ' · 계산기에 가장 많이 넣은 수량 ' . $qt . '개' : '') . ($ft !== null ? ' · 문의서를 가장 많이 멈춘 칸 \'' . ($FA[$ft] ?? $ft) . '\'' : '');
+  $A = [];
+  if ($w['dn'] > 0 && $w['top'] * 2 > $w['dn']) $A[] = '첫 화면 시험 1개(아래 제안) — 첫 화면에서 나가는 사람이 절반이 넘음';
+  foreach ($w['camp'] as $c => $z) if ($z['v'] >= 5 && $z['q'] === 0) { $A[] = $c . ': ' . $z['v'] . '명이 왔지만 문의 0 → 그 링크가 닿는 첫 화면·첫 줄을 다시 봄'; break; }
+  if ($qt !== null) $A[] = '메일·영상의 수량 예시를 사람들이 실제로 넣은 ' . $qt . '개에 맞춤';
+  if ($ft !== null) $A[] = '문의서 \'' . ($FA[$ft] ?? $ft) . '\' 칸 설명을 짧게 하거나 선택으로 바꿀지 검토';
+  if (count($A) < 3) $A[] = '숫자가 더 쌓일 때까지 한 가지만 바꾸고 기다림(자료 ' . $n . '일치)';
+  $A = array_slice($A, 0, 3);
+  $warn = $n < 7 ? '<p class="warn">자료 ' . $n . '일치 — 7일이 안 돼 방향을 정하기엔 이릅니다. 초안으로만 보세요.</p>' : '';
+  // 첫 랜딩 실험 제안(총괄 12/2 가설). 한 가지만 바꾸고 7일 뒤 비교. 기준 숫자는 지금 7일.
+  $base = $w['dn'] > 0 ? round($w['top'] * 100 / $w['dn']) : null;
+  $q = http_build_query(['f' => 'decide', 'why' => '최근 ' . $n . '일 첫 화면에서 나간 비율 ' . ($base === null ? '자료 없음' : $base . '%') . ' · 가격 칸까지 내려온 비율 ' . $pc($w['deep'], $w['dn']) . ' (자료 ' . $n . '일치)',
+    'hyp' => '첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 장당 1,000원)이 바로 안 보인다', 'act' => '첫 화면 제목 아래에 장점 세 가지를 한 줄로(다른 것은 바꾸지 않음)',
+    'metric' => 'top', 'dir' => 'down', 'target' => $base === null ? '기준 숫자 쌓인 뒤 정함' : max(0, $base - 10) . '% 이하', 'cmp' => date('Y-m-d', strtotime('+7 day'))]);
+  return '<h2>이번 주 시사점 <span class="note">(자동 초안 · 어제까지 ' . $n . '일 · 월요일에 총괄이 확정)</span></h2>' . $warn
+    . '<ol class="wk"><li>' . eco_h($L1) . '</li><li>' . eco_h($L2) . '</li><li>' . eco_h($L3) . '</li></ol>'
+    . '<h2>다음 행동 3개 <span class="note">(초안)</span></h2><ol class="wk">' . implode('', array_map(fn($x) => '<li>' . eco_h($x) . '</li>', $A)) . '</ol>'
+    . '<h2>첫 랜딩 실험 제안</h2><div class="xp"><p><b>가설</b> 첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 장당 1,000원)이 바로 안 보인다.</p>'
+    . '<p><b>바꿀 것(하나만)</b> 첫 화면 제목 아래에 장점 세 가지 한 줄. <b>기간</b> 7일. <b>볼 숫자</b> 첫 화면에서 나간 비율(주) · 가격 칸까지 내려온 비율(보조).</p>'
+    . '<p><b>기준(지금 7일)</b> 나간 비율 ' . ($base === null ? '아직 없음' : $base . '%') . ' · 가격 칸 도달 ' . $pc($w['deep'], $w['dn']) . ' · 깊이를 남긴 사람 ' . $w['dn'] . '명. 사람이 30명 넘게 쌓인 뒤 바꿉니다.</p>'
+    . '<p><a class="btn" href="?' . eco_h($q) . '#new">이 제안을 결정 기록에 옮기기</a> <span class="note">(옮긴 뒤 저장해야 기록됩니다. 화면은 이 결정 전에는 바꾸지 않습니다.)</span></p></div>'
+    . '<style>.wk{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.wk li{margin:0 0 6px;line-height:1.55}.xp{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}.xp p{margin:0 0 6px}a.btn{display:inline-block;background:var(--g);color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700}</style>';
+}
+
 // ---- 결정 기록 ----
 if ($f === 'decide') {
   $D = eco_read_json('decisions'); uasort($D, fn($a, $b) => strcmp((string)$b['date'] . $b['made'], (string)$a['date'] . $a['made']));
@@ -726,7 +778,8 @@ if ($f === 'decide') {
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec textarea,form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . 'tr.due td{background:#fff7ef}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
   page('결정 기록', $css . '<h1>에코레버 관리</h1>' . nav_tabs('decide') . todo_box($S, $L) . $M
-    . '<h2>' . ($e !== '' && isset($D[$e]) ? '결정 고치기' : '새 결정') . '</h2>' . $form
+    . week_box()
+    . '<h2 id="new">' . ($e !== '' && isset($D[$e]) ? '결정 고치기' : '새 결정') . '</h2>' . $form
     . '<h2>결정 기록 <span class="note">(' . count($D) . '건)</span></h2><div class="wrap lab"><table><tr><th>날짜</th><th>근거·가설·결정</th><th>볼 숫자</th><th>전 → 후</th><th>결과</th></tr>'
     . ($rows ?: '<tr><td colspan="5">아직 없음 — 첫 결정을 위에 적어 주세요. (흐름 탭의 숫자를 근거로)</td></tr>') . '</table></div>'
     . '<p class="note">전 = 결정 전 7일, 후 = 결과 볼 날까지 마지막 7일(어제까지 끝난 날만). 비율 지표는 그 기간 사람 수로 나눈 값. \'자동\'은 기대 방향과 숫자 방향만 비교한 것이고, 결과 칸은 사람이 정합니다. 바꾼 기록은 접속 기록(audit)에 남습니다.</p>');
