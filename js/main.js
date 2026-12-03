@@ -228,6 +228,7 @@ document.addEventListener('click', function(e){
       size: $('inqSize') ? $('inqSize').value : '',
       qty: qty.value.trim(),
       due: $('inqDue').value,
+      use: $('inqUse') ? $('inqUse').value : '',
       print: $('inqPrint').value,
       msg: $('inqMsg').value.trim(),
       sample: $('inqSample').checked
@@ -251,6 +252,7 @@ document.addEventListener('click', function(e){
       '희망 사이즈': d.size || '(미입력)',
       '희망 수량': qtyText,
       '희망 납기': d.due || '(미입력)',
+      '용도': d.use || '(미입력)',
       '로고 인쇄': d.print,
       '샘플 요청': d.sample ? '예' : '아니오',
       '문의내용': d.msg || '(내용 없음)'

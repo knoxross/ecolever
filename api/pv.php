@@ -65,7 +65,7 @@ $ev = (string)($_POST['e'] ?? '');
 const ECO_SIG = ['q' => ['lt50', '50', '51-99', '100', '101-299', '300', '301-499', '500-999', '1000', '1001-2999', '3000-4999', '5000-9999', '10000+'],
   'z' => ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'], 'fs' => ['1'],
   'd' => ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'],                       // 가장 깊이 내려온 구역(12/2)
-  'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'print', 'msg', 'sample', 'agree', 'submit']];
+  'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'use', 'print', 'msg', 'sample', 'agree', 'submit']];
 $sv = (string)($_POST['v'] ?? '');
 if ($ev !== '' && !in_array($ev, ECO_EVENTS, true) && !(isset(ECO_SIG[$ev]) && in_array($sv, ECO_SIG[$ev], true))) exit('{"ok":true}');
 
