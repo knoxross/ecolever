@@ -108,7 +108,14 @@ function eco_smtp_cmd($s, string $cmd, array $ok): string {
   return $r;
 }
 // 돌려주는 값: 'ok' 또는 실패 이유(비밀번호는 넣지 않음)
+// 보낼 때마다 결과를 남김(관리 화면 경고에 씀, 12/3). 제목은 맨 앞 [ ] 안 종류만 남기고 회사명 등은 남기지 않음
 function eco_mail_send(string $subject, string $text, string $replyTo = '', string $to = ECO_NOTIFY_TO, string $fromName = '에코레버 홈페이지'): string {
+  $r = eco_mail_send_raw($subject, $text, $replyTo, $to, $fromName); $c = eco_mail_conf();
+  $kind = preg_match('/^\[([^\]]{1,30})\]/u', $subject, $m) ? $m[1] : '메일';
+  try { eco_write_json('mail-last', ['at' => date('Y-m-d H:i:s'), 'res' => substr($r, 0, 200), 'kind' => $kind, 'via' => ($c['host'] !== '' && $c['user'] !== '' && $c['pass'] !== '') ? 'smtp' : 'mail()']); } catch (Throwable $e) {}
+  return $r;
+}
+function eco_mail_send_raw(string $subject, string $text, string $replyTo = '', string $to = ECO_NOTIFY_TO, string $fromName = '에코레버 홈페이지'): string {
   if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return '받는 주소 오류';
   $c = eco_mail_conf();
   $host = preg_replace('/[^a-z0-9.-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'www.ecolever.co.kr'));
