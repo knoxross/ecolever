@@ -5,6 +5,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_sec.php';
+require __DIR__ . '/_digest.php';
 session_name('ECOADM');
 session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Strict', 'path' => '/api/']);
 session_start();
@@ -13,6 +14,7 @@ header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; 
 header('X-Robots-Tag: noindex, nofollow');
 
 $dir = eco_dir();
+eco_digest_maybe();   // 아침 요약(07시 이후 하루 한 번)
 const STEPS = ['접수', '견적 발송', '주문 확정', '출고', '세금계산서', '종료'];
 const TABS = ['today' => '오늘', 'inbox' => '문의함', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'team' => '역할·계정', 'guide' => '안내', 'mail' => '메일 설정'];
 
@@ -776,8 +778,9 @@ if ($f === 'decide') {
       . '<select name="verdict">' . $vo . '</select><input name="res" maxlength="300" value="' . eco_h((string)($d['res'] ?? '')) . '" placeholder="결과 한 줄"><button>저장</button></form>'
       . '<a class="note" href="?f=decide&e=' . eco_h(rawurlencode($id)) . '">고치기</a></td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec textarea,form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
-    . 'tr.due td{background:#fff7ef}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
+    . 'tr.due td{background:#fff7ef}pre.dg{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px;white-space:pre-wrap;font-size:13px;margin:0 0 12px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
   page('결정 기록', $css . '<h1>에코레버 관리</h1>' . nav_tabs('decide') . todo_box($S, $L) . $M
+    . (isset($_GET['digest']) ? '<h2>아침 요약 메일 미리 보기</h2><pre class="dg">' . eco_h(dg_text()) . '</pre><p class="note">매일 07시 이후 첫 요청 때 knox@ 로 한 번 갑니다. 오늘 기록: ' . eco_h(dg_status() ?: '아직 안 보냄') . ' (실패하면 1시간 뒤 다시, 하루 최대 3번)</p>' : '<p class="note"><a href="?f=decide&digest=1">아침 요약 메일 미리 보기</a></p>')
     . week_box()
     . '<h2 id="new">' . ($e !== '' && isset($D[$e]) ? '결정 고치기' : '새 결정') . '</h2>' . $form
     . '<h2>결정 기록 <span class="note">(' . count($D) . '건)</span></h2><div class="wrap lab"><table><tr><th>날짜</th><th>근거·가설·결정</th><th>볼 숫자</th><th>전 → 후</th><th>결과</th></tr>'
