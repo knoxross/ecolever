@@ -733,7 +733,7 @@ if ($f === 'team') {
 // ---- 이번 주 시사점 3줄 + 다음 행동 3개(자동 초안) + 첫 랜딩 실험 제안 ----
 function week_box(): string {
   $w = week_stats(); $n = $w['n']; $pc = fn(int $a, int $b): string => $b > 0 ? round($a * 100 / $b) . '%' : '-';
-  $FA = ['company' => '회사명', 'name' => '담당자', 'phone' => '전화번호', 'email' => '이메일', 'lineup' => '라인업', 'size' => '사이즈', 'qty' => '수량', 'due' => '납기', 'print' => '로고 인쇄', 'msg' => '문의 내용', 'sample' => '샘플 요청', 'agree' => '개인정보 동의', 'submit' => '보내기 버튼'];
+  $FA = ['company' => '회사명', 'name' => '담당자', 'phone' => '전화번호', 'email' => '이메일', 'lineup' => '라인업', 'size' => '사이즈', 'qty' => '수량', 'due' => '납기', 'use' => '용도', 'print' => '로고 인쇄', 'msg' => '문의 내용', 'sample' => '샘플 요청', 'agree' => '개인정보 동의', 'submit' => '보내기 버튼'];
   $iqt = $w['iq'] + $w['tel']; $steps = [['방문 → 가격 확인', $w['ck'], $w['uv']], ['가격 확인 → 문의', $iqt, max(1, $w['ck'])]];
   usort($steps, fn($a, $b) => ($a[1] / max(1, $a[2])) <=> ($b[1] / max(1, $b[2]))); $low = $steps[0];
   $L1 = '흐름: 방문 ' . $w['uv'] . '명 → 가격 확인 ' . $w['ck'] . '명(' . $pc($w['ck'], $w['uv']) . ') → 문의 ' . $iqt . '건(방문의 ' . $pc($iqt, $w['uv']) . '). 가장 크게 빠지는 곳: ' . $low[0] . '.';
@@ -873,9 +873,9 @@ $stOf = fn(array $r): string => (string)($S[$r['id'] ?? '']['st'] ?? '접수');
 if ($f === 'inbox' && isset($_GET['csv'])) {
   header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="ecolever-inquiries-' . date('Ymd') . '.csv"');
   echo "\xEF\xBB\xBF"; $o = fopen('php://output', 'w');
-  fputcsv($o, ['번호', '접수 시각', '진행 단계', '메모', '회사·기관', '담당자', '연락처', '이메일', '라인업', '수량', '희망 납기', '로고 인쇄', '자료 요청', '문의내용', '유입']);
+  fputcsv($o, ['번호', '접수 시각', '진행 단계', '메모', '회사·기관', '담당자', '연락처', '이메일', '라인업', '수량', '희망 납기', '용도', '로고 인쇄', '자료 요청', '문의내용', '유입']);
   foreach ($R as $r) { $s = $S[$r['id'] ?? ''] ?? [];
-    fputcsv($o, array_map('csv_safe', [$r['id'] ?? '', $r['at'] ?? '', $s['st'] ?? '접수', $s['note'] ?? '', $r['company'] ?? '', $r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['lineup'] ?? '', $r['qty'] ?? '', $r['due'] ?? '', $r['print'] ?? '', !empty($r['sample']) ? '예' : '', $r['msg'] ?? '', $r['src'] ?? ''])); }
+    fputcsv($o, array_map('csv_safe', [$r['id'] ?? '', $r['at'] ?? '', $s['st'] ?? '접수', $s['note'] ?? '', $r['company'] ?? '', $r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['lineup'] ?? '', $r['qty'] ?? '', $r['due'] ?? '', $r['use'] ?? '', $r['print'] ?? '', !empty($r['sample']) ? '예' : '', $r['msg'] ?? '', $r['src'] ?? ''])); }
   exit;
 }
 
@@ -929,7 +929,7 @@ foreach ($R as $r) {
   if ($only !== '' && ($cur['st'] ?? '접수') !== $only) continue;
   if ($q !== '' && stripos(($r['company'] ?? '') . ' ' . ($r['name'] ?? '') . ' ' . ($r['email'] ?? '') . ' ' . ($r['phone'] ?? ''), $q) === false) continue;
   $info = '<b>' . eco_h($r['company'] ?? '') . '</b> · ' . eco_h($r['name'] ?? '') . '<br>' . eco_h($r['phone'] ?? '') . ($r['email'] ?? '' ? ' · ' . eco_h($r['email']) : '')
-    . '<br><span class="note">' . eco_h(trim(($r['lineup'] ?? '') . ' ' . (($r['qty'] ?? '') !== '' ? number_format((int)$r['qty']) . '개' : '') . ' ' . ($r['print'] ?? '') . (($r['due'] ?? '') !== '' ? ' · 희망 ' . $r['due'] : '') . (!empty($r['sample']) ? ' · 자료 요청' : '') . (($r['src'] ?? '') !== '' ? ' · 유입 ' . $r['src'] : ''))) . '</span>'
+    . '<br><span class="note">' . eco_h(trim(($r['lineup'] ?? '') . ' ' . (($r['qty'] ?? '') !== '' ? number_format((int)$r['qty']) . '개' : '') . ' ' . ($r['print'] ?? '') . (($r['due'] ?? '') !== '' ? ' · 희망 ' . $r['due'] : '') . (($r['use'] ?? '') !== '' ? ' · 용도 ' . $r['use'] : '') . (!empty($r['sample']) ? ' · 자료 요청' : '') . (($r['src'] ?? '') !== '' ? ' · 유입 ' . $r['src'] : ''))) . '</span>'
     . (($r['msg'] ?? '') !== '' ? '<br>' . nl2br(eco_h($r['msg'])) : '');
   $opts = ''; foreach (STEPS as $s) $opts .= '<option' . (($cur['st'] ?? '접수') === $s ? ' selected' : '') . '>' . eco_h($s) . '</option>';
   $log = ''; foreach (array_reverse((array)($cur['log'] ?? [])) as $l) $log .= eco_h(($l['at'] ?? '') . ' ' . ($l['st'] ?? '') . (($l['note'] ?? '') !== '' ? ' — ' . $l['note'] : '')) . '<br>';

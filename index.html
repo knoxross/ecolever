@@ -13,7 +13,7 @@
   gtag('js', new Date());
   gtag('config', 'G-85K19J7B8D');
 </script>
-<script src="/js/pv.js?v=20261202d" defer></script>
+<script src="/js/pv.js?v=20261204a" defer></script>
 <script src="/js/i18n.js?v=20261129a"></script>
 <title>ECOLEVER(에코레버) — 단체·기념품 에코백 50개부터 | 판촉물·송년회 기념품 · 여성기업</title>
 <meta name="description" content="단체 에코백·기념품 에코백·판촉물 에코백을 로고 인쇄 없이 50개부터. 송년회 기념품, 기업 행사, 공공기관(여성기업 확인서). 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서). 1칼라 장당 1,000원(부가세 별도), 로고 인쇄는 10,000개부터.">
@@ -169,7 +169,7 @@
  ],
  "description": "면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서) 혼방 원단, 40×37cm(손잡이 40cm, 1칼라 약 35g · 2칼라 약 41g(고무줄 감은 채 실측 35.49g · 41.41g)) — 사이즈 추가 예정. 최소주문 50개(로고 인쇄 없음, 1칼라는 기본 ECO 디자인 포함, 장당 1칼라 1,000원·2칼라 1,200원 부가세 별도), 로고 인쇄 10,000개부터. 서점·전시회·기업 행사·공공기관용.",
  "material": "면 85.2% · 황마 10.9% · 레이온 3.9%",
- "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "1100", "highPrice": "1320", "offerCount": "2", "availability": "https://schema.org/InStock", "seller": {"@type": "Organization", "name": "(주)알앤케이그린월드"}},
+ "offers": {"@type": "AggregateOffer", "priceCurrency": "KRW", "lowPrice": "1100", "highPrice": "1320", "offerCount": "2", "eligibleQuantity": {"@type": "QuantitativeValue", "minValue": 50, "unitCode": "C62", "unitText": "개"}, "availability": "https://schema.org/InStock", "seller": {"@type": "Organization", "name": "(주)알앤케이그린월드"}},
  "manufacturer": {
   "@type": "Organization",
   "name": "(주)알앤케이그린월드"
@@ -542,11 +542,22 @@
             <input type="number" id="inqQty" name="qty" min="0" step="10" inputmode="numeric" placeholder="최소 50개 · 로고 인쇄는 10,000개부터">
             <small class="field-hint" id="qtyHint" hidden>최소주문수량은 50개입니다. 그래도 문의는 보내실 수 있어요.</small>
           </div>
-        </div>
-        <div class="inquiry-row">
           <div class="inquiry-field">
             <label for="inqDue">희망 납기 (행사일)</label>
             <input type="date" id="inqDue" name="due">
+          </div>
+          <div class="inquiry-field">
+            <label for="inqUse">용도</label>
+            <select id="inqUse" name="use">
+              <option value="">선택 안 함</option>
+              <option value="행사·기념품">행사·기념품</option>
+              <option value="기업 판촉·사은품">기업 판촉·사은품</option>
+              <option value="공공기관·지자체 행사">공공기관·지자체 행사</option>
+              <option value="학교·학원·동아리">학교·학원·동아리</option>
+              <option value="가게 포장·장바구니">가게 포장·장바구니</option>
+              <option value="꾸미기 체험 재료">꾸미기 체험 재료</option>
+              <option value="기타">기타 (문의내용에 적어 주세요)</option>
+            </select>
           </div>
           <div class="inquiry-field">
             <label for="inqPrint">로고 인쇄</label>
@@ -659,7 +670,7 @@
 
 <button type="button" id="toTopBtn" class="to-top-btn" aria-label="맨 위로">↑</button>
 
-<script src="js/main.js?v=20261129f"></script>
+<script src="js/main.js?v=20261204a"></script>
 
 </body>
 </html>
