@@ -14,6 +14,7 @@ header('X-Robots-Tag: noindex, nofollow');
 
 $dir = eco_dir();
 const STEPS = ['접수', '견적 발송', '주문 확정', '출고', '세금계산서', '종료'];
+const TABS = ['today' => '오늘', 'inbox' => '문의함', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'mail' => '메일 설정'];
 
 function tok(): string { if (empty($_SESSION['t'])) $_SESSION['t'] = bin2hex(random_bytes(16)); return $_SESSION['t']; }
 function chk(): void { if (!hash_equals($_SESSION['t'] ?? '', (string)($_POST['t'] ?? ''))) { http_response_code(400); exit('잘못된 요청입니다(보안 토큰). 화면을 새로 고친 뒤 다시 해 주세요.'); } }
@@ -111,7 +112,7 @@ function inq_src(array $r): string {
   return '직접·기타';
 }
 $L = eco_read_json('ledger');                     // {장부 id: {...}} 견적·주문 장부
-$f = in_array($_GET['f'] ?? 'today', ['today', 'inbox', 'mail', 'ledger', 'visits'], true) ? (string)($_GET['f'] ?? 'today') : 'today';
+$f = in_array($_GET['f'] ?? 'today', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'today') : 'today';
 const COLORS = ['1칼라' => 1000, '2칼라' => 1200];
 // 방문 집계 읽기(api/pv.php 가 쌓은 것)
 function pv_day(string $d): array { $m = eco_read_json('pv-' . substr($d, 0, 7)); return ($m[$d] ?? []) + ['pv' => 0, 'uv' => 0, 'nv' => 0, 'p' => [], 'r' => [], 'u' => [], 'sc' => [], 'dv' => [], 'h' => [], 'ev' => [], 'sd' => []]; }
@@ -157,6 +158,39 @@ function pv_add(array $T, array $x): array {
 const SRC = ['youtube' => '유튜브', 'gmadang' => '지마당', 'utm' => '메일·캠페인(utm)', 'search' => '검색', 'sns' => 'SNS·블로그', 'mail' => '웹메일', 'site' => '다른 사이트', 'direct' => '직접'];
 const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼'];
 function led_date($v): string { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''; }
+// 관리 화면 탭(12/3): 한 곳에서만 정함. 탭을 더할 때 여기만 고칩니다.
+function nav_tabs(string $on): string {
+  $o = ''; foreach (TABS as $k => $v) $o .= '<a href="?f=' . $k . '"' . ($k === $on ? ' class="on"' : '') . '>' . $v . '</a>';
+  return '<p class="tabs">' . $o . '<a href="?out=1">나가기</a></p>';
+}
+// ---- 결정 기록(운영체계 4·5층, 12/3): 근거 숫자 → 가설 → 한 가지 바꿈 → 비교일에 결과 ----
+const DEC_METRIC = ['uv' => '방문(하루 평균)', 'ck' => '가격 확인(하루 평균)', 'iq' => '문의서+전화(하루 평균)', 'top' => '첫 화면에서 나간 비율(%)', 'deep' => '가격 칸까지 내려온 비율(%)', 'utm' => 'utm 캠페인 방문(하루 평균)'];
+const DEC_VERDICT = ['', '기대대로', '반대로', '차이 없음', '모름'];
+// 지표의 하루 평균(또는 비율) — a~b 날짜(포함), 집계 시작 전 날은 뺌. 자료가 없으면 null. [값, 센 날 수]
+function dec_metric(string $m, string $a, string $b, string $camp = ''): array {
+  $from = pv_total()['from']; if ($from === '' || $b < $from) return [null, 0]; if ($a < $from) $a = $from;
+  $IQ = []; if ($m === 'iq') foreach (eco_rows('inquiry') as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if ($k !== '') $IQ[$k] = ($IQ[$k] ?? 0) + 1; }
+  $sum = 0; $n = 0; $num = 0; $den = 0;
+  for ($t = strtotime($a); $t <= strtotime($b); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $n++;
+    if ($m === 'uv') $sum += (int)$x['uv'];
+    if ($m === 'ck') $sum += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0);
+    if ($m === 'iq') $sum += (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0);
+    if ($m === 'utm' && $camp !== '') foreach ((array)($x['u'] ?? []) as $u => $v) if (strtolower((string)substr((string)strrchr('/' . $u, '/'), 1)) === strtolower($camp)) $sum += (int)$v;
+    if ($m === 'top' || $m === 'deep') { $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $den += (int)($g['dn'] ?? 0);
+      if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
+  if ($m === 'top' || $m === 'deep') return [$den > 0 ? round($num * 100 / $den, 1) : null, $n];
+  return [$n > 0 ? round($sum / $n, 2) : null, $n];
+}
+// 결정 전 7일 vs 비교일까지 7일(어제까지 끝난 날만). [전, 후, 후 센 날 수]
+function dec_compare(array $d): array {
+  $dd = (string)($d['date'] ?? ''); $cmp = (string)($d['cmp'] ?? ''); $yd = date('Y-m-d', strtotime('-1 day'));
+  [$b0] = dec_metric((string)$d['metric'], date('Y-m-d', strtotime($dd . ' -7 day')), date('Y-m-d', strtotime($dd . ' -1 day')), (string)($d['camp'] ?? ''));
+  $end = min($cmp, $yd); $st = max($dd, date('Y-m-d', strtotime($end . ' -6 day')));
+  [$a0, $an] = $end >= $dd ? dec_metric((string)$d['metric'], $st, $end, (string)($d['camp'] ?? '')) : [null, 0];
+  return [$b0, $a0, $an];
+}
+function dec_due(): int { $n = 0; $t = date('Y-m-d'); foreach (eco_read_json('decisions') as $d) if ((string)($d['cmp'] ?? '9999') <= $t && (string)($d['verdict'] ?? '') === '') $n++; return $n; }
+
 // 맨 위 '오늘 할 일'(12/2 대표님·총괄 정의)
 // 답 안 한 문의 = 문의함 단계가 아직 '접수'인 문의.
 // 보낼 견적 = ① 접수 단계 문의 중 견적 발송 기록이 없는 것(장부에 이어진 견적도 없음) + ② 장부의 견적 중 '견적 보낸 날'이 비어 있는 것. ①과 ②는 겹치지 않게 셉니다.
@@ -172,10 +206,12 @@ function todo_box(array $S, array $L): string {
     if (!$sentLog && !isset($linked[$id])) $a++; }
   $send = $a + $b;
   $n = fn(int $v, string $u): string => '<b class="' . ($v > 0 ? 'tdr' : 'tdz') . '">' . $v . $u . '</b>';
-  return '<div class="todo' . ($ans + $send > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
+  $due = 0;
+  return '<div class="todo' . ($ans + $send + dec_due() > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
     . '<a href="?f=inbox&st=' . rawurlencode('접수') . '">답 안 한 문의 ' . $n($ans, '건') . '</a>' . ($old > 0 ? ' <span class="tdr">(24시간 넘음 ' . $old . ')</span>' : '')
     . ' · <a href="?f=ledger">보낼 견적 ' . $n($send, '건') . '</a> <span class="note">(① 문의에 견적 안 보냄 ' . $a . ' · ② 장부 견적 \'보냄\' 표시 없음 ' . $b . ')</span>'
-    . ($ans + $send === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
+    . (($due = dec_due()) > 0 ? ' · <a href="?f=decide">결과 볼 결정 ' . $n($due, '건') . '</a>' : '')
+    . ($ans + $send + $due === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
     . '<div class="note">답 안 한 문의 = 문의함 단계 \'접수\'. 보낼 견적 = ① 접수된 문의 중 견적 발송 기록도, 장부 견적도 없는 것 + ② 장부에 적은 견적 중 \'견적 보낸 날\'이 비어 있는 것. 견적을 보내면 장부에 보낸 날을 적고 문의 단계를 \'견적 발송\'으로 바꿔 주세요.</div></div>';
 }
 $M = isset($_SESSION['msg']) ? '<p class="msg">' . eco_h($_SESSION['msg']) . '</p>' : ''; unset($_SESSION['msg']);
@@ -240,6 +276,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       else { eco_write_json('ledger', $L); $_SESSION['msg'] = "장부 $id 를 저장했습니다."; }
     }
     header('Location: admin.php?f=ledger'); exit;
+  }
+  if ($act === 'dec_save') {
+    $D = eco_read_json('decisions'); $id = (string)($_POST['id'] ?? '');
+    if ($id === '' || !isset($D[$id])) { $id = 'D' . date('ymd') . '-' . substr(bin2hex(random_bytes(3)), 0, 4); }
+    $dd = led_date($_POST['date'] ?? '') ?: date('Y-m-d'); $cmp = led_date($_POST['cmp'] ?? '') ?: date('Y-m-d', strtotime($dd . ' +14 day'));
+    $m = array_key_exists($_POST['metric'] ?? '', DEC_METRIC) ? (string)$_POST['metric'] : 'uv';
+    $D[$id] = ['date' => $dd, 'why' => eco_cut($_POST['why'] ?? '', 300), 'hyp' => eco_cut($_POST['hyp'] ?? '', 300), 'act' => eco_cut($_POST['act_do'] ?? '', 300),
+      'metric' => $m, 'camp' => preg_replace('/[^a-z0-9_.-]/', '', strtolower((string)($_POST['camp'] ?? ''))), 'dir' => ($_POST['dir'] ?? '') === 'down' ? 'down' : 'up',
+      'target' => eco_cut($_POST['target'] ?? '', 60), 'owner' => eco_cut($_POST['owner'] ?? '', 30), 'cmp' => $cmp,
+      'res' => eco_cut($_POST['res'] ?? ($D[$id]['res'] ?? ''), 300), 'verdict' => in_array($_POST['verdict'] ?? '', DEC_VERDICT, true) ? (string)$_POST['verdict'] : (string)($D[$id]['verdict'] ?? ''),
+      'at' => date('Y-m-d H:i'), 'made' => (string)($D[$id]['made'] ?? date('Y-m-d H:i'))];
+    eco_write_json('decisions', $D); sec_audit('dec_save', ['id' => $id]); $_SESSION['msg'] = "결정 $id 를 저장했습니다.";
+    header('Location: admin.php?f=decide'); exit;
+  }
+  if ($act === 'dec_result') {
+    $D = eco_read_json('decisions'); $id = (string)($_POST['id'] ?? '');
+    if (isset($D[$id])) { $D[$id]['res'] = eco_cut($_POST['res'] ?? '', 300); $D[$id]['verdict'] = in_array($_POST['verdict'] ?? '', DEC_VERDICT, true) ? (string)$_POST['verdict'] : '';
+      $D[$id]['at'] = date('Y-m-d H:i'); eco_write_json('decisions', $D); sec_audit('dec_result', ['id' => $id, 'verdict' => $D[$id]['verdict']]); $_SESSION['msg'] = "결정 $id 결과를 저장했습니다."; }
+    header('Location: admin.php?f=decide'); exit;
   }
   if ($act === 'led_del') {
     $id = (string)($_POST['id'] ?? '');
@@ -435,7 +490,7 @@ if ($f === 'visits') {
     . '.trw{background:#fff;border:1px solid var(--l);border-radius:10px;padding:8px}.tr{display:block;width:100%;height:auto}'
     . '.wrap2{overflow-x:auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.two{grid-template-columns:1fr}}'
     . '@media(max-width:600px){.lab td[data-l]{display:inline-block;width:auto;text-align:left!important;padding:2px 8px 2px 0}.lab td[data-l]::before{content:attr(data-l) " ";color:var(--m);font-size:12px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}.lab td[data-l]:empty{display:none}}</style>';
-  $tabsV = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger">견적·주문 장부</a><a href="?f=visits" class="on">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
+  $tabsV = nav_tabs('visits');
   $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=trend"' . ($vw === 'trend' ? ' class="on"' : '') . '>흐름</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a><a href="?f=visits&v=src"' . ($vw === 'src' ? ' class="on"' : '') . '>경로·시간</a></nav>';
   $dl = '<p class="note">내려받기: <a href="?f=visits&csv=days">날짜별 전체 CSV</a> · <a href="?f=visits&csv=months">월별 CSV</a></p>';
   $head = $css . '<h1>에코레버 관리</h1>' . $tabsV . todo_box($S, $L) . $vt . $since . $terms;
@@ -569,6 +624,45 @@ if ($f === 'visits') {
 }
 
 // ---- 견적·주문 장부 ----
+// ---- 결정 기록 ----
+if ($f === 'decide') {
+  $D = eco_read_json('decisions'); uasort($D, fn($a, $b) => strcmp((string)$b['date'] . $b['made'], (string)$a['date'] . $a['made']));
+  $e = (string)($_GET['e'] ?? ''); $x = $D[$e] ?? []; $g = fn(string $k, string $d = ''): string => eco_h((string)($x[$k] ?? ($_GET[$k] ?? $d)));
+  $today = date('Y-m-d'); $f1 = fn($v): string => $v === null ? '-' : rtrim(rtrim(number_format((float)$v, 2), '0'), '.');
+  $mo = ''; foreach (DEC_METRIC as $k => $v) $mo .= '<option value="' . $k . '"' . (($x['metric'] ?? ($_GET['metric'] ?? 'uv')) === $k ? ' selected' : '') . '>' . $v . '</option>';
+  $dir = (string)($x['dir'] ?? ($_GET['dir'] ?? 'up'));
+  $form = '<form method="post" class="dec">' . hid() . '<input type="hidden" name="act" value="dec_save"><input type="hidden" name="id" value="' . eco_h($e) . '">'
+    . '<label>정한 날 <input type="date" name="date" value="' . $g('date', $today) . '"></label>'
+    . '<label class="w">근거 숫자 (무엇을 봤나) <textarea name="why" rows="2" maxlength="300" required placeholder="예: 최근 7일 첫 화면에서 나간 비율 55% (자료 7일치)">' . $g('why') . '</textarea></label>'
+    . '<label class="w">가설 (왜 그런가, 한 줄) <input name="hyp" maxlength="300" value="' . $g('hyp') . '" placeholder="예: 첫 화면에서 장점(손바닥만·약 35g·50개부터)이 바로 안 보인다"></label>'
+    . '<label class="w">결정 (한 가지만 바꿈) <input name="act_do" maxlength="300" required value="' . $g('act') . '" placeholder="예: 첫 화면 제목 아래에 장점 세 가지 한 줄"></label>'
+    . '<label>볼 숫자 <select name="metric">' . $mo . '</select></label><label>캠페인(utm일 때) <input name="camp" maxlength="40" value="' . $g('camp') . '" placeholder="예: dm9" style="width:110px"></label>'
+    . '<label>기대 <select name="dir"><option value="up"' . ($dir === 'up' ? ' selected' : '') . '>늘어남</option><option value="down"' . ($dir === 'down' ? ' selected' : '') . '>줄어듦</option></select></label>'
+    . '<label>기대 숫자 <input name="target" maxlength="60" value="' . $g('target') . '" placeholder="예: 45% 아래" style="width:120px"></label>'
+    . '<label>담당 <input name="owner" maxlength="30" value="' . $g('owner', '총괄') . '" style="width:90px"></label>'
+    . '<label>결과 볼 날 <input type="date" name="cmp" value="' . $g('cmp', date('Y-m-d', strtotime('+14 day'))) . '"></label>'
+    . '<button>' . ($e !== '' && isset($D[$e]) ? '고쳐 저장' : '결정 기록하기') . '</button>' . ($e !== '' ? ' <a href="?f=decide">새로 쓰기</a>' : '') . '</form>'
+    . '<p class="note">한 번에 한 가지만 바꿉니다. 결과 볼 날(기본 2주 뒤)이 되면 \'오늘 할 일\'에 뜨고, 아래 표에 결정 전 7일과 결과 볼 날까지 7일의 숫자가 자동으로 나옵니다.</p>';
+  $rows = '';
+  foreach ($D as $id => $d) { [$b0, $a0, $an] = dec_compare($d); $due = (string)$d['cmp'] <= $today && (string)($d['verdict'] ?? '') === '';
+    $auto = '-'; if ($b0 !== null && $a0 !== null) { $up = $a0 > $b0; $same = abs($a0 - $b0) < 0.01; $auto = $same ? '차이 없음' : ((($d['dir'] ?? 'up') === 'up') === $up ? '기대대로' : '반대로'); }
+    $vo = ''; foreach (DEC_VERDICT as $v) $vo .= '<option' . ((string)($d['verdict'] ?? '') === $v ? ' selected' : '') . '>' . eco_h($v) . '</option>';
+    $rows .= '<tr' . ($due ? ' class="due"' : '') . '><td class="dk">' . eco_h(substr((string)$d['date'], 5)) . ($due ? ' <span class="badge new">결과 볼 때</span>' : '') . '<br><span class="note">' . eco_h($id) . ' · ' . eco_h((string)($d['owner'] ?? '')) . '</span></td>'
+      . '<td data-l="근거·가설·결정"><b>' . eco_h((string)$d['act']) . '</b><div class="note">근거: ' . eco_h((string)$d['why']) . (($d['hyp'] ?? '') !== '' ? '<br>가설: ' . eco_h((string)$d['hyp']) : '') . '</div></td>'
+      . '<td data-l="볼 숫자">' . eco_h(DEC_METRIC[$d['metric']] ?? '') . (($d['camp'] ?? '') !== '' ? ' (' . eco_h((string)$d['camp']) . ')' : '') . '<div class="note">기대 ' . (($d['dir'] ?? 'up') === 'up' ? '늘어남' : '줄어듦') . (($d['target'] ?? '') !== '' ? ' · ' . eco_h((string)$d['target']) : '') . '</div></td>'
+      . '<td data-l="전 → 후">' . $f1($b0) . ' → ' . $f1($a0) . '<div class="note">' . ($a0 === null ? '결과 볼 날 ' . substr((string)$d['cmp'], 5) : '후 ' . $an . '일치' . ($an < 7 ? ' (아직 7일 안 됨)' : '') . ' · 자동: ' . $auto) . '</div></td>'
+      . '<td data-l="결과"><form method="post" class="inl">' . hid() . '<input type="hidden" name="act" value="dec_result"><input type="hidden" name="id" value="' . eco_h($id) . '">'
+      . '<select name="verdict">' . $vo . '</select><input name="res" maxlength="300" value="' . eco_h((string)($d['res'] ?? '')) . '" placeholder="결과 한 줄"><button>저장</button></form>'
+      . '<a class="note" href="?f=decide&e=' . eco_h(rawurlencode($id)) . '">고치기</a></td></tr>'; }
+  $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec textarea,form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
+    . 'tr.due td{background:#fff7ef}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
+  page('결정 기록', $css . '<h1>에코레버 관리</h1>' . nav_tabs('decide') . todo_box($S, $L) . $M
+    . '<h2>' . ($e !== '' && isset($D[$e]) ? '결정 고치기' : '새 결정') . '</h2>' . $form
+    . '<h2>결정 기록 <span class="note">(' . count($D) . '건)</span></h2><div class="wrap lab"><table><tr><th>날짜</th><th>근거·가설·결정</th><th>볼 숫자</th><th>전 → 후</th><th>결과</th></tr>'
+    . ($rows ?: '<tr><td colspan="5">아직 없음 — 첫 결정을 위에 적어 주세요. (흐름 탭의 숫자를 근거로)</td></tr>') . '</table></div>'
+    . '<p class="note">전 = 결정 전 7일, 후 = 결과 볼 날까지 마지막 7일(어제까지 끝난 날만). 비율 지표는 그 기간 사람 수로 나눈 값. \'자동\'은 기대 방향과 숫자 방향만 비교한 것이고, 결과 칸은 사람이 정합니다. 바꾼 기록은 접속 기록(audit)에 남습니다.</p>');
+}
+
 if ($f === 'ledger') {
   uasort($L, fn($a, $b) => strcmp((string)($b['made'] ?? ''), (string)($a['made'] ?? '')));
   if (isset($_GET['csv'])) {
@@ -606,7 +700,7 @@ if ($f === 'ledger') {
       . '<td class="note">견적 ' . ((string)($y['sentq'] ?? '') !== '' ? '보냄 ' . eco_h(substr((string)$y['sentq'], 5)) : (($y['stage'] ?? '') === '견적' ? '<b class="tdr">안 보냄</b>' : '-')) . '<br>입금 ' . eco_h(($y['paid'] ?? '') ?: '-') . '<br>출고 ' . eco_h(($y['shipped'] ?? '') ?: '-') . '<br>계산서 ' . (!empty($y['tax']) ? '발행' : '-') . '</td>'
       . '<td><a href="?f=ledger&e=' . eco_h(rawurlencode($id)) . '">고치기</a><form method="post" class="inl" style="margin-top:4px">' . hid() . '<input type="hidden" name="act" value="led_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 지우기 확인</label><button style="background:#9a3d10">지우기</button></form></td></tr>';
   }
-  $tabsL = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger" class="on">견적·주문 장부</a><a href="?f=visits">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
+  $tabsL = nav_tabs('ledger');
   page('장부', '<h1>에코레버 관리</h1>' . $tabsL . $M . '<h2>' . ($edit !== '' ? '장부 고치기' : '새 견적·주문') . '</h2>' . $form
     . '<h2>월 합계</h2><div class="wrap"><table><tr><th>월</th><th>견적(작성일 기준, 취소 제외)</th><th>입금 건수</th><th>매출 공급가(입금일 기준)</th><th>부가세</th></tr>' . ($mrows ?: '<tr><td colspan="5">아직 없음</td></tr>') . '</table></div>'
     . '<h2>장부 <a class="note" href="?f=ledger&csv=1">CSV 내려받기</a></h2><div class="wrap"><table><tr><th>번호</th><th>업체</th><th>단계</th><th>품목</th><th>공급가(배송 포함)</th><th>합계</th><th>입금·출고·계산서</th><th></th></tr>' . ($rows ?: '<tr><td colspan="8">아직 없음 — 첫 매출 기록이 여기에 남습니다.</td></tr>') . '</table></div>');
@@ -615,7 +709,7 @@ if ($f === 'ledger') {
 // ---- 메일 설정 ----
 if ($f === 'mail') {
   $c = eco_mail_conf(); $smtp = $c['host'] !== '' && $c['user'] !== '' && $c['pass'] !== '';
-  $mtabs = '<p class="tabs"><a href="?f=today">오늘</a><a href="?f=inbox">문의함</a><a href="?f=ledger">견적·주문 장부</a><a href="?f=visits">방문 리포트</a><a href="?f=mail" class="on">메일 설정</a><a href="?out=1">나가기</a></p>';
+  $mtabs = nav_tabs('mail');
   page('메일 설정', '<h1>에코레버 관리</h1>' . $mtabs . $M
     . '<p>새 문의가 들어오면 <b>' . eco_h(ECO_NOTIFY_TO) . '</b> 로 알림 메일을 보냅니다. 지금 방식: <b>' . ($smtp ? 'Google SMTP' : '서버 기본 메일(가비아) — Google 메일함에 도착하지 않을 수 있음') . '</b></p>'
     . '<p class="note">Google(Workspace)로 보내려면: 서버 smtp.gmail.com · 포트 465 · 계정 ' . eco_h(ECO_NOTIFY_TO) . ' · <b>앱 비밀번호 16자리</b>(Google 계정 → 보안 → 2단계 인증 → 앱 비밀번호). 평소 로그인 비밀번호는 넣지 마세요. 앱 비밀번호는 이 화면에만 넣고 채팅·메일에 붙여 넣지 마세요.</p>'
@@ -642,7 +736,7 @@ if ($f === 'inbox' && isset($_GET['csv'])) {
   exit;
 }
 
-$tabs = '<p class="tabs"><a href="?f=today"' . ($f === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=inbox"' . ($f === 'inbox' ? ' class="on"' : '') . '>문의함</a><a href="?f=ledger">견적·주문 장부</a><a href="?f=visits">방문 리포트</a><a href="?f=mail">메일 설정</a><a href="?out=1">나가기</a></p>';
+$tabs = nav_tabs($f);
 $H = '<h1>에코레버 관리</h1>' . $tabs . $M;
 
 if ($f === 'today') {
