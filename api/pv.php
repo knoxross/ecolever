@@ -142,6 +142,9 @@ if ($ref !== '' && (isset($t['r'][$ref]) || count($t['r']) < 100)) $t['r'][$ref]
 $M[$d] = $t;
 ftruncate($fh, 0); rewind($fh); fwrite($fh, ECO_GUARD . json_encode($M, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); fflush($fh); flock($fh, LOCK_UN); fclose($fh);
 echo '{"ok":true}';
+// 아침 요약 메일(12/3): 응답을 먼저 끝내고, 07시 이후 하루 한 번만 보냄
+if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+require_once __DIR__ . '/_digest.php'; eco_digest_maybe();
 
 // 사흘 지난 익명 값 파일과 하루 지난 제한 기록 정리
 if (random_int(1, 100) === 1) {
