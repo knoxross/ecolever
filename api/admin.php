@@ -172,8 +172,26 @@ const ROLES = [
 const TEAM_STATE = ['예정', '일함', '쉼', '끝남'];
 function nav_tabs(string $on): string {
   $o = ''; foreach (TABS as $k => $v) $o .= '<a href="?f=' . $k . '"' . ($k === $on ? ' class="on"' : '') . '>' . $v . '</a>';
-  return '<p class="tabs">' . $o . '<a href="?out=1">나가기</a></p>';
+  return '<p class="tabs">' . $o . '<a href="?out=1">나가기</a></p>' . mail_alert();
 }
+// ---- 메일 경고(12/3 총괄 "들어가자마자 놓친 문의가 보여야"): 메일 설정 꺼짐 / 마지막 메일 실패 / 확인 안 한 문의 ----
+function mail_alert(): string {
+  $c = eco_mail_conf(); $on = $c['host'] !== '' && $c['user'] !== '' && $c['pass'] !== ''; $last = eco_read_json('mail-last');
+  $seen = (string)(eco_read_json('admin-seen')['inbox'] ?? ''); $St = eco_read_json('inq-status'); $new = 0; $failIds = [];
+  foreach (eco_rows('inquiry') as $r) { $at = (string)($r['at'] ?? ''); $id = (string)($r['id'] ?? '');
+    if ($seen !== '' ? $at > $seen : (string)($St[$id]['st'] ?? '접수') === '접수') $new++; }
+  $lp = eco_dir() . '/mail-log.php';
+  if (is_file($lp)) foreach (explode("\n", (string)file_get_contents($lp)) as $l) if (preg_match('/^(\S+ \S+) (\S+) fail/', $l, $m)) { if ((string)($St[$m[2]]['st'] ?? '접수') === '접수') $failIds[$m[2]] = $m[1]; }   // 아직 처리 안 한(접수) 문의만
+  $L = [];
+  if (!$on) $L[] = '메일 설정 꺼짐: 서버가 기본 메일로 보내고 있어 knox@에 닿지 않을 수 있습니다(지금까지 서버 메일이 knox@에 온 기록 없음). <a href="?f=mail">메일 설정</a>에서 SMTP(구글 앱 비밀번호)를 대표님이 직접 넣고 \'시험 메일\'을 눌러 주세요.';
+  if ($last && (string)($last['res'] ?? '') !== 'ok') $L[] = '마지막 메일 실패: ' . eco_h((string)$last['res']) . ' (' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')';
+  elseif ($last && ($last['via'] ?? '') === 'mail()') $L[] = '마지막 메일(' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')은 서버 기본 메일로 나가 도착을 확인할 수 없습니다.';
+  if ($failIds) $L[] = '알림 메일이 실패했고 아직 접수 단계인 문의 ' . count($failIds) . '건: ' . implode(', ', array_map(fn($i) => '<a href="?f=inbox#' . eco_h(rawurlencode((string)$i)) . '">' . eco_h((string)$i) . '</a>', array_slice(array_keys($failIds), -5)));
+  if ($new > 0) $L[] = '<b>확인 안 한 문의 ' . $new . '건</b> — ' . ($seen !== '' ? '문의함을 마지막으로 연 ' . eco_h(substr($seen, 5, 11)) . ' 뒤에 들어온 문의' : '아직 처리하지 않은(접수 단계) 문의') . '. <a href="?f=inbox">문의함 열기</a>' . (!$on ? ' (메일 알림이 가지 않았을 수 있습니다)' : '');
+  if (!$L) return '';
+  return '<div class="malert"><b>⚠ 메일·문의 확인</b><ul><li>' . implode('</li><li>', $L) . '</li></ul></div><style>.malert{background:#fdecea;border:2px solid #b3261e;color:#7a1410;border-radius:10px;padding:12px;margin:0 0 12px}.malert ul{margin:6px 0 0;padding-left:18px}.malert li{margin:0 0 6px}.malert a{color:#7a1410;font-weight:700}</style>';
+}
+
 // ---- 결정 기록(운영체계 4·5층, 12/3): 근거 숫자 → 가설 → 한 가지 바꿈 → 비교일에 결과 ----
 const DEC_METRIC = ['uv' => '방문(하루 평균)', 'ck' => '가격 확인(하루 평균)', 'iq' => '문의서+전화(하루 평균)', 'top' => '첫 화면에서 나간 비율(%)', 'deep' => '가격 칸까지 내려온 비율(%)', 'utm' => 'utm 캠페인 방문(하루 평균)'];
 const DEC_VERDICT = ['', '기대대로', '반대로', '차이 없음', '모름'];
@@ -903,6 +921,7 @@ if ($f === 'today') {
 
 
 // ---- 문의함 ----
+eco_write_json('admin-seen', ['inbox' => date('Y-m-d H:i:s')] + eco_read_json('admin-seen'));   // 여기서 연 뒤 들어온 문의만 '확인 안 한 문의'로 셈
 $q = eco_cut($_GET['q'] ?? '', 40); $only = in_array($_GET['st'] ?? '', STEPS, true) ? (string)$_GET['st'] : '';
 $rows = '';
 foreach ($R as $r) {
