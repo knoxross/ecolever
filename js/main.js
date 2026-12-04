@@ -66,6 +66,11 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
   const lbImg = document.getElementById('docLightboxImg');
   const cap = document.getElementById('docLightboxCaption');
   let lastFocus = null;
+  // 12/4 창 뒤 화면 잠금(대표님 "시트를 열고 스크롤하는데 밑에 화면이 움직이네"): 아이폰 사파리는 overflow:hidden 만으로는 뒤 페이지가 움직여서
+  // body 를 제자리에 고정(position:fixed + top:-scrollY)하고, 닫으면 원래 자리로 되돌림. 열린 동안 떠 있는 단추(견적·전화, 맨 위로)는 숨김
+  let lockY = 0;
+  function lock(){ lockY = window.scrollY; const b = document.body.style; b.position = 'fixed'; b.top = (-lockY) + 'px'; b.left = '0'; b.right = '0'; b.width = '100%'; document.documentElement.classList.add('eco-locked'); }
+  function unlock(){ const b = document.body.style; b.position = b.top = b.left = b.right = b.width = ''; document.documentElement.classList.remove('eco-locked'); window.scrollTo({ top: lockY, left: 0, behavior: 'instant' }); }
 
   // 11/29 휴대폰 ‹ 뒤로: 확대 사진이 열린 상태에서 뒤로 = 사진만 닫힘(사이트 밖으로 안 나감)
   function open(btn){
@@ -75,14 +80,14 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
     cap.textContent = btn.dataset.caption || img.alt;
     lastFocus = btn;
     lb.hidden = false;
-    document.body.style.overflow = 'hidden';
+    lock();
     try{ if(!(history.state && history.state.ecoLb)) history.pushState({ ecoLb: 1 }, ''); }catch(_){}
     lb.querySelector('.doc-lightbox-close').focus();
   }
   function close(fromBack){
     if(lb.hidden) return;
     lb.hidden = true;
-    document.body.style.overflow = '';
+    unlock();
     if(lastFocus) lastFocus.focus({ preventScroll: true });
     // 닫기·바깥 누름·Esc로 닫을 때는 열 때 넣은 기록 한 칸을 되돌려, 다음 뒤로가 정상 동작하게 함
     if(!fromBack){ try{ if(history.state && history.state.ecoLb) history.back(); }catch(_){} }
