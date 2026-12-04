@@ -54,6 +54,8 @@ for (const p of PAGES) {
   await evalJs(`document.fonts ? document.fonts.ready.then(() => 1) : 1`);
   // 늦게 뜨는 그림(lazy)도 자리를 잡도록 끝까지 한 번 내렸다가 올립니다
   await evalJs(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); return 1; })()`);
+  // 늦게 뜨는 그림이 다 받아질 때까지(최대 5초) 기다림: 사진에 빈 상자가 찍히지 않게
+  await evalJs(`Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 5000); }))).then(() => 1)`);
   const r = await evalJs(`(() => { ${MEASURE}; return ecoSpacingMeasure({ gap: ${GAP}, footer: ${FOOTER} }); })()`);
   const bad = r.fail > 0;
   if (bad) fail++;
@@ -64,6 +66,8 @@ for (const p of PAGES) {
   for (const g of r.tightList) console.log(`    ③ ${g.h}px 붙음 @${g.y}  ${g.at}`);
   if (SHOTS) {
     const name = (p === '/' ? 'index' : p.replace(/^\/|\/$/g, '').replace(/[\/.]/g, '_')) + '.png';
+    // 전체 사진은 한 번에 찍으므로, 사진 찍기 전에만 늦게 뜨는 그림을 모두 바로 받게 하고 기다림(재기는 위에서 끝남)
+    await evalJs(`(async () => { const L = [...document.images]; L.forEach(i => { i.loading = 'eager'; }); await Promise.all(L.map(i => i.complete && i.naturalWidth ? 1 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 6000); }))); await Promise.all(L.map(i => i.decode ? i.decode().catch(() => 0) : 0)); return 1; })()`);
     const s = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height: Math.min(r.total, 16000), scale: 1 } });
     writeFileSync(join(SHOTS, name), Buffer.from(s.result.data, 'base64'));
   }
