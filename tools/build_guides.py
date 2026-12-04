@@ -68,7 +68,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261204d">
+<link rel="stylesheet" href="/css/style.css?v=20261204e">
 <link rel="stylesheet" href="/css/guide.css?v=20261204b">
 {ld}
 </head>
@@ -147,7 +147,7 @@ FOOT = """
 </nav>
 
 <button type="button" id="toTopBtn" class="to-top-btn" aria-label="맨 위로">↑</button>
-<script>(function(){var b=document.getElementById('toTopBtn');function u(){b.classList.toggle('show',window.scrollY>700);}u();window.addEventListener('scroll',u,{passive:true});b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});})();</script>
+<script>(function(){var b=document.getElementById('toTopBtn');function u(){var f=document.querySelector('.site-footer');b.classList.toggle('show',window.scrollY>700&&!(f&&f.getBoundingClientRect().top<window.innerHeight-40));}u();window.addEventListener('scroll',u,{passive:true});b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});})();</script>
 </body>
 </html>
 """

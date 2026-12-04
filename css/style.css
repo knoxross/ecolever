@@ -658,3 +658,27 @@ html:lang(ja) body{font-family:'Pretendard','Noto Sans JP','Yu Gothic','Hiragino
   .eco-logo{height:40px;}
   .brand-id{min-height:44px;}
 }
+
+/* 12/4 휴대폰 전수 검증(대표님 삼성 인터넷 영상 "영상 우측에 공간이 있는데 맞는 거야?"): 글자를 크게 해도(110~200%) 쪽이 화면보다 넓어지지 않게.
+   원인 수정: 줄지 않던 칸(그리드 1fr·숫자 입력칸·채널 칸·전화번호·바닥 단추)을 줄 수 있게(minmax(0,1fr)·min-width:0·줄바꿈 허용).
+   안전장치: html·body overflow-x:clip(맨 위 붙는 머리줄은 그대로 동작). 검사: tools/check_mobile.mjs */
+html,body{overflow-x:clip;}
+@media (max-width:760px){
+  .masthead-top{min-width:0;}
+  .masthead-tel{min-width:0;white-space:normal;text-align:right;}
+  .video-one{grid-template-columns:minmax(0,1fr);}
+  .video-side{min-width:0;width:100%;}
+  /* 채널 칸: 평소 2칸, 글자를 크게 하면(칸이 8.5em보다 좁아지면) 1칸으로. 단어를 쪼개지 않음 */
+  .channel-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));}
+  .channel-tile,.channel-label{min-width:0;}
+  .calc .calc-box{grid-template-columns:minmax(0,1fr);}
+  .calc .calc-in,.calc .calc-out{min-width:0;}
+  .calc .calc-seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .calc .calc-seg button{min-width:0;overflow-wrap:anywhere;}
+  .calc .calc-q input{min-width:0;width:100%;}
+  .calc .calc-out div{flex-wrap:wrap;gap:0 8px;}
+  .mobile-cta a{min-width:0;overflow-wrap:anywhere;}
+  /* 바닥 견적·전화 띠: fixed 대신 sticky(맨 아래 붙음). 글자를 키워 띠가 두 줄로 커져도 자기 자리를 차지해 바닥글 글을 가리지 않음 */
+  .mobile-cta{position:sticky;bottom:0;}
+  body{padding-bottom:0;}
+}

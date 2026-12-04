@@ -55,7 +55,9 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
   const btn = document.getElementById('toTopBtn');
   if(!btn) return;
   window.addEventListener('scroll', function(){
-    btn.classList.toggle('show', window.scrollY > 700);
+    // 12/4: 바닥글이 화면에 들어오면 숨김(글자를 크게 해도 바닥글 글을 가리지 않게)
+    const ft = document.querySelector('.site-footer');
+    btn.classList.toggle('show', window.scrollY > 700 && !(ft && ft.getBoundingClientRect().top < window.innerHeight - 40));
   }, { passive: true });
   btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
 })();
