@@ -1,0 +1,70 @@
+// 여백 관문(대표님 12/4, 총괄 지시): 375px 휴대폰 폭에서 모든 쪽을 재서
+//   - 글·그림 없는 세로 빈칸이 40px을 넘는 곳: 0개
+//   - 바닥글 높이: 320px 이하
+// 를 넘으면 실패합니다. 설치할 것 없이 크롬(또는 엣지)만 있으면 됩니다(Node 22+ 내장 WebSocket 사용).
+// 사용: node tools/check_spacing.mjs <사이트 주소> [--browser 경로] [--shots 폴더] [--only /,/guide/] [--width 375]
+//   예: php -S 127.0.0.1:8080 & node tools/check_spacing.mjs http://127.0.0.1:8080
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ROOT = new URL('../', import.meta.url);
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const BASE = (process.argv[2] || '').replace(/\/$/, '');
+if (!/^https?:\/\//.test(BASE)) { console.error('사이트 주소를 주세요. 예: node tools/check_spacing.mjs http://127.0.0.1:8080'); process.exit(2); }
+const WIDTH = +arg('--width', 375), GAP = 40, FOOTER = 320;
+const SHOTS = arg('--shots', '');
+const BROWSER = arg('--browser', process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe']
+  .find(p => { try { readFileSync(p, { flag: 'r' }); return true; } catch { return false; } }));
+const PAGES = arg('--only', '') ? arg('--only').split(',') :
+  ['/', '/guide/', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html') && f !== 'index.html').sort().map(f => '/guide/' + f)];
+const MEASURE = readFileSync(new URL('tools/spacing-measure.js', ROOT), 'utf8');
+
+const profile = mkdtempSync(join(tmpdir(), 'eco-spacing-'));
+const PORT = 9300 + Math.floor(Math.random() * 500);
+const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pageWs;
+for (let i = 0; i < 60 && !pageWs; i++) {
+  await sleep(250);
+  try { const l = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); pageWs = (l.find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {}
+}
+if (!pageWs) { console.error('브라우저를 열지 못했습니다: ' + BROWSER); br.kill(); process.exit(2); }
+
+const ws = new WebSocket(pageWs); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+let id = 0; const wait = new Map(), events = [];
+ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else if (d.method) events.push(d.method); };
+const send = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const evalJs = async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result.result.value; };
+
+await send('Page.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: 812, deviceScaleFactor: SHOTS ? 1 : 1, mobile: true });
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const rows = []; let fail = 0;
+for (const p of PAGES) {
+  events.length = 0;
+  await send('Page.navigate', { url: BASE + p });
+  for (let i = 0; i < 80 && !events.includes('Page.loadEventFired'); i++) await sleep(100);
+  await evalJs(`document.fonts ? document.fonts.ready.then(() => 1) : 1`);
+  // 늦게 뜨는 그림(lazy)도 자리를 잡도록 끝까지 한 번 내렸다가 올립니다
+  await evalJs(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); return 1; })()`);
+  const r = await evalJs(`(() => { ${MEASURE}; return ecoSpacingMeasure(${GAP}); })()`);
+  const bad = r.over > 0 || r.footer > FOOTER;
+  if (bad) fail++;
+  rows.push({ page: p, ...r, bad });
+  console.log(`${bad ? '✗' : '✓'} ${p}  전체 ${r.total}px · 바닥글 ${r.footer}px · 빈칸 ${GAP}px 넘음 ${r.over}곳`);
+  for (const g of r.gaps) console.log(`    ${g.h}px 빈칸 @${g.y}  [${g.after}] ↓ [${g.before}]`);
+  if (SHOTS) {
+    const name = (p === '/' ? 'index' : p.replace(/^\/|\/$/g, '').replace(/[\/.]/g, '_')) + '.png';
+    const s = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height: Math.min(r.total, 16000), scale: 1 } });
+    writeFileSync(join(SHOTS, name), Buffer.from(s.result.data, 'base64'));
+  }
+}
+ws.close(); br.kill();
+try { rmSync(profile, { recursive: true, force: true }); } catch {}
+if (SHOTS) writeFileSync(join(SHOTS, 'spacing.json'), JSON.stringify(rows, null, 1));
+console.log(fail ? `\n여백 검사 실패: ${fail}쪽 (기준: ${WIDTH}px에서 빈칸 ${GAP}px 넘음 0곳, 바닥글 ${FOOTER}px 이하)` : `\n여백 검사 통과: ${rows.length}쪽`);
+process.exit(fail ? 1 : 0);

@@ -1,0 +1,32 @@
+# 여백 관문(대표님 12/4): 375px 휴대폰 폭에서 모든 쪽을 재서, 글·그림 없는 세로 빈칸이 40px을 넘거나 바닥글이 320px을 넘으면 PR 검사를 실패로 표시합니다.
+# 손으로 재기: php -S 127.0.0.1:8080 후 node tools/check_spacing.mjs http://127.0.0.1:8080 --shots 폴더
+name: spacing-check
+on:
+  pull_request:
+    paths: ['**.html', 'css/**', 'js/**', 'guides-src/**', 'tools/build_guides.py', 'tools/check_spacing.mjs', 'tools/spacing-measure.js', '.github/workflows/spacing-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 가이드 만들기(배포와 같게)
+        run: python3 tools/build_guides.py
+      - name: 사이트 띄우기
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ >/dev/null && break; sleep 0.5; done
+      - name: 여백 검사 375px
+        run: node tools/check_spacing.mjs http://127.0.0.1:8080 --width 375 --browser "$(command -v google-chrome || command -v chromium)" --shots spacing-375
+      - name: 여백 검사 320px
+        run: node tools/check_spacing.mjs http://127.0.0.1:8080 --width 320 --browser "$(command -v google-chrome || command -v chromium)"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spacing-375
+          path: spacing-375
+          retention-days: 7
