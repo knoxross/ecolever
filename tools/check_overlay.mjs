@@ -35,7 +35,7 @@ const PORT = 9300 + Math.floor(Math.random() * 500);
 const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--lang=ko-KR', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pageWs;
-for (let i = 0; i < 60 && !pageWs; i++) { await sleep(250); try { pageWs = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {} }
+for (let i = 0; i < 240 && !pageWs; i++) { await sleep(250); try { pageWs = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {} }
 if (!pageWs) { console.error('브라우저를 열지 못했습니다: ' + BROWSER); br.kill(); process.exit(2); }
 const ws = new WebSocket(pageWs); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 0; const wait = new Map(), events = [];

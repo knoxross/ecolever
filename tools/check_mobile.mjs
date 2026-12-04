@@ -5,7 +5,7 @@
 //   6 첫 화면 0.5초 안 글 보임(첫 방문)   7 천천히 내릴 때 그림 빈 상자 0   8 단추·쪽 안 링크 작동
 // 4(창 잠금)·5(여백 규칙)는 tools/check_overlay.mjs·tools/check_spacing.mjs 가 맡습니다.
 // 사용: node tools/check_mobile.mjs <사이트 주소> [--widths 320,360,384,412] [--scales 100,110,130] [--only /,/guide/] [--json 결과.json] [--browser 경로]
-import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,7 +28,7 @@ const PORT = 9300 + Math.floor(Math.random() * 500);
 const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--lang=ko-KR', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pageWs;
-for (let i = 0; i < 60 && !pageWs; i++) { await sleep(250); try { pageWs = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {} }
+for (let i = 0; i < 240 && !pageWs; i++) { await sleep(250); try { pageWs = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {} }
 if (!pageWs) { console.error('브라우저를 열지 못했습니다: ' + BROWSER); br.kill(); process.exit(2); }
 const ws = new WebSocket(pageWs); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 0; const wait = new Map(), events = []; let errors = [];
@@ -140,5 +140,5 @@ const byItem = {}; for (const r of rows) { const k = r.item; byItem[k] = byItem[
 for (const k of Object.keys(byItem).sort((a, b) => a - b)) console.log(`  ${k}. ${NAMES[k]}: ${byItem[k][0] - byItem[k][1]}/${byItem[k][0]} 통과`);
 for (const r of bad.slice(0, 60)) console.log(`✗ ${r.page} · ${r.w} · ${r.sc}% · ${r.item}.${NAMES[r.item]} · ${r.val}${r.el ? ' · ' + r.el : ''}`);
 if (bad.length > 60) console.log(`… 외 ${bad.length - 60}개`);
-if (arg('--json', '')) writeFileSync(arg('--json'), JSON.stringify(rows, null, 1));
+if (arg('--json', '')) { const jp = arg('--json'); const d = jp.replace(/[\/][^\/]*$/, ''); if (d && d !== jp) mkdirSync(d, { recursive: true }); writeFileSync(jp, JSON.stringify(rows, null, 1)); }
 process.exit(bad.length ? 1 : 0);
