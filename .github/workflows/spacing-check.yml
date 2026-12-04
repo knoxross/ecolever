@@ -1,4 +1,4 @@
-# 여백 관문 + 창 뒤 화면 움직임 관문(12/4)(대표님 12/4): 375px 휴대폰 폭에서 모든 쪽을 재서, 글·그림 없는 세로 빈칸이 40px을 넘거나 바닥글이 320px을 넘으면 PR 검사를 실패로 표시합니다.
+# 여백 관문 + 창 뒤 화면 움직임 관문(대표님 12/4): 375·320px 휴대폰 폭에서 모든 쪽의 여백 규칙(tools/check_spacing.mjs)과, 창을 열고 내렸을 때 뒤 화면이 움직이지 않는지(tools/check_overlay.mjs)를 봅니다. 걸리면 PR 검사를 실패로 표시합니다.
 # 손으로 재기: php -S 127.0.0.1:8080 후 node tools/check_spacing.mjs http://127.0.0.1:8080 --shots 폴더
 name: spacing-check
 on:
