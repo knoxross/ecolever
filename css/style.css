@@ -649,3 +649,12 @@ html:lang(ja) body{font-family:'Pretendard','Noto Sans JP','Yu Gothic','Hiragino
   .footer-biz span + span::before{content:" · ";}
   .footer-bottom{flex-direction:row;flex-wrap:wrap;gap:0 var(--s8);padding:var(--s8) 0;font-size:11px;line-height:1.5;}
 }
+
+/* 12/4 휴대폰 머리줄 88px 이하(세 사이트 공통 기준, 총괄): 글자는 그대로, 위 여백·줄 사이를 없애고 아래 선은 높이를 먹지 않는 그림자로. 누르는 곳은 44px 유지(로고·전화 줄 44 + 메뉴 줄 44) */
+@media (max-width:760px){
+  .masthead{padding:0;border-bottom:0;box-shadow:0 1px 0 var(--line);}
+  .masthead .wrap{gap:0;}
+  .masthead-top{min-height:44px;}
+  .eco-logo{height:40px;}
+  .brand-id{min-height:44px;}
+}
