@@ -24,7 +24,7 @@ const MEASURE = readFileSync(new URL('tools/spacing-measure.js', ROOT), 'utf8');
 
 const profile = mkdtempSync(join(tmpdir(), 'eco-spacing-'));
 const PORT = 9300 + Math.floor(Math.random() * 500);
-const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--lang=ko-KR', '--no-default-browser-check', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pageWs;
 for (let i = 0; i < 60 && !pageWs; i++) {
@@ -40,6 +40,10 @@ const send = (method, params = {}) => new Promise(r => { const n = ++id; wait.se
 const evalJs = async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result.result.value; };
 
 await send('Page.enable');
+// 한국어 화면을 잽니다(검사 서버가 영어면 사이트가 자동 번역되어 길이가 달라짐)
+await send('Emulation.setLocaleOverride', { locale: 'ko-KR' });
+await send('Network.setUserAgentOverride', { userAgent: (await evalJs('navigator.userAgent')), acceptLanguage: 'ko-KR,ko' });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'language',{get:()=>'ko-KR'});Object.defineProperty(navigator,'languages',{get:()=>['ko-KR','ko']});" });
 await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: 812, deviceScaleFactor: SHOTS ? 1 : 1, mobile: true });
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
