@@ -29,3 +29,6 @@
 @media(min-width:1000px){.g-main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:44px;align-items:start}.g-main>*{grid-column:1}.g-main>.g-box{grid-column:2;grid-row:1/span 8;position:sticky;top:110px;margin-top:0}.g-list{grid-template-columns:1fr 1fr}}
 
 .g-box .btn{margin-bottom:8px;}
+
+/* 12/4 여백 기준: 375px에서 본문 끝 상자와 바닥글 사이 빈칸 40px 이하 */
+@media(max-width:760px){.g-main{padding-bottom:16px;}}
