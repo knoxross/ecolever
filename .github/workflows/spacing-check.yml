@@ -1,9 +1,9 @@
-# 여백 관문 + 창 뒤 화면 움직임 관문(대표님 12/4): 375·320px 휴대폰 폭에서 모든 쪽의 여백 규칙(tools/check_spacing.mjs)과, 창을 열고 내렸을 때 뒤 화면이 움직이지 않는지(tools/check_overlay.mjs)를 봅니다. 걸리면 PR 검사를 실패로 표시합니다.
+# 여백 관문 + 창 뒤 화면 움직임 관문 + 휴대폰 전수 검증(대표님 12/4): 375·320px 휴대폰 폭에서 모든 쪽의 여백 규칙(tools/check_spacing.mjs)과, 창을 열고 내렸을 때 뒤 화면이 움직이지 않는지(tools/check_overlay.mjs)를 봅니다. 걸리면 PR 검사를 실패로 표시합니다.
 # 손으로 재기: php -S 127.0.0.1:8080 후 node tools/check_spacing.mjs http://127.0.0.1:8080 --shots 폴더
 name: spacing-check
 on:
   pull_request:
-    paths: ['**.html', 'css/**', 'js/**', 'guides-src/**', 'tools/build_guides.py', 'tools/check_spacing.mjs', 'tools/spacing-measure.js', 'tools/check_overlay.mjs', '.github/workflows/spacing-check.yml']
+    paths: ['**.html', 'css/**', 'js/**', 'guides-src/**', 'tools/build_guides.py', 'tools/check_spacing.mjs', 'tools/spacing-measure.js', 'tools/check_overlay.mjs', 'tools/check_mobile.mjs', '.github/workflows/spacing-check.yml']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
         run: python3 tools/build_guides.py
       - name: 사이트 띄우기
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          php -S 127.0.0.1:8080 >/dev/null 2>&1 &   # api/*.php 도 돌아야 콘솔 오류 검사가 실제와 같음
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ >/dev/null && break; sleep 0.5; done
       - name: 여백 검사 375px
         run: node tools/check_spacing.mjs http://127.0.0.1:8080 --width 375 --browser "$(command -v google-chrome || command -v chromium)" --shots spacing-375
@@ -30,6 +30,9 @@ jobs:
       - name: 창 뒤 화면 움직임 검사 320px
         if: always()
         run: node tools/check_overlay.mjs http://127.0.0.1:8080 --width 320 --browser "$(command -v google-chrome || command -v chromium)"
+      - name: 휴대폰 전수 검증(26쪽 × 320·360·384·412 × 글자 100·110·130%)
+        if: always()
+        run: node tools/check_mobile.mjs http://127.0.0.1:8080 --browser "$(command -v google-chrome || command -v chromium)" --json spacing-375/mobile.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:

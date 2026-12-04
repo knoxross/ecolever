@@ -26,7 +26,7 @@ const PORT = 9300 + Math.floor(Math.random() * 500);
 const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--lang=ko-KR', '--no-default-browser-check', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pageWs;
-for (let i = 0; i < 60 && !pageWs; i++) {
+for (let i = 0; i < 240 && !pageWs; i++) {
   await sleep(250);
   try { const l = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); pageWs = (l.find(t => t.type === 'page') || {}).webSocketDebuggerUrl; } catch {}
 }
