@@ -18,7 +18,7 @@ jobs:
         run: python3 tools/build_guides.py
       - name: 사이트 띄우기
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          php -S 127.0.0.1:8080 >/dev/null 2>&1 &   # api/*.php 도 돌아야 콘솔 오류 검사가 실제와 같음
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ >/dev/null && break; sleep 0.5; done
       - name: 여백 검사 375px
         run: node tools/check_spacing.mjs http://127.0.0.1:8080 --width 375 --browser "$(command -v google-chrome || command -v chromium)" --shots spacing-375
