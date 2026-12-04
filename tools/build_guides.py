@@ -68,8 +68,8 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261204a">
-<link rel="stylesheet" href="/css/guide.css?v=20261204a">
+<link rel="stylesheet" href="/css/style.css?v=20261204b">
+<link rel="stylesheet" href="/css/guide.css?v=20261204b">
 {ld}
 </head>
 <body>

@@ -30,5 +30,11 @@
 
 .g-box .btn{margin-bottom:8px;}
 
-/* 12/4 여백 기준: 375px에서 본문 끝 상자와 바닥글 사이 빈칸 40px 이하 */
-@media(max-width:760px){.g-main{padding-bottom:16px;}}
+/* 12/4 여백 규칙(간격 단계표·변수는 style.css :root): 휴대폰에서 본문 → 견적 상자 → 바닥글 경계 48, 상자 안쪽 16 */
+@media(max-width:760px){
+  .g-art > :first-child{margin-top:0;}
+  .g-art > :last-child{margin-bottom:0;}
+  .g-main{padding-bottom:var(--chapter-half);}
+  .g-main > .g-box{margin-top:var(--chapter);padding:var(--card-pad);}
+  .g-box p{margin:var(--s8) 0 var(--s16);}
+}

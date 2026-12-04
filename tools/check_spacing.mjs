@@ -1,7 +1,6 @@
-// 여백 관문(대표님 12/4, 총괄 지시): 375px 휴대폰 폭에서 모든 쪽을 재서
-//   - 글·그림 없는 세로 빈칸이 40px을 넘는 곳: 0개
-//   - 바닥글 높이: 320px 이하
-// 를 넘으면 실패합니다. 설치할 것 없이 크롬(또는 엣지)만 있으면 됩니다(Node 22+ 내장 WebSocket 사용).
+// 여백 관문(대표님 12/4 "각 챕터별로 규칙성 있는 여백"): 휴대폰 폭에서 모든 쪽을 재서 tools/spacing-measure.js 의 세 관문
+//   ① 같은 층위 간격 들쭉날쭉 0(챕터 경계 48±4, 형제 덩어리 ±4) ② 챕터 경계 밖 40px 넘는 빈칸 0 ③ 8px 미만으로 붙은 곳 0
+// 과 바닥글 320px 이하를 넘으면 실패합니다. 설치할 것 없이 크롬(또는 엣지)만 있으면 됩니다(Node 22+ 내장 WebSocket 사용).
 // 사용: node tools/check_spacing.mjs <사이트 주소> [--browser 경로] [--shots 폴더] [--only /,/guide/] [--width 375]
 //   예: php -S 127.0.0.1:8080 & node tools/check_spacing.mjs http://127.0.0.1:8080
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, mkdtempSync } from 'node:fs';
@@ -55,12 +54,14 @@ for (const p of PAGES) {
   await evalJs(`document.fonts ? document.fonts.ready.then(() => 1) : 1`);
   // 늦게 뜨는 그림(lazy)도 자리를 잡도록 끝까지 한 번 내렸다가 올립니다
   await evalJs(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); return 1; })()`);
-  const r = await evalJs(`(() => { ${MEASURE}; return ecoSpacingMeasure(${GAP}); })()`);
-  const bad = r.over > 0 || r.footer > FOOTER;
+  const r = await evalJs(`(() => { ${MEASURE}; return ecoSpacingMeasure({ gap: ${GAP}, footer: ${FOOTER} }); })()`);
+  const bad = r.fail > 0;
   if (bad) fail++;
   rows.push({ page: p, ...r, bad });
-  console.log(`${bad ? '✗' : '✓'} ${p}  전체 ${r.total}px · 바닥글 ${r.footer}px · 빈칸 ${GAP}px 넘음 ${r.over}곳`);
-  for (const g of r.gaps) console.log(`    ${g.h}px 빈칸 @${g.y}  [${g.after}] ↓ [${g.before}]`);
+  console.log(`${bad ? '✗' : '✓'} ${p}  전체 ${r.total}px · 바닥글 ${r.footer}px · 챕터 경계 [${r.chapters.join(' ')}] · ①들쭉날쭉 ${r.uneven} ②빈칸 ${r.over} ③붙음 ${r.tight}`);
+  for (const g of r.unevenList) console.log(`    ① ${g.kind} ${g.h}px (기준 ${g.want}) @${g.y}  ${g.at}`);
+  for (const g of r.gaps) console.log(`    ② ${g.h}px 빈칸 @${g.y}  [${g.after}] ↓ [${g.before}]`);
+  for (const g of r.tightList) console.log(`    ③ ${g.h}px 붙음 @${g.y}  ${g.at}`);
   if (SHOTS) {
     const name = (p === '/' ? 'index' : p.replace(/^\/|\/$/g, '').replace(/[\/.]/g, '_')) + '.png';
     const s = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height: Math.min(r.total, 16000), scale: 1 } });
@@ -70,5 +71,5 @@ for (const p of PAGES) {
 ws.close(); br.kill();
 try { rmSync(profile, { recursive: true, force: true }); } catch {}
 if (SHOTS) writeFileSync(join(SHOTS, 'spacing.json'), JSON.stringify(rows, null, 1));
-console.log(fail ? `\n여백 검사 실패: ${fail}쪽 (기준: ${WIDTH}px에서 빈칸 ${GAP}px 넘음 0곳, 바닥글 ${FOOTER}px 이하)` : `\n여백 검사 통과: ${rows.length}쪽`);
+console.log(fail ? `\n여백 검사 실패: ${fail}쪽 (기준 ${WIDTH}px: 챕터 경계 48±4 · 같은 층위 ±4 · 경계 밖 빈칸 ${GAP}px 넘음 0 · 8px 미만 붙음 0 · 바닥글 ${FOOTER}px 이하)` : `\n여백 검사 통과: ${rows.length}쪽`);
 process.exit(fail ? 1 : 0);
