@@ -1,0 +1,27 @@
+# 검색 노출 관문(총괄 12/6): 26쪽의 description 120자 안·쪽마다 다름, 가이드 글마다 Article, 사이트맵 lastmod = 쪽의 dateModified,
+# 화면 글이 바뀐 쪽은 날짜도 바뀌었는지(main 대비) 봅니다. 또 배포 때 다시 만드는 가이드·사이트맵·llms.txt 가 저장소 파일과 같은지 봅니다.
+# 손으로 재기: python3 tools/build_guides.py && node tools/check_seo.mjs --base origin/main --list
+name: seo-check
+on:
+  pull_request:
+    paths: ['**.html', 'guides-src/**', 'sitemap.xml', 'llms.txt', 'tools/build_guides.py', 'tools/check_seo.mjs', '.github/workflows/seo-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 가이드 만들기(배포와 같게)
+        run: python3 tools/build_guides.py
+      - name: 배포 때 만들어질 가이드·사이트맵·llms.txt 가 저장소 파일과 같은지
+        run: |
+          git diff --stat -- guide sitemap.xml llms.txt
+          git diff --exit-code -- guide sitemap.xml llms.txt
+      - name: 검색 노출 관문
+        run: node tools/check_seo.mjs --base "origin/${{ github.base_ref }}" --list

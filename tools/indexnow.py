@@ -7,7 +7,7 @@
     PREFIX 저장소 안에서 사이트 뿌리 폴더(지마당 'release/', 에코레버 '')
 
 GitHub Actions 안에서 돌면 GITHUB_REPOSITORY·GITHUB_TOKEN·BEFORE·AFTER(푸시 전후 커밋)로
-GitHub compare API 에서 바뀐 파일을 받아 주소로 바꿉니다. 바뀐 파일을 못 받으면(수동 실행 등)
+GitHub compare API 에서 바뀐 파일을 받아 주소로 바꿉니다(사이트맵에서 lastmod 가 바뀐 줄의 주소도 함께). 바뀐 파일을 못 받으면(수동 실행 등)
 사이트맵 앞쪽 30개를 보냅니다. 받는 곳: api.indexnow.org(빙·얀덱스 등 공유), searchadvisor.naver.com.
 어떤 경우에도 0으로 끝납니다(배포를 멈추지 않음). 표준 라이브러리만 씁니다.
 """
@@ -47,7 +47,13 @@ def changed_urls(host, prefix):
     out = []
     for f in d.get("files", []):
         if f.get("status") == "removed": continue
-        u = to_url(host, prefix, f.get("filename", ""))
+        name = f.get("filename", "")
+        # 사이트맵에서 lastmod 가 바뀐 줄 = 실제로 글을 고친 쪽(빌드 스크립트만 바뀌어 모든 가이드가 다시 만들어진 경우도 여기서 잡힘)
+        if name == prefix + "sitemap.xml":
+            for loc in re.findall(r"^\+\s*<url><loc>([^<]+)</loc>", f.get("patch", ""), re.M):
+                if loc.startswith(f"https://{host}/") and loc not in out: out.append(loc)
+            continue
+        u = to_url(host, prefix, name)
         if u and u not in out: out.append(u)
     return out
 

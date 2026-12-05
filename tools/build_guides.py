@@ -2,9 +2,11 @@
 """guides-src/*.md -> guide/<slug>.html, guide/index.html, sitemap.xml, llms.txt
 
 소스 형식 (맨 위 메타 + 간단한 마크다운):
-    title: 글 제목
-    description: 검색 결과에 보일 한두 문장
-    date: 2026-11-01
+    title: 글 제목(쪽 안 큰 제목)
+    seotitle: 검색 결과 제목 — 사람들이 찾는 말을 앞에 (없으면 title)
+    description: 검색 결과에 보일 한두 문장 — 120자 안, 쪽마다 다르게
+    date: 2026-11-01            (처음 올린 날)
+    modified: 2026-12-06        (글을 고친 날 — 고칠 때마다 바꿈. 사이트맵 lastmod·Article dateModified 에 그대로 들어감)
     ---
     ## 소제목
     문단...
@@ -46,6 +48,7 @@ def parse(p):
     meta = dict(l.split(":", 1) for l in head.splitlines() if ":" in l)
     meta = {k.strip(): v.strip() for k, v in meta.items()}
     meta["slug"], meta["body"] = p.stem, body
+    meta.setdefault("seotitle", meta["title"]); meta.setdefault("modified", meta.get("date", ""))
     return meta
 
 HEAD = """<!DOCTYPE html>
@@ -55,12 +58,12 @@ HEAD = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-85K19J7B8D"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-85K19J7B8D');</script><script src="/js/pv.js?v=20261129" defer></script>
-<title>{title} | ECOLEVER 에코레버</title>
+<title>{doctitle} | ECOLEVER 에코레버</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="{ogtype}">
 <meta property="og:site_name" content="ECOLEVER 에코레버">
-<meta property="og:title" content="{title}">
+<meta property="og:title" content="{doctitle}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{site}/imgs/product-1color.jpg">
@@ -68,8 +71,8 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261204e">
-<link rel="stylesheet" href="/css/guide.css?v=20261204b">
+<link rel="stylesheet" href="/css/style.css?v=20261206a">
+<link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
 <body>
@@ -136,7 +139,6 @@ FOOT = """
     </div>
     <div class="footer-bottom">
       <span>© 2026 (주)알앤케이그린월드. All rights reserved.</span>
-      <span>여성기업 확인서 · FITI 시험성적서 · 통신판매업 신고 완료</span>
     </div>
   </div>
 </footer>
@@ -152,15 +154,26 @@ FOOT = """
 </html>
 """
 
+# 가이드 목록(/guide/)에는 글마다 설명이 이미 있어, 아래 상자의 사실 한 줄(같은 내용)을 빼고 단추만 둡니다 (총괄 12/6 '같은 사실은 한 곳에만')
+GBOX_FACTS = '  <p>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서) · 최소주문 50개 (로고 인쇄 10,000개부터) · 제품 사진·시험성적서 바로 제공 · 여성기업 확인서 · 견적서·세금계산서 발행</p>\n'
+assert GBOX_FACTS in FOOT
+FOOT_INDEX = FOOT.replace(GBOX_FACTS, "").replace('<aside class="g-box">', '<aside class="g-box g-box-short">')
+DATE_RE = re.compile(r'"date(Published|Modified)": ?"(\d{4}-\d\d-\d\d)"')
+
+def page_dates(path):
+    """손으로 만든 쪽(index.html·용도별·faq)의 구조화 데이터에 적힌 처음 올린 날·고친 날"""
+    d = dict(DATE_RE.findall(path.read_text(encoding="utf-8")))
+    return d.get("Published"), d.get("Modified")
+
 def ldjson(o):
     return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False) + "</script>"
 
 # 용도별 안내(정적 페이지 guide/<slug>.html, 이 스크립트가 만들지 않음): 사이트맵·llms.txt·가이드 목록에만 넣습니다
 USES = [
-    ("for-public-agency", "공공기관·지자체 행사용 에코백 — 수량·서류·인쇄 안내", "공공기관·지자체 행사와 환경 캠페인에 쓸 에코백을 준비하는 담당자용 안내. 로고 인쇄 없이 50개부터, 기관 로고 인쇄는 10,000개부터, 여성기업 확인서·견적서·세금계산서·시험성적서를 드립니다."),
-    ("for-school-academy", "학교·학원 행사용 에코백 — 수량·납기·인쇄 안내", "학교 행사·환경교육·체험학습, 학원 행사와 원생 선물용 에코백을 준비하는 교사·행정실·원장님용 안내. 로고 인쇄 없이 50개부터 장당 1칼라 1,000원(부가세 별도), 견적서·세금계산서를 드립니다."),
-    ("for-company-promo", "기업 판촉·사내 행사용 에코백 — 수량·납기·인쇄 안내", "기업 판촉물, 전시회 기념품, 사내 행사·워크숍, ESG 캠페인용 에코백을 준비하는 담당자용 안내. 로고 인쇄는 10,000개부터, 인쇄 없는 에코백은 50개부터, 시험성적서로 친환경 근거를 확인할 수 있습니다."),
-    ("women-business-private-contract", "공공기관 에코백 구매 안내: 여성기업 수의계약", "국가기관·지자체·준정부기관은 여성기업과 추정가격 1억 원 이하 물품을 수의계약으로 살 수 있습니다. 국가기관·지자체는 5천만 원 이하면 견적서 1곳으로 됩니다. 근거 조문과 서류 받는 법을 정리했습니다."),
+    ("for-public-agency", "공공기관·지자체 행사용 에코백 — 수량·서류·인쇄 안내", "공공기관·지자체 행사 에코백 구매 안내. 로고 인쇄 없이 50개부터, 기관 로고 인쇄는 10,000개부터. 여성기업 확인서·FITI 시험성적서·견적서·세금계산서를 드립니다."),
+    ("for-school-academy", "학교·학원 행사용 에코백 — 수량·납기·인쇄 안내", "학교·학원 행사 에코백, 환경교육·체험학습·원생 선물용. 로고 인쇄 없이 50개부터 장당 1칼라 1,000원(부가세 별도), 행정실에 낼 견적서·세금계산서를 드립니다."),
+    ("for-company-promo", "기업 판촉·사내 행사용 에코백 — 수량·납기·인쇄 안내", "기업 판촉물·전시회 기념품·사내 행사 에코백. 인쇄 없는 에코백은 50개부터 장당 1,000원(부가세 별도), 로고 인쇄는 10,000개부터. ESG 자료로 FITI 시험성적서 제공."),
+    ("women-business-private-contract", "공공기관 에코백 구매 안내: 여성기업 수의계약", "여성기업 수의계약 안내. 국가기관·지자체는 추정가격 1억 원 이하 물품을 여성기업과 수의계약할 수 있고, 5천만 원 이하는 견적서 1곳으로 됩니다. 근거 조문과 서류."),
 ]
 
 def main():
@@ -169,22 +182,32 @@ def main():
     for m in posts:
         url = f"{SITE}/guide/{m['slug']}.html"
         ld = ldjson({"@context": "https://schema.org", "@type": "Article", "headline": m["title"],
-                     "description": m["description"], "datePublished": m["date"], "dateModified": m["date"],
+                     "description": m["description"], "datePublished": m["date"], "dateModified": m["modified"],
                      "inLanguage": "ko", "mainEntityOfPage": url, "image": f"{SITE}/imgs/product-1color.jpg",
                      "author": {"@type": "Organization", "name": "(주)알앤케이그린월드"},
                      "publisher": {"@type": "Organization", "name": "(주)알앤케이그린월드", "logo": {"@type": "ImageObject", "url": f"{SITE}/imgs/logo.png"}}})
-        page = HEAD.format(title=html.escape(m["title"]), desc=html.escape(m["description"]), url=url,
+        page = HEAD.format(title=html.escape(m["title"]), doctitle=html.escape(m["seotitle"]), desc=html.escape(m["description"]), url=url,
                            ogtype="article", site=SITE, ld=ld)
         page += f'<p class="g-crumb"><a href="/guide/">구매 가이드</a> · {m["date"]}</p>\n<article class="g-art">\n<h1>{html.escape(m["title"])}</h1>\n<p class="g-lead">{html.escape(m["description"])}</p>\n{md(m["body"])}\n</article>' + FOOT
         (OUT / f"{m['slug']}.html").write_text(page, encoding="utf-8")
     items = "\n".join(f'<li><a href="/guide/{u}.html"><b>{html.escape(t)}</b><span>{html.escape(d)}</span></a></li>' for u, t, d in USES) + "\n" + "\n".join(f'<li><a href="/guide/{m["slug"]}.html"><b>{html.escape(m["title"])}</b><span>{html.escape(m["description"])}</span></a></li>' for m in posts)
-    idx = HEAD.format(title="에코백 대량 구매 가이드", desc="행사·판촉용 에코백을 대량 구매할 때 알아야 할 서류, 납기, 사양, 공공구매 정보를 정리했습니다.",
-                      url=f"{SITE}/guide/", ogtype="website", site=SITE, ld="")
-    idx += f'<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>\n</article>' + FOOT
+    static = {u: page_dates(OUT / f"{u}.html") for u in ["faq"] + [u for u, _, _ in USES]}
+    for u, (pub, mod) in static.items():
+        assert pub and mod, f"guide/{u}.html 에 Article datePublished·dateModified 가 없습니다"
+    home_mod = page_dates(ROOT / "index.html")[1]
+    assert home_mod, "index.html 에 dateModified(WebPage 구조화 데이터)가 없습니다"
+    idx_mod = max([m["modified"] for m in posts] + [mod for _, mod in static.values()])
+    idx_desc = "에코백 단체 주문 전에 볼 가이드 모음. 송년회 기념품, 공공기관·학교·기업 행사, 로고 인쇄, 견적·서류, 납기 역산까지 담당자가 묻는 질문에 답합니다."
+    idx_ld = ldjson({"@context": "https://schema.org", "@type": "CollectionPage", "name": "에코백 대량 구매 가이드", "description": idx_desc,
+                     "url": f"{SITE}/guide/", "inLanguage": "ko", "dateModified": idx_mod,
+                     "publisher": {"@type": "Organization", "name": "(주)알앤케이그린월드"}})
+    idx = HEAD.format(title="에코백 대량 구매 가이드", doctitle="에코백 단체 주문·대량 구매 가이드", desc=idx_desc,
+                      url=f"{SITE}/guide/", ogtype="website", site=SITE, ld=idx_ld)
+    idx += f'<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>\n</article>' + FOOT_INDEX
     (OUT / "index.html").write_text(idx, encoding="utf-8")
 
-    latest = posts[0]["date"] if posts else "2026-11-01"
-    urls = [(f"{SITE}/", latest, "1.0"), (f"{SITE}/guide/", latest, "0.8"), (f"{SITE}/guide/faq.html", "2026-11-25", "0.8")] + [(f"{SITE}/guide/{u}.html", "2026-11-25", "0.8") for u, _, _ in USES] + [(f"{SITE}/guide/{m['slug']}.html", m["date"], "0.7") for m in posts]
+    # lastmod = 그 쪽을 실제로 고친 날(쪽 안 dateModified 와 같음). 배포 때 다시 만들어도 날짜가 바뀌지 않게 파일에 적힌 날만 씁니다
+    urls = [(f"{SITE}/", home_mod, "1.0"), (f"{SITE}/guide/", idx_mod, "0.8"), (f"{SITE}/guide/faq.html", static["faq"][1], "0.8")] + [(f"{SITE}/guide/{u}.html", static[u][1], "0.8") for u, _, _ in USES] + [(f"{SITE}/guide/{m['slug']}.html", m["modified"], "0.7") for m in posts]
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{p}</priority></url>\n" for u, d, p in urls) + "</urlset>\n", encoding="utf-8")
 
