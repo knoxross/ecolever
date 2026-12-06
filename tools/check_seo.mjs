@@ -15,6 +15,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const BASE = arg('--base', '');
 const SITE = 'https://www.ecolever.co.kr';
 const MAX = 120;
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜: 같은 날 두 번째로 고친 쪽은 날짜가 같아도 됨
 const BANNED = ["배송", "친환경", "생분해", "무지", "100%"].map(w => new RegExp(w));
 
 const PAGES = ['index.html', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html')).sort().map(f => 'guide/' + f)];
@@ -67,7 +68,7 @@ if (BASE) {
     let old; try { old = execFileSync('git', ['show', `${BASE}:${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }); } catch { continue; }
     const h = read(p); if (text(old) === text(h)) continue; changed++;
     const a = modOf(old), b = modOf(h);
-    if (a && b && b <= a) bad.push(`${p}: 화면 글이 바뀌었는데 dateModified 가 그대로(${b}) — 원고 modified 또는 쪽 안 날짜를 고친 날로`);
+    if (a && b && (b < a || (b === a && b < TODAY))) bad.push(`${p}: 화면 글이 바뀌었는데 dateModified 가 그대로(${b}) — 원고 modified 또는 쪽 안 날짜를 고친 날로`);
   }
 }
 
