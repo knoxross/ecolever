@@ -38,3 +38,6 @@
   .g-main > .g-box{margin-top:var(--chapter);padding:var(--card-pad);}
   .g-box p{margin:var(--s8) 0 var(--s16);}
 }
+
+/* 12/6 가이드 목록(/guide/)의 견적 상자: 사실 한 줄을 뺐으므로(글마다 설명에 이미 있음) 제목 → 단추 사이를 단계표 12로 */
+.g-box-short > b{display:block;margin-bottom:var(--head-gap);}

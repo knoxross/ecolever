@@ -682,3 +682,6 @@ html,body{overflow-x:clip;}
   .mobile-cta{position:sticky;bottom:0;}
   body{padding-bottom:0;}
 }
+
+/* 12/6 휴대폰에서 문의 옆 상자는 전화·메일 줄만 보였는데, 같은 내용이 바로 아래 바닥글에 있어 그 줄을 뺐음 → 빈 상자가 남지 않게 상자째 숨김(PC는 준비물 목록 그대로) */
+@media (max-width:760px){.inquiry-aside{display:none;}}
