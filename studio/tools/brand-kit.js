@@ -98,9 +98,12 @@ function checkSpec(spec) {
     }
     if (fixed.outro) total += 2.5;
     const ratio = total ? real / total : 0;
-    if (ratio < 0.8) errors.push(`자연스러움 기준: 실사 화면 비율 ${Math.round(ratio * 100)}% (80% 이상 필요)`);
+    // 창작편("creative": true, 대표님 12/7 "창작도 해봐"): 모션 그래픽·AI 배경·의인화·가사 영상은 실사 80% 기준을 빼고 나머지(전환·컷 길이)는 그대로
+    if (ratio < 0.8 && !fixed.creative) errors.push(`자연스러움 기준: 실사 화면 비율 ${Math.round(ratio * 100)}% (80% 이상 필요, 창작편이면 "creative": true)`);
     fixed.__realRatio = Math.round(ratio * 100);
   }
+  // 창작편에 AI 장면이 있으면 'AI 생성' 표시가 필요 — ai_use 를 '없음'으로 적으면 멈춤(C-35)
+  if ((fixed.scenes || []).some(sc => sc && typeof sc === 'object' && sc.ai) && /^없음/.test(String(fixed.ai_use || ''))) errors.push('AI 장면이 있는데 ai_use 가 "없음"입니다 — "장면"으로 적어 주세요(C-35)');
   return { kit, errors, fixed };
 }
 module.exports = { checkSpec, loadKits };

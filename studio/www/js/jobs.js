@@ -119,7 +119,7 @@ function normalizeJob(raw) {
       if (L.fx && L.fx !== 'grain') delete L.fx;
       if (L.fx === 'grain') L.fxAmt = Math.min(L.fxAmt || 0.2, 0.25);
       if (L.bgStyle && !['solid', 'gradient'].includes(L.bgStyle)) L.bgStyle = 'solid';
-      if (L.textAnim && !['none', 'fade', 'words'].includes(L.textAnim)) L.textAnim = 'fade';   // 'words'(말하듯 한 단어씩)는 자막만 바뀌므로 허용
+      if (L.textAnim && !['none', 'fade', 'words'].includes(L.textAnim) && !raw.creative) L.textAnim = 'fade';   // 창작편은 글자 움직임(톡·올라오기·타자) 허용   // 'words'(말하듯 한 단어씩)는 자막만 바뀌므로 허용
       delete L.sticker; delete L.emoji;
       if (sc.image && !L.filter) L.filter = 'cine';
       if (sc.duration) sc.duration = clamp(sc.duration, 2, 4);
