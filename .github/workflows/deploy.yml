@@ -16,6 +16,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build guides
         run: python3 tools/build_guides.py
+      - name: 관리 화면 단가 설정 파일 만들기(저장소 secret 이 있을 때만, 값은 로그에 안 나옴)
+        # 12/7 총괄: 단가는 공개 저장소에 두지 않음. secret ECOLEVER_PRICE_1C·ECOLEVER_PRICE_2C(정수, 원)가 둘 다 있으면
+        # data/prices.php 를 만들어 다음 단계에서 올림. 없거나 숫자가 아니면 만들지 않음 → 서버의 기존 파일은 그대로,
+        # 서버에도 없으면 관리 화면에 '단가 설정 필요'. data/* 는 .gitignore 라 커밋되지 않음(러너 안에서만 생김).
+        # variables(vars)가 아니라 secrets 인 이유: 공개 저장소의 Actions 로그는 누구나 보고, vars 값은 로그에서 가려지지 않음.
+        env:
+          P1: ${{ secrets.ECOLEVER_PRICE_1C }}
+          P2: ${{ secrets.ECOLEVER_PRICE_2C }}
+        run: |
+          if [[ "$P1" =~ ^[1-9][0-9]{0,6}$ && "$P2" =~ ^[1-9][0-9]{0,6}$ ]]; then
+            mkdir -p data
+            printf "<?php return ['1칼라' => %d, '2칼라' => %d];\n" "$P1" "$P2" > data/prices.php
+            chmod 640 data/prices.php
+            echo "data/prices.php 만듦(값은 표시 안 함)"
+          else
+            echo "::notice::ECOLEVER_PRICE_1C/2C secret 이 없거나 숫자가 아님 — data/prices.php 를 만들지 않음"
+          fi
       - name: Upload to Gabia via FTP
         env:
           FTP_USER: ${{ secrets.FTP_USER }}
@@ -33,7 +50,7 @@ jobs:
           echo "web folder: /$WEB"
           shopt -s nullglob; FAILED=""
           # 순서(12/7 #132 배움): 사진·파일·css·js 먼저, 서버 파일, 그다음 HTML. 첫 화면 index.html 은 맨 끝 → 배포 중 새 HTML이 아직 안 올라간 사진을 부르는 404 없음
-          for f in imgs/* files/* css/* js/* api/*.php data/.htaccess .htaccess robots.txt abf0e43b3caf459fadaf9491a62b47d9.txt guide/* custom/* sitemap.xml llms.txt index.html; do
+          for f in imgs/* files/* css/* js/* api/*.php data/.htaccess data/prices.php .htaccess robots.txt abf0e43b3caf459fadaf9491a62b47d9.txt guide/* custom/* sitemap.xml llms.txt index.html; do
             [ -f "$f" ] || continue
             if curl -sS --disable-epsv --retry 2 --retry-delay 3 --netrc-file "$RUNNER_TEMP/netrc" --ftp-create-dirs -m 60 -T "$f" "ftp://211.47.74.75/$WEB$f"; then
               echo "uploaded $f"
