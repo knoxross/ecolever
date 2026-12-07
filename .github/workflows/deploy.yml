@@ -32,7 +32,8 @@ jobs:
           for c in www public_html html htdocs; do if printf '%s\n' "$LIST" | sed 's#.*/##' | grep -qx "$c"; then WEB="$c/"; break; fi; done
           echo "web folder: /$WEB"
           shopt -s nullglob; FAILED=""
-          for f in index.html .htaccess robots.txt sitemap.xml llms.txt abf0e43b3caf459fadaf9491a62b47d9.txt css/* js/* imgs/* files/* guide/* custom/* api/*.php data/.htaccess; do
+          # 순서(12/7 #132 배움): 사진·파일·css·js 먼저, 서버 파일, 그다음 HTML. 첫 화면 index.html 은 맨 끝 → 배포 중 새 HTML이 아직 안 올라간 사진을 부르는 404 없음
+          for f in imgs/* files/* css/* js/* api/*.php data/.htaccess .htaccess robots.txt abf0e43b3caf459fadaf9491a62b47d9.txt guide/* custom/* sitemap.xml llms.txt index.html; do
             [ -f "$f" ] || continue
             if curl -sS --disable-epsv --retry 2 --retry-delay 3 --netrc-file "$RUNNER_TEMP/netrc" --ftp-create-dirs -m 60 -T "$f" "ftp://211.47.74.75/$WEB$f"; then
               echo "uploaded $f"
