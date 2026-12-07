@@ -71,7 +71,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261207c">
+<link rel="stylesheet" href="/css/style.css?v=20261207story5">
 <link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
@@ -90,6 +90,7 @@ HEAD = """<!DOCTYPE html>
       <a href="/#trust">서류</a>
       <a href="/#videos">영상</a>
       <a href="/#inquiry">문의</a>
+      <a href="/guide/what-is-ecolever.html" class="nav-story">에코레버란?</a>
     </nav>
   </div>
 </header>
