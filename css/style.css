@@ -797,3 +797,6 @@ body{background:var(--paper);color:var(--ink);}
 .h-ci img{width:88px;height:88px;}
 .h-ci p{margin:0;font-size:15px;line-height:1.7;color:var(--ink);}
 .h-ci b{display:block;font-size:16px;font-weight:600;color:#1F5A36;}
+
+/* 12/7 머리 메뉴 오른쪽 끝 이야기 */
+.nav-jump .nav-story{color:#1F5A36;font-weight:600;}
