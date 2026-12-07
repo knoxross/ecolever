@@ -654,7 +654,7 @@ function drawTextBackground(clip, t) {
 function drawFormula(clip, local) {
   const W = canvas.width, H = canvas.height, M = Math.min(W, H);
   const parts = clip.formula.map(String);
-  const isOp = t => /^[+=×→&]$/.test(t.trim());
+  const isOp = t => /^[+=×→&−÷≠-]$/.test(t.trim());
   const step = clamp(+clip.formulaStep || 0.38, 0.15, 1), rise = 0.4;
   const hl = clip.formulaColor || '#E8C15A';
   // 화면을 살짝 어둡게 해 글자가 사진 위에서 또렷하게

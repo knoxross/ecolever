@@ -1,0 +1,206 @@
+{
+  "brand": "ecolever",
+  "topic": "[창작편 · 견본] 엉뚱한 계산 — 1+1=2가 아니라 목화+황마=1, 자연+자연=에코레버, 85.2+10.9+3.9=100, 기념품−서랍=에코백",
+  "trend": "말장난 공식 숏폼 · 공식 애니메이션 · 질문 훅(1+1=2?) · 실사 마무리 (대표님 12/7 '엉뚱한 생각')",
+  "source": "대표님 12/7 '자연 + 자연 = 에코레버' · FITI 시험성적서 · 정본 10 §5 · 자료사진 Wikimedia(출처.md)",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "outro": "견적·자료 문의",
+  "outro_sub": "고르고 문의하면 그날 견적",
+  "card": {
+    "bg": [
+      "#1F2A21",
+      "#1F2A21"
+    ],
+    "bgStyle": "solid",
+    "color": "#EFE9DC"
+  },
+  "logo": {
+    "image": "../../assets/ecolever/symbol-ecolever-light.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/ecolever/qr-instagram.png",
+    "text": "QR · 인스타그램",
+    "size": 0.2
+  },
+  "music": {
+    "style": "acoustic",
+    "meter": "4/4",
+    "bpm": 96,
+    "seed": 12072
+  },
+  "scenes": [
+    {
+      "text": "에코레버의 엉뚱한 계산",
+      "formula": [
+        "1",
+        "+",
+        "1",
+        "=",
+        "2?"
+      ],
+      "duration": 2.8,
+      "transition": "none",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "up",
+      "fontSize": 54,
+      "font": "sans",
+      "bg": [
+        "#141A15",
+        "#22301F"
+      ],
+      "bgStyle": "gradient",
+      "textPos": "bottom"
+    },
+    {
+      "text": "두 섬유가 한 장의 원단으로",
+      "image": "../../assets/ecolever/stock/cotton-open.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 1,
+      "act": 2,
+      "formula": [
+        "목화",
+        "+",
+        "황마",
+        "=",
+        "1"
+      ],
+      "textBox": {
+        "opacity": 0.9,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · Alabama Extension (CC0, Wikimedia)"
+    },
+    {
+      "text": "목화와 황마, 두 식물에서",
+      "image": "../../assets/ecolever/stock/jute-fibre-kolkata.jpg",
+      "fit": "cover",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "formula": [
+        "자연",
+        "+",
+        "자연",
+        "=",
+        "에코레버"
+      ],
+      "textBox": {
+        "opacity": 0.9,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · Biswarup Ganguly (CC BY 3.0, Wikimedia)"
+    },
+    {
+      "text": "면 · 황마 · 레이온",
+      "image": "../../assets/ecolever/doc-fiti-test.jpg",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.4,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "formula": [
+        "85.2",
+        "+",
+        "10.9",
+        "+",
+        "3.9",
+        "=",
+        "100"
+      ],
+      "textBox": {
+        "opacity": 0.9,
+        "style": "gradient"
+      },
+      "sub": "FITI 시험성적서 혼용률"
+    },
+    {
+      "text": "받고 끝나지 않는 기념품",
+      "image": "../../assets/ecolever/photo/blog-224427148917-06.jpg",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "formula": [
+        "기념품",
+        "−",
+        "서랍",
+        "=",
+        "에코백"
+      ],
+      "textBox": {
+        "opacity": 0.9,
+        "style": "gradient"
+      }
+    },
+    {
+      "text": "다음 날, 어깨로",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "start": 10.8,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 2.6,
+      "transition": "fade",
+      "energy": 2,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.9,
+        "style": "gradient"
+      }
+    }
+  ],
+  "upload": {
+    "title": "1+1=2? 에코레버의 엉뚱한 계산",
+    "hashtags": [
+      "에코백",
+      "황마",
+      "목화",
+      "에코레버",
+      "엉뚱한계산"
+    ],
+    "link": "https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_medium=shorts&utm_campaign=daily1207e",
+    "source": "FITI 시험성적서 · 자료사진: Alabama Extension(CC0), Biswarup Ganguly(CC BY 3.0) — Wikimedia Commons · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}
