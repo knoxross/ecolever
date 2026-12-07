@@ -50,7 +50,7 @@
       var go = document.getElementById('calcGo'); if(go) go.addEventListener('click', function(){ sig('q', qb(cq.value)); });
     }
     // 구역: 화면 가운데에 걸친 구역에 1초씩 더함(화면이 보일 때만)
-    var ZONES = ['top', 'price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'], zt = {}, zSent = {};
+    var ZONES = ['top', 'price', 'fabric', 'why', 'see', 'trust', 'custom', 'faq', 'inquiry'], zt = {}, zSent = {};
     var zs = ZONES.map(function(id){ return document.getElementById(id); }).filter(Boolean);
     if(zs.length > 2) setInterval(function(){
       if(document.visibilityState !== 'visible') return; var mid = innerHeight / 2;
@@ -62,7 +62,7 @@
     var reach = function(){ for(var i = zs.length - 1; i > deep; i--){ if(zs[i].getBoundingClientRect().top < innerHeight * 0.85){ deep = i; break; } } };
     if(zs.length > 2){ addEventListener('scroll', reach, { passive: true }); setTimeout(reach, 1500); }
     // 문의서: 처음 칸을 누르면 '쓰기 시작', 보내지 않고 떠나면 마지막에 만진 칸
-    var FIELDS = { inqCompany: 'company', inqName: 'name', inqPhone: 'phone', inqEmail: 'email', inqLineup: 'lineup', inqSize: 'size', inqQty: 'qty', inqDue: 'due', inqUse: 'use', inqPrint: 'print', inqMsg: 'msg', inqSample: 'sample', inqAgree: 'agree', inqSubmit: 'submit' };
+    var FIELDS = { inqCompany: 'company', inqName: 'name', inqPhone: 'phone', inqEmail: 'email', inqLineup: 'lineup', inqSize: 'size', inqQty: 'qty', inqDue: 'due', inqUse: 'use', inqPrint: 'print', inqMsg: 'msg', inqSample: 'sample', inqContact: 'contact', inqDocs: 'docs', inqAgree: 'agree', inqSubmit: 'submit' };
     var fm = document.getElementById('inquiryForm'), lastF = '';
     if(fm) fm.addEventListener('focusin', function(e){ var f = FIELDS[e.target && e.target.id]; if(!f) return; lastF = f; sig('fs', '1'); }, true);
     var leave = function(final){

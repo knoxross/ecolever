@@ -21,12 +21,11 @@ const BROWSER = arg('--browser', process.env.CHROME || ['/usr/bin/google-chrome'
 
 // 창(overlay): 열기·닫기·창 요소. 펼침(inline): 누를 단추
 const CASES = [
-  { kind: 'overlay', name: '서류 크게 보기(여성기업 확인서)', page: '/', at: '.doc-thumb', open: `document.querySelectorAll('.doc-thumb')[0].click()`, box: '#docLightbox', close: `document.querySelector('.doc-lightbox-close').click()` },
-  { kind: 'overlay', name: '서류 크게 보기(FITI 성적서)', page: '/', at: '.doc-thumb', open: `document.querySelectorAll('.doc-thumb')[1].click()`, box: '#docLightbox', close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))` },
-  { kind: 'overlay', name: '서류 크게 보기(여성기업 확인서, 바깥 눌러 닫기)', page: '/', at: '.doc-thumb', open: `document.querySelectorAll('.doc-thumb')[0].click()`, box: '#docLightbox', close: `document.getElementById('docLightbox').click()` },
+  { kind: 'overlay', name: '서류 크게 보기(여성기업 확인서)', page: '/', at: '.doc-open', open: `document.querySelectorAll('.doc-open')[1].click()`, box: '#docLightbox', close: `document.querySelector('.doc-lightbox-close').click()` },
+  { kind: 'overlay', name: '서류 크게 보기(FITI 성적서)', page: '/', at: '.doc-open', open: `document.querySelectorAll('.doc-open')[0].click()`, box: '#docLightbox', close: `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))` },
+  { kind: 'overlay', name: '서류 크게 보기(여성기업 확인서, 바깥 눌러 닫기)', page: '/', at: '.doc-open', open: `document.querySelectorAll('.doc-open')[1].click()`, box: '#docLightbox', close: `document.getElementById('docLightbox').click()` },
   { kind: 'inline', name: '개인정보 수집·이용 내용 보기', page: '/', at: '.privacy-toggle', open: `document.querySelector('.privacy-toggle').click()` },
   { kind: 'inline', name: '자주 묻는 질문 펼치기', page: '/', at: '.faq-list summary', open: `document.querySelector('.faq-list summary').click()` },
-  { kind: 'inline', name: '영상 재생 단추', page: '/', at: '.yt', open: `document.querySelector('.yt-btn').click()` },
 ];
 
 const profile = mkdtempSync(join(tmpdir(), 'eco-overlay-'));

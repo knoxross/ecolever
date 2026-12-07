@@ -94,7 +94,7 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
     // 닫기·바깥 누름·Esc로 닫을 때는 열 때 넣은 기록 한 칸을 되돌려, 다음 뒤로가 정상 동작하게 함
     if(!fromBack){ try{ if(history.state && history.state.ecoLb) history.back(); }catch(_){} }
   }
-  document.querySelectorAll('.doc-thumb').forEach(function(btn){
+  document.querySelectorAll('.doc-thumb, .doc-open').forEach(function(btn){
     btn.addEventListener('click', function(){ open(btn); });
   });
   lb.addEventListener('click', function(e){ if(e.target !== lbImg) close(false); });
@@ -226,46 +226,46 @@ document.addEventListener('click', function(e){
     errorEl.hidden = true;
     doneEl.hidden = true;
 
+    // 12/7 전면 수정: 연락처는 전화번호나 메일 하나(전화 없이 문자·메일 회신 가능). 서버 칸 이름은 그대로(phone·email).
+    const contact = $('inqContact').value.trim();
+    const isMail = contact.indexOf('@') >= 0;
+    const docs = $('inqDocs') && $('inqDocs').checked;
     const d = {
       company: $('inqCompany').value.trim(),
-      name: $('inqName').value.trim(),
-      phone: $('inqPhone').value.trim(),
-      email: $('inqEmail').value.trim(),
+      name: '',
+      phone: isMail ? '' : contact,
+      email: isMail ? contact : '',
       lineup: $('inqLineup').value,
-      size: $('inqSize') ? $('inqSize').value : '',
+      size: '',
       qty: qty.value.trim(),
       due: $('inqDue').value,
-      use: $('inqUse') ? $('inqUse').value : '',
+      use: '',
       print: $('inqPrint').value,
-      msg: $('inqMsg').value.trim(),
+      msg: docs ? '서류 필요: 견적서·여성기업 확인서·성적서' : '',
       sample: $('inqSample').checked
     };
 
-    if(!d.company) return showError('회사·기관명을 입력해 주세요.', $('inqCompany'));
-    if(!d.name) return showError('담당자명을 입력해 주세요.', $('inqName'));
-    if(!d.phone || d.phone.replace(/\D/g, '').length < 9) return showError('연락 가능한 전화번호를 입력해 주세요.', $('inqPhone'));
-    if(d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return showError('이메일 형식을 확인해 주세요.', $('inqEmail'));
+    if(!d.company) return showError('소속(회사·기관·학교 이름)을 입력해 주세요.', $('inqCompany'));
+    if(!contact) return showError('전화번호나 메일 중 하나를 입력해 주세요.', $('inqContact'));
+    if(isMail && !/^[^s@]+@[^s@]+.[^s@]+$/.test(contact)) return showError('메일 주소 형식을 확인해 주세요.', $('inqContact'));
+    if(!isMail && contact.replace(/D/g, '').length < 9) return showError('전화번호를 확인해 주세요. 메일 주소를 적으셔도 됩니다.', $('inqContact'));
     if(!$('inqAgree').checked) return showError('개인정보 수집·이용에 동의해 주셔야 문의를 보낼 수 있습니다.', $('inqAgree'));
     if(form._honey && form._honey.value) return; // bot
 
     const qtyText = d.qty ? Number(d.qty).toLocaleString('ko-KR') + '개' + (parseInt(d.qty, 10) < minQty() ? (minQty() === MOQ ? ' (MOQ 미만)' : ' (로고 인쇄 최소수량 미만)') : '') : '(미입력)';
     const subjectText = '[에코레버 B2B 문의] ' + d.company + (d.sample ? ' · 샘플요청' : '');
     const fields = {
-      '회사·기관명': d.company,
-      '담당자명': d.name,
-      '연락처': d.phone,
-      '이메일': d.email || '(미입력)',
-      '희망 라인업': d.lineup,
-      '희망 사이즈': d.size || '(미입력)',
-      '희망 수량': qtyText,
-      '희망 납기': d.due || '(미입력)',
-      '용도': d.use || '(미입력)',
+      '소속': d.company,
+      '연락처': contact,
+      '색상': d.lineup,
+      '수량': qtyText,
+      '필요 시기': d.due || '(미입력)',
       '로고 인쇄': d.print,
-      '샘플 요청': d.sample ? '예' : '아니오',
-      '문의내용': d.msg || '(내용 없음)'
+      '서류 필요': docs ? '예' : '아니오',
+      '제품 사진·성적서 먼저': d.sample ? '예' : '아니오'
     };
 
-    const originalBtnText = '견적 문의 보내기';
+    const originalBtnText = '그날 견적 받기';
     btn.disabled = true;
     btn.textContent = '보내는 중…';
 
@@ -313,9 +313,11 @@ document.addEventListener('click', function(e){
 /* ---- 휴대폰 하단 버튼: 첫 화면 버튼과 겹치지 않게, 첫 화면을 지나면 보임 (11/28) ---- */
 (function(){
   const bar = document.querySelector('.mobile-cta');
-  const hero = document.querySelector('.hero2');
+  const hero = document.querySelector('.hz, .hero2');
+  const inq = document.getElementById('inquiry');
   if(!bar || !hero) return;
-  function upd(){ bar.classList.toggle('cta-wait', window.scrollY < hero.offsetTop + hero.offsetHeight - 80); }
+  // 12/7: 첫 화면을 지나면 보이고, 문의서가 화면에 들어오면 숨김(설계서)
+  function upd(){ const r = inq ? inq.getBoundingClientRect() : null; bar.classList.toggle('cta-wait', window.scrollY < hero.offsetTop + hero.offsetHeight - 80 || !!(r && r.top < window.innerHeight * 0.6 && r.bottom > 0)); }
   upd();
   window.addEventListener('scroll', upd, { passive: true });
 })();
@@ -333,4 +335,10 @@ document.addEventListener('click', function(e){
   function open(){ box.hidden = false; if(t){ t.setAttribute('aria-expanded', 'true'); t.textContent = '접기'; } box.scrollIntoView({ block: 'center', behavior: 'instant' }); }
   document.querySelectorAll('a[href="#privacyBox"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); open(); }); });
   if(location.hash === '#privacyBox') window.addEventListener('load', open);
+})();
+
+/* 12/7 ⑦ 맞춤 상담 버튼: 문의서 색상 칸을 '맞춤·원단 상담'으로 (맞춤 쪽 /custom/ 이 공개되면 그쪽으로 바꿈) */
+(function(){
+  var b = document.getElementById('customGo'); if(!b) return;
+  b.addEventListener('click', function(){ var l = document.getElementById('inqLineup'); if(l) l.value = '맞춤·원단 상담'; if(window.gtag) gtag('event', 'custom_pick', { from: 'home' }); });
 })();
