@@ -800,3 +800,9 @@ body{background:var(--paper);color:var(--ink);}
 
 /* 12/7 머리 메뉴 오른쪽 끝 이야기 */
 .nav-jump .nav-story{color:#1F5A36;font-weight:600;}
+/* 12/7 위 메뉴 오른쪽 끝 '에코레버란?': 휴대폰 격자에 한 칸 더(네 칸 + 글자 폭 한 칸, 언어 단추가 있으면 그 뒤 한 칸) */
+@media(max-width:760px){
+  .masthead .nav-jump:has(.nav-story){grid-template-columns:repeat(4,1fr) auto;}
+  .masthead .nav-jump.has-lang:has(.nav-story){grid-template-columns:repeat(4,1fr) auto auto;column-gap:0;}
+  .masthead .nav-jump .nav-story{padding-left:6px;padding-right:6px;font-size:14px;}
+}
