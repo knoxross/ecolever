@@ -1,0 +1,179 @@
+{
+  "brand": "gmadang",
+  "topic": "[창작편 · 견본] 우리 동네 계산법 — 지역소식+커뮤니티=지마당, 동네+이웃=지마당 (대표님 12/7)",
+  "trend": "말장난 공식 숏폼 · 공식 애니메이션 · 실제 누리집 화면 · 질문 훅",
+  "source": "대표님 12/7 '지역소식 + 커뮤니티 = 지마당 / 동네 + 이웃 = 지마당' · gmadang.com 화면",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "outro": "gmadang.com",
+  "outro_sub": "서울 25개 구 동네 소식지",
+  "card": {
+    "bg": [
+      "#123A24",
+      "#123A24"
+    ],
+    "bgStyle": "solid",
+    "color": "#FFFFFF"
+  },
+  "logo": {
+    "image": "../../assets/gmadang/icon-192.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/gmadang/og.png",
+    "size": 0.5
+  },
+  "music": {
+    "style": "acoustic",
+    "meter": "4/4",
+    "bpm": 96,
+    "seed": 12073
+  },
+  "scenes": [
+    {
+      "text": "우리 동네 계산법",
+      "formula": [
+        "1",
+        "+",
+        "1",
+        "=",
+        "?"
+      ],
+      "duration": 2.8,
+      "transition": "none",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "up",
+      "fontSize": 54,
+      "font": "sans",
+      "bg": [
+        "#0E2A1A",
+        "#1B4A2E"
+      ],
+      "bgStyle": "gradient"
+    },
+    {
+      "text": "서울 25개 구 소식과 이웃 이야기",
+      "image": "../../assets/gmadang/site-0.png",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 1,
+      "act": 2,
+      "formula": [
+        "지역소식",
+        "+",
+        "커뮤니티",
+        "=",
+        "지마당"
+      ],
+      "textBox": {
+        "opacity": 0.92
+      },
+      "formulaPanel": true
+    },
+    {
+      "text": "쉬운 말로 짧게",
+      "image": "../../assets/gmadang/eq/nn5vkfe-0-nohead.png",
+      "fit": "blur",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "formula": [
+        "구청 소식",
+        "−",
+        "어려운 말",
+        "=",
+        "3줄"
+      ],
+      "textBox": {
+        "opacity": 0.92
+      },
+      "sub": "공식 발표를 바탕으로 AI가 정리 · 원문 출처 함께",
+      "formulaPanel": true
+    },
+    {
+      "text": "아침에 한 번 훑어보기",
+      "image": "../../assets/gmadang/eq/nn5vl45-0-nohead.png",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.2,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "formula": [
+        "출근길",
+        "+",
+        "우리 구",
+        "=",
+        "오늘 소식"
+      ],
+      "textBox": {
+        "opacity": 0.92
+      },
+      "formulaPanel": true
+    },
+    {
+      "text": "우리 구 소식, 같이 봐요",
+      "image": "../../assets/gmadang/site-2.png",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 54,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.4,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "formula": [
+        "동네",
+        "+",
+        "이웃",
+        "=",
+        "지마당"
+      ],
+      "textBox": {
+        "opacity": 0.92
+      },
+      "formulaPanel": true
+    }
+  ],
+  "upload": {
+    "title": "우리 동네 계산법: 동네 + 이웃 = 지마당",
+    "hashtags": [
+      "지마당",
+      "서울소식",
+      "우리동네",
+      "동네소식"
+    ],
+    "link": "https://www.gmadang.com/",
+    "source": "지마당 누리집 화면 · 기사는 공식 발표 바탕 AI 작성 · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}

@@ -669,6 +669,12 @@ function drawFormula(clip, local) {
   if (widthOf(parts) > W * 0.9 && eq > 0) rows = [parts.slice(0, eq), parts.slice(eq)];
   while (Math.max(...rows.map(widthOf)) > W * 0.9 && fs > M * 0.04) { fs *= 0.92; ctx.font = font(fs); }
   const lh = fs * 1.45, cy = H * (clip.formulaY || (H > W ? 0.4 : 0.42));
+  // 밝은 화면(누리집 캡처 등) 위에서는 공식 뒤에 어두운 판을 깔아 읽히게 ("formulaPanel": true)
+  if (clip.formulaPanel) {
+    const pw = Math.max(...rows.map(widthOf)) + fs * 1.2, ph = rows.length * lh + fs * 0.7;
+    ctx.save(); ctx.globalAlpha *= clamp(local / 0.35, 0, 1); ctx.fillStyle = 'rgba(10,20,14,0.82)';
+    roundRect(W / 2 - pw / 2, cy - ph / 2, pw, ph, fs * 0.35); ctx.fill(); ctx.restore();
+  }
   let k = 0;
   rows.forEach((row, r) => {
     let x = W / 2 - widthOf(row) / 2;

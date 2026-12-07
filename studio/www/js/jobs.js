@@ -85,6 +85,7 @@ function normalizeJob(raw) {
     if (tb.style === 'gradient') look.textBgStyle = 'gradient';   // 사진 아래 그라데이션 자막 배경
     if (Array.isArray(s.formula)) { const f = s.formula.map(x => String(x || '').trim().slice(0, 14)).filter(Boolean).slice(0, 7); if (f.length) look.formula = f; }   // 공식 애니메이션
     if (/^#[0-9a-f]{6}$/i.test(s.formulaColor || '')) look.formulaColor = s.formulaColor;
+    if (s.formulaPanel) look.formulaPanel = true;
     if (typeof s.credit === 'string' && s.credit.trim()) look.credit = s.credit.trim().slice(0, 60);   // '자료사진' 표기
     if (+tb.opacity > 0) look.textBgAlpha = clamp(+tb.opacity, 0.3, 1);
     if (+tb.dim > 0) look.textDim = clamp(+tb.dim, 0, 0.7);
