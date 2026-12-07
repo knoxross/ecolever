@@ -68,6 +68,7 @@ function normalizeJob(raw) {
     if (typeof s.sub === 'string') look.sub = s.sub.slice(0, 120);
     if (s.aiLabel) look.aiLabel = true;
     if (s.countUp) look.countUp = true;
+    if (+s.start > 0) look.trimStart = clamp(+s.start, 0, 3600);   // 영상 장면: 원본 몇 초부터 쓸지
     if (typeof s.voice === 'string' && s.voice.trim()) sc.voiceFile = str(s.voice, 2000);   // 대표님 녹음 등 목소리 파일 (장면 시작에 맞춤)
     if (/^#[0-9a-f]{6}$/i.test(s.listColor || '')) look.listColor = s.listColor;
     if (Array.isArray(s.list)) { const li = s.list.map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 6); if (li.length) look.list = li; }
@@ -118,7 +119,7 @@ function normalizeJob(raw) {
       if (L.fx && L.fx !== 'grain') delete L.fx;
       if (L.fx === 'grain') L.fxAmt = Math.min(L.fxAmt || 0.2, 0.25);
       if (L.bgStyle && !['solid', 'gradient'].includes(L.bgStyle)) L.bgStyle = 'solid';
-      if (L.textAnim && !['none', 'fade'].includes(L.textAnim)) L.textAnim = 'fade';
+      if (L.textAnim && !['none', 'fade', 'words'].includes(L.textAnim)) L.textAnim = 'fade';   // 'words'(말하듯 한 단어씩)는 자막만 바뀌므로 허용
       delete L.sticker; delete L.emoji;
       if (sc.image && !L.filter) L.filter = 'cine';
       if (sc.duration) sc.duration = clamp(sc.duration, 2, 4);

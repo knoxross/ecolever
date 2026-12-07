@@ -1,0 +1,200 @@
+{
+  "brand": "ecolever",
+  "topic": "[견본·리뷰형] 대표님이 직접 들고 다니는 에코백 — 서점·숲길 일상, 사실표 범위",
+  "trend": "사람이 나오는 리뷰·브이로그형 숏폼(대표님 참고 영상 12/6 벤치마킹) · 한 단어씩 자막 · 빠른 컷",
+  "source": "brand-facts.md · FITI 시험성적서 · 대표님 촬영 영상(10/5)",
+  "look": "natural",
+  "emoji": false,
+  "outro": "견적·자료 문의",
+  "outro_sub": "ecolever.co.kr · 02-6368-9989",
+  "card": {
+    "bg": [
+      "#1F2A21",
+      "#1F2A21"
+    ],
+    "bgStyle": "solid",
+    "color": "#EFE9DC"
+  },
+  "logo": {
+    "image": "../../assets/ecolever/symbol-ecolever-light.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/ecolever/qr-instagram.png",
+    "text": "QR · 인스타그램",
+    "size": 0.2
+  },
+  "music": {
+    "style": "acoustic",
+    "meter": "4/4",
+    "bpm": 96,
+    "seed": 1207
+  },
+  "scenes": [
+    {
+      "text": "행사 기념품,\n서랍에 넣어 두셨죠?",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "start": 0.3,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 2,
+      "textBox": {
+        "opacity": 0.92
+      }
+    },
+    {
+      "text": "이 가방은 매일 들고 나가요",
+      "image": "../../assets/ecolever/footage/clip-11.mp4",
+      "start": 3,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 1,
+      "textBox": {
+        "opacity": 0.92
+      },
+      "focus": {
+        "s": 1.05,
+        "x": -0.35,
+        "y": 0
+      }
+    },
+    {
+      "text": "가볍게 집어 들고",
+      "image": "../../assets/ecolever/footage/clip-06.mp4",
+      "start": 0.5,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 1,
+      "textBox": {
+        "opacity": 0.92
+      },
+      "focus": {
+        "s": 1.05,
+        "x": 0.1,
+        "y": 0
+      }
+    },
+    {
+      "text": "속이 살짝 비치는\n성근 원단",
+      "image": "../../assets/ecolever/footage/clip-08.mp4",
+      "start": 1.5,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 2,
+      "textBox": {
+        "opacity": 0.92
+      }
+    },
+    {
+      "text": "면 85.2% · 황마 10.9% ·\n레이온 3.9%",
+      "image": "../../assets/ecolever/footage/clip-01.mp4",
+      "start": 1,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 1,
+      "textBox": {
+        "opacity": 0.92
+      },
+      "sub": "FITI 시험성적서 기준",
+      "focus": {
+        "s": 1.05,
+        "x": 0.15,
+        "y": 0
+      }
+    },
+    {
+      "text": "로고 인쇄 없이 50개부터",
+      "image": "../../assets/ecolever/footage/clip-14.mp4",
+      "start": 0.5,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.8,
+      "transition": "none",
+      "energy": 2,
+      "textBox": {
+        "opacity": 0.92
+      },
+      "sub": "장당 1칼라 1,000원 · 2칼라 1,200원(부가세 별도)",
+      "focus": {
+        "s": 1.05,
+        "x": -0.4,
+        "y": 0
+      }
+    },
+    {
+      "text": "에코레버로\n들어 보세요",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "start": 9,
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 84,
+      "textPos": "bottom",
+      "textAnim": "words",
+      "duration": 2.6,
+      "transition": "none",
+      "energy": 3,
+      "textBox": {
+        "opacity": 0.92
+      },
+      "color": "#8BE04E"
+    }
+  ],
+  "upload": {
+    "title": "행사 기념품, 서랍 말고 가방으로 | 에코레버",
+    "hashtags": [
+      "에코백",
+      "행사굿즈",
+      "단체에코백",
+      "브이로그",
+      "에코레버"
+    ],
+    "link": "https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=shorts&utm_campaign=ugc1207",
+    "source": "대표님 촬영 · FITI 시험성적서 · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}

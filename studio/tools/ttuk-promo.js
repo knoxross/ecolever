@@ -25,6 +25,26 @@ const { checkSpec } = require('./brand-kit.js');
 const chk = checkSpec(spec0);
 if (chk.errors.length) { console.error(`❌ 브랜드 섞임 검사 실패 — ${chk.kit ? chk.kit.name : spec0.brand}`); chk.errors.forEach(e => console.error('   - ' + e)); process.exit(3); }
 const spec = chk.fixed;
+// 0-1) 휴대폰 영상(HEVC/H.265 '고효율' 등)은 렌더러가 못 여는 경우가 많아 H.264 사본으로 바꿔 씀(원본은 그대로, 사본은 완성 폴더 .media/)
+{
+  const OK = new Set(['h264', 'vp8', 'vp9', 'av1']);
+  const conv = p => {
+    const src = path.resolve(dir, p);
+    if (!/\.(mp4|mov|m4v|webm|mkv)$/i.test(src) || !fs.existsSync(src)) return p;
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', src], { encoding: 'utf8' });
+    const codec = (pr.stdout || '').trim();
+    if (!codec || OK.has(codec)) return p;
+    const md = path.join(outDir, '.media'); fs.mkdirSync(md, { recursive: true });
+    const dst = path.join(md, path.basename(src).replace(/\.[^.]+$/, '') + '-h264.mp4');
+    if (!fs.existsSync(dst) || fs.statSync(dst).mtimeMs < fs.statSync(src).mtimeMs) {
+      console.error(`🔄 ${path.basename(src)}: ${codec} → H.264 사본 만드는 중`);
+      const r0 = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vf', "scale='min(1920,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', dst]);
+      if (r0.status !== 0) { console.error(`❌ ${path.basename(src)} 바꾸기 실패 — ffmpeg 가 필요합니다`); process.exit(4); }
+    }
+    return dst;
+  };
+  (spec.scenes || []).forEach(sc => { for (const k of ['image', 'video', 'photo']) if (typeof sc[k] === 'string' && sc[k]) sc[k] = conv(sc[k]); });
+}
 const brands = JSON.parse(fs.readFileSync(path.join(STUDIO, 'promo', 'brands.json'), 'utf8'));
 const brand = brands[spec.brand] || {};
 const slug = path.basename(dir);
@@ -56,6 +76,11 @@ try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch (e) { console
 if (!Array.isArray(res)) res = [res];
 const bad = res.filter(x => !x.ok);
 if (bad.length) { console.error('❌ 실패:', bad.map(b => b.error).join(' / ')); process.exit(1); }
+// 사진·영상을 못 열어 글자 장면으로 바뀌면 그래픽 영상이 돼 버리므로 멈춤(실사 기준)
+{
+  const miss = res.flatMap(x => (x.warnings || []).filter(w => /열 수 없음|찾지 못함/.test(String(w))));
+  if (miss.length) { console.error('❌ 사진·영상을 열지 못한 장면이 있어 멈춥니다:'); [...new Set(miss)].forEach(w => console.error('   - ' + w)); process.exit(4); }
+}
 
 // 3) 표지 · 장면 확인용 한 장
 const ff = a => spawnSync('ffmpeg', ['-loglevel', 'error', '-y', ...a]);

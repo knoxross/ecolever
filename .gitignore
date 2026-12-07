@@ -3,3 +3,9 @@ Thumbs.db
 desktop.ini
 .vscode/
 deliver/
+
+# 대표님 촬영 영상·인물 사진은 공개 저장소에 올리지 않음(원본은 비공개 knoxross/rnk model/)
+studio/promo/assets/ecolever/footage/*
+!studio/promo/assets/ecolever/footage/.keep
+studio/promo/assets/ecolever/model/*
+!studio/promo/assets/ecolever/model/.keep

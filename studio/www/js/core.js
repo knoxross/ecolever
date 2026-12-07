@@ -49,6 +49,7 @@ const TEXT_ANIMS = [
   { v: 'up', label: '아래에서 올라오기' },
   { v: 'pop', label: '톡 튀어나오기' },
   { v: 'type', label: '타자 치듯' },
+  { v: 'words', label: '말하듯 한 단어씩' },
 ];
 const FILTERS = [
   { v: 'none', label: '원본', css: 'none' },
@@ -810,9 +811,17 @@ function drawText(clip, local) {
     const n = Math.floor(clamp(local / Math.max(0.6, Math.min(clip.duration * 0.5, chars.length * 0.07)), 0, 1) * chars.length);
     text = chars.slice(0, n).join('');
   }
+  if (anim === 'words') {   // 리뷰·브이로그형: 말하는 속도로 한 단어씩(한 단어 약 0.28초, 장면 70% 안에 다 나옴)
+    const ws = text.split(/(\s+)/);
+    const nW = ws.filter(w => w.trim()).length;
+    const per = Math.min(0.28, Math.max(0.12, clip.duration * 0.7 / Math.max(1, nW)));
+    let k = Math.min(nW, Math.floor(local / per) + 1), out = '';
+    for (const w of ws) { if (w.trim()) { if (k-- <= 0) break; } out += w; }
+    text = out.replace(/\s+$/, '');
+  }
   ctx.font = textFont(clip, fs);
   const lines = text ? wrapText(text, TW * 0.86) : [];
-  const fullLines = anim === 'type' ? wrapText(clip.text || '', TW * 0.86) : lines;
+  const fullLines = (anim === 'type' || anim === 'words') ? wrapText(clip.text || '', TW * 0.86) : lines;
   ctx.font = textFont(Object.assign({}, clip, { font: clip.kind === 'text' ? "'Noto Sans KR'" : clip.font }), subFs);
   const subLines = (clip.sub || '').trim() ? wrapText(clip.sub, TW * 0.8) : [];
   const lh = fs * 1.3, slh = subFs * 1.45, gap = subLines.length && fullLines.length ? fs * 0.35 : 0;
