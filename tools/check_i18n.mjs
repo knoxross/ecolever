@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
-const PAGES = ['index.html', 'guide/faq.html'];      // 2차: guide/*.html 을 여기에 추가
+const PAGES = ['index.html', 'custom/index.html', 'guide/faq.html'];      // 2차: guide/*.html 을 여기에 추가
 const SCRIPTS = ['js/main.js', 'js/i18n.js'];
 const LANGS = ['en', 'zh', 'ja'];
 const HANGUL = /[ㄱ-ㆎ가-힣]/;

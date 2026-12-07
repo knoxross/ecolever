@@ -17,7 +17,7 @@ if (!/^https?:\/\//.test(BASE)) { console.error('사이트 주소를 주세요. 
 const WIDTHS = arg('--widths', '320,360,384,412').split(',').map(Number);
 const SCALES = arg('--scales', '100,110,130').split(',').map(Number);
 const PAGES = arg('--only', '') ? arg('--only').split(',') :
-  ['/', '/guide/', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html') && f !== 'index.html').sort().map(f => '/guide/' + f)];
+  ['/', '/custom/', '/guide/', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html') && f !== 'index.html').sort().map(f => '/guide/' + f)];
 const HEADER_MAX = 88;
 const BROWSER = arg('--browser', process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe']

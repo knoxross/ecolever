@@ -17,8 +17,8 @@ const SITE = 'https://www.ecolever.co.kr';
 const MAX = 120;
 const BANNED = ["배송", "친환경", "생분해", "무지", "100%"].map(w => new RegExp(w));
 
-const PAGES = ['index.html', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html')).sort().map(f => 'guide/' + f)];
-const urlOf = p => p === 'index.html' ? `${SITE}/` : p === 'guide/index.html' ? `${SITE}/guide/` : `${SITE}/${p}`;
+const PAGES = ['index.html', 'custom/index.html', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html')).sort().map(f => 'guide/' + f)];
+const urlOf = p => p === 'index.html' ? `${SITE}/` : p === 'custom/index.html' ? `${SITE}/custom/` : p === 'guide/index.html' ? `${SITE}/guide/` : `${SITE}/${p}`;
 const dec = s => s.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const meta = (h, re) => { const m = h.match(re); return m ? dec(m[1]) : null; };
 const lds = h => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch { return { __bad: m[1].slice(0, 60) }; } });
@@ -44,6 +44,7 @@ for (const p of PAGES) {
   const L = lds(h); for (const o of L) if (o.__bad) bad.push(`${p}: 구조화 데이터 JSON 오류 ${o.__bad}`);
   const T = L.flatMap(types);
   if (p === 'index.html') { for (const t of ['Product', 'FAQPage', 'LocalBusiness', 'WebPage']) if (!T.includes(t)) bad.push(`${p}: ${t} 구조화 데이터 없음`); }
+  else if (p === 'custom/index.html') { for (const t of ['Service', 'WebPage']) if (!T.includes(t)) bad.push(`${p}: ${t} 구조화 데이터 없음`); }   // 12/8 맞춤·원단 공급 쪽
   else if (p === 'guide/index.html') { if (!T.includes('CollectionPage')) bad.push(`${p}: CollectionPage 없음`); }
   else {
     const a = L.find(o => o['@type'] === 'Article');
