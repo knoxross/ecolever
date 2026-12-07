@@ -6,10 +6,10 @@
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 
 ## 유튜브 쇼츠 — 2026-12-07-ecolever-ugc-shorts.mp4 (표지 cover-shorts.jpg)
-제목: 행사 기념품, 서랍 말고 가방으로 | 에코레버
+제목: 행사 기념품, 서랍 말고 에코백으로 | 에코레버
 설명:
 행사 기념품, 서랍에 넣어 두셨죠?
-이 가방은 매일 들고 나가요
+매일 들기 좋은 가벼움
 가볍게 집어 들고
 속이 살짝 비치는 성근 원단
 면 85.2% · 황마 10.9% · 레이온 3.9%
@@ -22,7 +22,7 @@ https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=shorts&utm_campaign=ug
 
 ## 인스타그램 — 릴스 2026-12-07-ecolever-ugc-shorts.mp4 · 피드 (없음) (표지 cover-feed.jpg)
 행사 기념품, 서랍에 넣어 두셨죠?
-· 이 가방은 매일 들고 나가요
+· 매일 들기 좋은 가벼움
 · 가볍게 집어 들고
 · 속이 살짝 비치는 성근 원단
 · 면 85.2% · 황마 10.9% · 레이온 3.9%
@@ -36,16 +36,16 @@ https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=shorts&utm_campaign=ug
 #에코백 #행사굿즈 #단체에코백 #브이로그 #에코레버
 
 ## 스레드 — 2026-12-07-ecolever-ugc-shorts.mp4 또는 (없음)
-행사 기념품, 서랍에 넣어 두셨죠? 이 가방은 매일 들고 나가요 가볍게 집어 들고
+행사 기념품, 서랍에 넣어 두셨죠? 매일 들기 좋은 가벼움 가볍게 집어 들고
 https://www.ecolever.co.kr/?utm_source=threads&utm_medium=social&utm_campaign=ugc1207
 출처: 대표님 촬영 · FITI 시험성적서 · 음악: 영상뚝딱 자체 작곡
 주제 태그 1개: #에코백
 
 ## 네이버 블로그 — (없음) (16:9, 글 중간에 넣기)
-제목: 행사 기념품, 서랍 말고 가방으로 | 에코레버
+제목: 행사 기념품, 서랍 말고 에코백으로 | 에코레버
 [본문 첫 줄] 행사 기념품, 서랍에 넣어 두셨죠?
 [사진·영상] (없음)
-- 이 가방은 매일 들고 나가요
+- 매일 들기 좋은 가벼움
 - 가볍게 집어 들고
 - 속이 살짝 비치는 성근 원단
 - 면 85.2% · 황마 10.9% · 레이온 3.9%
