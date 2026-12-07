@@ -1,5 +1,5 @@
 {
-  "source": "brand-facts.md · FITI 시험성적서 · 대표님 촬영 영상(10/5)",
+  "source": "brand-facts.md · FITI 시험성적서 · 대표님 촬영 영상(10/5) · 행인이 보이지 않는 구간만 사용(총괄 12/7)",
   "look": "natural",
   "emoji": false,
   "outro": "견적·자료 문의",
@@ -32,7 +32,7 @@
     {
       "text": "행사 기념품,\n서랍에 넣어 두셨죠?",
       "image": "/home/user/ecolever/deliver/promo/2026-12-07-ecolever-ugc/.media/clip-12-h264.mp4",
-      "start": 0.3,
+      "start": 2,
       "fit": "cover",
       "motion": "none",
       "font": "sans",
@@ -50,7 +50,7 @@
     {
       "text": "이 가방은 매일 들고 나가요",
       "image": "/home/user/ecolever/deliver/promo/2026-12-07-ecolever-ugc/.media/clip-11-h264.mp4",
-      "start": 3,
+      "start": 1,
       "fit": "cover",
       "motion": "none",
       "font": "sans",
@@ -162,7 +162,7 @@
     {
       "text": "에코레버로\n들어 보세요",
       "image": "/home/user/ecolever/deliver/promo/2026-12-07-ecolever-ugc/.media/clip-12-h264.mp4",
-      "start": 9,
+      "start": 10.8,
       "fit": "cover",
       "motion": "none",
       "font": "sans",
