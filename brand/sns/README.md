@@ -3,10 +3,10 @@
 대표님이 계정 이름을 바꾼 뒤 그대로 붙여 넣는 자료입니다. 이 폴더는 공개 저장소에 있어도 되는 내용만 둡니다(홈페이지 배포 목록에는 들어가지 않음).
 사실은 brand-facts.md와 홈페이지 기준입니다. 재고 수량·출고 날짜·고가 가방·생분해 표현은 넣지 않았습니다.
 
-| 플랫폼 | 지금 | 바꿀 이름 | 프로필 링크 |
+| 플랫폼 | 아이디 | 정리할 것 | 프로필 링크 |
 |---|---|---|---|
-| 인스타그램 | evanross0928 | ecolever.official | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
-| 틱톡 | rnkr10 (12/7 확인: 계정 없음, 사이트 sameAs·QR에서 뺌. @ecolever 는 다른 회사) | 새 아이디 확인 필요 | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
+| 인스타그램 | evanross0928 (**유지**, 11/28 대표님 결정) | 표시 이름만 '에코레버 ECOLEVER | 면·황마 에코백' | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
+| 틱톡 | rnkr10 (12/7 확인: 계정 없음, 사이트 sameAs·QR에서 뺌. @ecolever 는 다른 회사) | 아이디 확인 대기(대표님 휴대폰 앱, 지시진행표 131) | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
 | 유튜브 | @ecolever (11/27 변경 완료, 옛 @RNK-u9h는 14일간 이동) | @ecolever | https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=profile |
 | 네이버 블로그 | rknox (주소는 그대로) | 블로그명 '에코레버 ECOLEVER' | https://www.ecolever.co.kr/?utm_source=naverblog&utm_medium=social&utm_campaign=profile |
 
@@ -63,5 +63,6 @@
 - 블로그명·별명·소개글 글자 한도는 네이버 관리 화면에서 확인해 주세요(Claude가 화면을 보지 못함).
 
 ## 이름을 바꾼 뒤 (에코레버/총괄이 할 일)
-- 홈페이지(index.html)의 SNS 링크 3곳(인스타·틱톡·유튜브), Organization JSON-LD의 sameAs, QR코드 이미지(qr-instagram·qr-tiktok·qr-youtube)를 새 주소로 바꾸는 PR을 냅니다. 옛 아이디 주소는 바뀐 뒤 열리지 않을 수 있습니다.
+- 인스타는 아이디를 바꾸지 않으므로(11/28 결정) 사이트 링크·sameAs·qr-instagram 은 그대로입니다.
+- 틱톡 새 아이디가 확인되면 Organization JSON-LD의 sameAs에 넣고 QR(qr-tiktok)을 새로 만드는 PR을 냅니다(12/7 #137에서 옛 @rnkr10 을 뺐음).
 - 대표님이 바꿨다고 알려 주시면 바로 진행합니다.
