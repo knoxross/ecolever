@@ -1,11 +1,11 @@
 {
   "track": "2w08",
-  "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17)",
+  "source": "brand-facts.md · brand-facts.md 가격(대표님 11/17) · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
     {
-      "text": "에코백 50개,\n5만 원대면 끝?",
+      "text": "에코백 50개,\n견적은 어떻게 받죠?",
       "image": "../../../assets/ecolever/photo/blog-224376716923-06.jpg",
       "fit": "cover",
       "motion": "zoomIn",
@@ -19,7 +19,7 @@
       "energy": 2
     },
     {
-      "text": "1칼라 장당 1,000원",
+      "text": "1칼라 · 크림톤 단색",
       "image": "../../../assets/ecolever/photo/blog-224404699142-07.jpg",
       "fit": "blur",
       "motion": "zoomOut",
@@ -31,10 +31,10 @@
       "duration": 3.2,
       "transition": "fade",
       "energy": 1,
-      "sub": "로고 인쇄 없음 · 부가세 별도"
+      "sub": "로고 인쇄 없이 50개부터"
     },
     {
-      "text": "2칼라 장당 1,200원",
+      "text": "2칼라 · 그레이·크림 투톤",
       "image": "../../../assets/ecolever/photo/blog-224397594394-07.jpg",
       "fit": "blur",
       "motion": "zoomIn",
@@ -46,10 +46,10 @@
       "duration": 3.2,
       "transition": "fade",
       "energy": 2,
-      "sub": "그레이·크림 투톤 · 부가세 별도"
+      "sub": "글자 인쇄 없음"
     },
     {
-      "text": "1칼라 50장이면\n부가세 포함 55,000원",
+      "text": "1칼라·2칼라 고르고\n문의하면 그날 견적",
       "image": "../../../assets/ecolever/photo/blog-224427148917-03.jpg",
       "fit": "cover",
       "motion": "panRight",
@@ -61,7 +61,7 @@
       "duration": 3.2,
       "transition": "fade",
       "energy": 3,
-      "sub": "수량과 관계없이 같은 장당 가격"
+      "sub": "로고 인쇄 없이 50개부터"
     },
     {
       "text": "견적서 · 세금계산서 발행",
@@ -106,11 +106,11 @@
     "seed": 2708
   },
   "upload": {
-    "title": "에코백 50개, 5만 원대면 끝? | 장당 1,000원(부가세 별도)",
+    "title": "에코백 50개, 견적은 그날 | 1칼라·2칼라 고르고 문의",
     "hashtags": [
       "에코백",
       "단체에코백",
-      "에코백가격",
+      "에코백견적",
       "행사굿즈",
       "에코레버"
     ],
