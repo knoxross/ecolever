@@ -50,7 +50,7 @@
       var go = document.getElementById('calcGo'); if(go) go.addEventListener('click', function(){ sig('q', qb(cq.value)); });
     }
     // 구역: 화면 가운데에 걸친 구역에 1초씩 더함(화면이 보일 때만)
-    var ZONES = ['top', 'see', 'why', 'price', 'trust', 'videos', 'faq', 'inquiry'], zt = {}, zSent = {};
+    var ZONES = ['top', 'price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'], zt = {}, zSent = {};
     var zs = ZONES.map(function(id){ return document.getElementById(id); }).filter(Boolean);
     if(zs.length > 2) setInterval(function(){
       if(document.visibilityState !== 'visible') return; var mid = innerHeight / 2;

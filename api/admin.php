@@ -206,7 +206,7 @@ function dec_metric(string $m, string $a, string $b, string $camp = ''): array {
     if ($m === 'iq') $sum += (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0);
     if ($m === 'utm' && $camp !== '') foreach ((array)($x['u'] ?? []) as $u => $v) if (strtolower((string)substr((string)strrchr('/' . $u, '/'), 1)) === strtolower($camp)) $sum += (int)$v;
     if ($m === 'top' || $m === 'deep') { $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $den += (int)($g['dn'] ?? 0);
-      if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
+      if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
   if ($m === 'top' || $m === 'deep') return [$den > 0 ? round($num * 100 / $den, 1) : null, $n];
   return [$n > 0 ? round($sum / $n, 2) : null, $n];
 }
@@ -227,7 +227,7 @@ function week_stats(): array {
   for ($t = strtotime($a); $t <= strtotime($yd); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $o['n']++;
     $o['uv'] += (int)$x['uv']; $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
     $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0); $o['fs'] += (int)($g['fs'] ?? 0);
-    foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
+    foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
     foreach ((array)($g['q'] ?? []) as $b => $v) $o['q'][$b] = ($o['q'][$b] ?? 0) + (int)$v;
     foreach ((array)($g['fa'] ?? []) as $b => $v) $o['fa'][$b] = ($o['fa'][$b] ?? 0) + (int)$v;
     foreach ((array)($x['u'] ?? []) as $u => $v) { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); if ($c === '') continue; $o['camp'][$c] = ($o['camp'][$c] ?? ['v' => 0, 'q' => 0]); $o['camp'][$c]['v'] += (int)$v; } }
@@ -556,7 +556,7 @@ if ($f === 'visits') {
     $yd = date('Y-m-d', strtotime('-1 day'));                       // 비교는 다 끝난 날(어제)까지
     $nd = $from <= $yd ? (int)round((strtotime($yd) - strtotime($from)) / 86400) + 1 : 0;   // 다 끝난 날 수 = 자료 n일치
     $dayv = function (string $k) use ($IQ): array { $x = pv_day($k); $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $dn = (int)($g['dn'] ?? 0);
-      $deep = 0; foreach (['price', 'trust', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
+      $deep = 0; foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
       return ['uv' => (int)$x['uv'], 'nv' => (int)$x['nv'], 'ck' => (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0), 'iq' => (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0), 'dn' => $dn, 'top' => (int)($dp['top'] ?? 0), 'deep' => $deep]; };
     // a일 전부터 b일 전까지(어제 기준) 합계와 그 안에 자료가 있는 날 수
     $win = function (int $a, int $b) use ($dayv, $from, $yd): array { $s = ['uv' => 0, 'nv' => 0, 'ck' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'n' => 0];
