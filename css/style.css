@@ -791,3 +791,9 @@ body{background:var(--paper);color:var(--ink);}
 .h-gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px;}
 .h-gal figcaption{margin-top:8px;font-size:13px;line-height:1.6;color:var(--ink);}
 @media (min-width:761px){.h-gal{grid-auto-columns:calc((100% - 24px)/3);}}
+
+/* 12/7 CI 심벌 이야기 */
+.h-ci{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center;max-width:720px;margin-top:24px;padding:16px;border:1px solid #D9E8D8;background:#F5F3EA;border-radius:4px;}
+.h-ci img{width:88px;height:88px;}
+.h-ci p{margin:0;font-size:15px;line-height:1.7;color:var(--ink);}
+.h-ci b{display:block;font-size:16px;font-weight:600;color:#1F5A36;}
