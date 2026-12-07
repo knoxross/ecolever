@@ -67,6 +67,8 @@ function checkSpec(spec) {
   for (const [where, t] of texts) {
     for (const o of others) for (const w of o.terms || []) if (has(t, w)) errors.push(`다른 브랜드(${o.name}) 표현 '${w}' — ${where}: "${String(t).slice(0, 40)}"`);
     for (const w of kit.forbidden || []) if (has(t, w)) errors.push(`금지 표현 '${w}' — ${where}`);
+    // 문맥 금지(정규식): 예) '가방'은 제품 이름으로 쓸 때만 막고 "손님 가방 안에" 같은 일반 명사는 통과 (E-11, 총괄 12/7)
+    for (const fp of kit.forbidden_patterns || []) { let re; try { re = new RegExp(fp.re, 'i'); } catch (e) { continue; } const m = String(t).match(re); if (m) errors.push(`금지 표현 '${m[0]}'(${fp.why || fp.re}) — ${where}`); }
   }
   if (up.link && kit.site && !has(up.link, kit.site)) errors.push(`링크가 이 브랜드 사이트가 아닙니다: ${up.link}`);
   if (ex && ex.sourceLabel && !(up.source && has(up.source, ex.sourceLabel))) errors.push(`증정 영상은 출처를 '${ex.sourceLabel}'로 표시해야 합니다(upload.source)`);
