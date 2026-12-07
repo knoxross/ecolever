@@ -3,7 +3,7 @@
   "track": "2w23",
   "topic": "학교·학원 행사용 에코백 — 학급 단위 50개부터, 꾸미기 수업, 행정실 서류",
   "trend": "실물 클로즈업 무드형 숏폼 · 자막만으로 · 어쿠스틱",
-  "source": "brand-facts.md · 에코레버 안내 '학교·학원 행사용'",
+  "source": "brand-facts.md · 에코레버 안내 '학교·학원 행사용' · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
@@ -31,7 +31,7 @@
     },
     {
       "text": "학급·학원 반 단위\n50개부터",
-      "image": "../../../assets/ecolever/guide3/for-school-academy-0.png",
+      "image": "../../../assets/ecolever/photo/1color-eco-flat.jpg",
       "fit": "blur",
       "motion": "zoomOut",
       "font": "serif",
@@ -43,13 +43,12 @@
       "transition": "fade",
       "energy": 2,
       "textBox": {
-        "opacity": 0.92,
-        "dim": 0.4
+        "opacity": 0.92
       },
-      "sub": "로고 인쇄 없이 · 장당 1칼라 1,000원(부가세 별도)"
+      "sub": "로고 인쇄 없이 · 1칼라·2칼라 고르고 문의하면 그날 견적"
     },
     {
-      "text": "꾸미기 수업엔\n인쇄 없는 가방",
+      "text": "꾸미기 수업엔\n인쇄 없는 에코백",
       "image": "../../../assets/ecolever/product-2color.jpg",
       "fit": "blur",
       "motion": "zoomIn",

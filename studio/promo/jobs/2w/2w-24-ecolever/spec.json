@@ -3,7 +3,7 @@
   "track": "2w24",
   "topic": "기업 판촉·사내 행사용 에코백 — 사내 행사 50개부터, 로고 인쇄 10,000개부터, ESG 근거",
   "trend": "실물 클로즈업 무드형 숏폼 · 자막만으로 · 어쿠스틱",
-  "source": "brand-facts.md · 에코레버 안내 '기업 판촉·사내 행사용'",
+  "source": "brand-facts.md · 에코레버 안내 '기업 판촉·사내 행사용' · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
@@ -22,11 +22,12 @@
       "energy": 1,
       "textBox": {
         "opacity": 0.92
-      }
+      },
+      "sub": ""
     },
     {
       "text": "사내 행사·워크숍은\n인쇄 없이 50개부터",
-      "image": "../../../assets/ecolever/guide3/for-company-promo-0.png",
+      "image": "../../../assets/ecolever/photo/blog-224427148917-06.jpg",
       "fit": "blur",
       "motion": "zoomOut",
       "font": "serif",
@@ -38,10 +39,9 @@
       "transition": "fade",
       "energy": 2,
       "textBox": {
-        "opacity": 0.92,
-        "dim": 0.4
+        "opacity": 0.92
       },
-      "sub": "장당 1칼라 1,000원 · 2칼라 1,200원(부가세 별도)"
+      "sub": "1칼라·2칼라 고르고 문의하면 그날 견적"
     },
     {
       "text": "회사 로고 인쇄는\n10,000개부터",
@@ -94,7 +94,8 @@
       "energy": 3,
       "textBox": {
         "opacity": 0.92
-      }
+      },
+      "sub": ""
     }
   ],
   "outro": "견적·자료 문의",

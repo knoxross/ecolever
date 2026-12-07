@@ -3,12 +3,12 @@
   "track": "2w29",
   "topic": "속이 살짝 비치는 에코백 — 성글게 짠 면·황마 혼방 원단(FITI 면 85.2%·황마 10.9%·레이온 3.9%, 합성섬유 0%)",
   "trend": "실물 클로즈업 무드형 숏폼 · 자막만으로 · 어쿠스틱",
-  "source": "brand-facts.md · FITI 시험성적서 · 비공개 처리된 쇼츠(YueKL4Xb6NE) 대체판",
+  "source": "brand-facts.md · FITI 시험성적서 · 비공개 처리된 쇼츠(YueKL4Xb6NE) 대체판 · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
     {
-      "text": "이게 가방이냐고요?\n속이 살짝 비치는데?",
+      "text": "이게 에코백이냐고요?\n속이 살짝 비치는데?",
       "image": "../../../assets/ecolever/product-2color.jpg",
       "fit": "cover",
       "motion": "zoomIn",
@@ -27,7 +27,8 @@
       },
       "textBox": {
         "opacity": 0.92
-      }
+      },
+      "sub": ""
     },
     {
       "text": "성글게 짠 원단이라\n결이 그대로 보여요",
@@ -104,7 +105,7 @@
       "textBox": {
         "opacity": 0.92
       },
-      "sub": "가볍게 들고 다니는 가방"
+      "sub": "가볍게 들고 다니는 에코백"
     },
     {
       "text": "로고 인쇄 없이 50장부터",
@@ -127,7 +128,7 @@
       "textBox": {
         "opacity": 0.92
       },
-      "sub": "장당 1칼라 1,000원 · 2칼라 1,200원(부가세 별도)"
+      "sub": "1칼라·2칼라 고르고 문의하면 그날 견적"
     }
   ],
   "outro": "견적·자료 문의",

@@ -3,7 +3,7 @@
   "track": "2w09",
   "topic": "1칼라 vs 2칼라 — 크림톤 단색과 그레이·크림 투톤",
   "trend": "실물 클로즈업 무드형 숏폼 · 자막만으로 · 어쿠스틱",
-  "source": "brand-facts.md · brand-facts.md",
+  "source": "brand-facts.md · brand-facts.md · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
@@ -77,7 +77,7 @@
       "sub": "손잡이 40cm"
     },
     {
-      "text": "장당 1,000원 · 1,200원",
+      "text": "1칼라·2칼라 고르고\n문의하면 그날 견적",
       "image": "../../../assets/ecolever/product-1color.jpg",
       "fit": "cover",
       "motion": "panRight",
@@ -94,7 +94,7 @@
         "x": 0.55,
         "y": 0.95
       },
-      "sub": "로고 인쇄 없이 50장부터 · 부가세 별도"
+      "sub": "로고 인쇄 없이 50개부터"
     }
   ],
   "outro": "견적·자료 문의",
