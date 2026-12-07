@@ -115,7 +115,7 @@ for (const w of WIDTHS) {
     if (w === 384) {
       // 7: 천천히 내리며 그림(옆으로 넘기는 줄 밖 자리는 넘긴 뒤)
       const miss = await ev(`(async () => { document.documentElement.style.scrollBehavior = 'auto'; for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); }
-        for (const r of document.querySelectorAll('.see-row')) { r.scrollIntoView({ block: 'center' }); await new Promise(z => setTimeout(z, 200)); for (let x = 0; x < r.scrollWidth; x += 200) { r.scrollLeft = x; await new Promise(z => setTimeout(z, 150)); } }
+        for (const r of document.querySelectorAll('.see-row, .h-gal')) { r.scrollIntoView({ block: 'center' }); await new Promise(z => setTimeout(z, 200)); for (let x = 0; x < r.scrollWidth; x += 200) { r.scrollLeft = x; await new Promise(z => setTimeout(z, 150)); } }
         await new Promise(r => setTimeout(r, 1500)); return [...document.images].filter(i => i.getBoundingClientRect().width && !(i.complete && i.naturalWidth)).map(i => (i.getAttribute('src') || '').slice(0, 40)); })()`);
       add(p, w, 100, 7, miss.length === 0, `안 뜬 그림 ${miss.length}`, miss.slice(0, 3).join(', '));
       // 8: 단추(제출 제외)를 모두 눌러 보고, 쪽 안 링크(#…)는 가리킬 곳이 있는지

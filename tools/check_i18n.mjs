@@ -63,5 +63,31 @@ for (const L of LANGS) {
     if (BAN.test(v)) errors.push(`[${L}] 쓰지 않는 말: ${JSON.stringify(v)}`);
   }
 }
+// 캐시 버전 검사 (2026-12-07): 번역·CSS를 고치고 ?v= 를 안 올리면 휴대폰에 옛 화면이 7일까지 남음
+{
+  const verOf = s => (/VER = '([^']+)'/.exec(s) || [])[1];
+  const i18nV = s => (/i18n\.js\?v=([0-9a-z]+)/.exec(s) || [])[1];
+  const cssOf = s => (/style\.css\?v=([0-9a-z]+)/.exec(s) || [])[1];
+  const ver = verOf(read('js/i18n.js'));
+  const cssV = new Set();
+  for (const p of PAGES) {
+    const h = read(p);
+    if (i18nV(h) !== ver) errors.push(`캐시 버전 다름: ${p} 의 i18n.js?v=${i18nV(h)} ≠ js/i18n.js VER ${ver}`);
+    cssV.add(cssOf(h));
+  }
+  if (cssV.size > 1) errors.push(`캐시 버전 다름: style.css?v= 가 쪽마다 다름 (${[...cssV].join(', ')})`);
+  const base = process.env.GITHUB_BASE_REF;
+  if (base) {
+    try {
+      const { execSync } = await import('node:child_process');
+      const sh = c => execSync(c, { cwd: new URL('../', import.meta.url), encoding: 'utf8' });
+      sh(`git fetch -q --depth=1 origin ${base}`);
+      const changed = sh('git diff --name-only FETCH_HEAD -- js css').split(/\r?\n/);
+      const old = n => sh(`git show FETCH_HEAD:${n}`);
+      if (changed.some(n => /^js\/i18n\.(en|zh|ja)\.json$/.test(n)) && verOf(old('js/i18n.js')) === ver) errors.push('번역 파일을 고쳤는데 js/i18n.js VER 와 페이지의 i18n.js?v= 를 안 올림');
+      if (changed.includes('css/style.css') && cssOf(old('index.html')) === cssOf(read('index.html'))) errors.push('css/style.css 를 고쳤는데 style.css?v= 를 안 올림');
+    } catch (e) { console.log('캐시 버전 비교 건너뜀: ' + String(e.message).split('\n')[0]); }
+  }
+}
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n언어 검사 실패: ${errors.length}건`); process.exit(1); }
 console.log(`언어 검사 통과: 열쇠 ${found.size - Object.keys(exc).length}개 × ${LANGS.length}개 언어, 예외 ${Object.keys(exc).length}개`);
