@@ -11,3 +11,5 @@ studio/promo/assets/ecolever/model/*
 !studio/promo/assets/ecolever/model/.keep
 studio/promo/assets/ecolever/stock/*
 !studio/promo/assets/ecolever/stock/.keep
+studio/promo/assets/levia/*
+studio/promo/jobs/*levia*/

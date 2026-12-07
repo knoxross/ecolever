@@ -161,7 +161,7 @@ const md = `# ${brand.name || spec.brand} 홍보물 — ${slug}
 - 파일: ${res.map(x => `${x.file} (${x.width}×${x.height}, ${x.duration}초, ${(x.size_bytes / 1e6).toFixed(1)}MB, 검수 ${x.qa && x.qa.ok ? '통과' : '확인 필요'})`).join(' / ')}
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 - ${aiLine}
-${actLine ? '- 3막 요약\n' + actLine + '\n' : ''}
+${chk.kit && chk.kit.status === 'private' ? '- ⛔ 게시 금지 — ' + (chk.kit.reason || '비공개 저장만') + '\n' : ''}${actLine ? '- 3막 요약\n' + actLine + '\n' : ''}
 ## 유튜브 쇼츠 — ${fileOf('shorts')} (표지 cover-shorts.jpg)
 제목: ${adLine}${up.title || ''}
 설명:
@@ -194,9 +194,9 @@ ${lines.slice(1).map(l => '- ' + l).join('\n')}
 (QR 이미지는 글 맨 아래)
 태그: ${tags.map(t => t.slice(1)).join(', ')}
 
-## 틱톡 (계정이 생기면)
+## 틱톡 — @rnk2588 (https://www.tiktok.com/@rnk2588) · ${fileOf('shorts')}
 ${adLine}${lines[0] || ''} ${tags.slice(0, 4).join(' ')}
-`;
+${spec.brand === 'ecolever' ? '1칼라·2칼라 고르고 문의하면 그날 견적 · 프로필 링크\n' : ''}`;
 fs.writeFileSync(path.join(dir, 'caption.md'), md);
 fs.writeFileSync(path.join(outDir, 'caption.md'), md);
 console.log(JSON.stringify({ ok: true, outDir, files: res.map(x => x.file), qa: res.map(x => x.qa && x.qa.ok), durations: res.map(x => x.duration) }));

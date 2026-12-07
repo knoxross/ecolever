@@ -1,0 +1,137 @@
+{
+  "source": "지마당 기사 https://www.gmadang.com/a/n1vv67iu.html · /a/nu383s7.html · /a/n18tktf9.html (은평구·용산구·서대문구 발표)",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "outro": "원문은 지마당에서",
+  "outro_sub": "gmadang.com",
+  "card": {
+    "bg": [
+      "#123A24",
+      "#123A24"
+    ],
+    "bgStyle": "solid",
+    "color": "#FFFFFF"
+  },
+  "logo": {
+    "image": "../../assets/gmadang/icon-192.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/gmadang/og.png",
+    "size": 0.5
+  },
+  "music": {
+    "style": "calm",
+    "meter": "4/4",
+    "bpm": 84,
+    "seed": 1208
+  },
+  "scenes": [
+    {
+      "text": "오늘 우리 동네 3줄",
+      "sub": "12월 8일 · 서울",
+      "duration": 2.4,
+      "transition": "none",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "up",
+      "fontSize": 84,
+      "font": "sans",
+      "bg": [
+        "#0E2A1A",
+        "#1B4A2E"
+      ],
+      "bgStyle": "gradient"
+    },
+    {
+      "text": "아침 · 은평구 한파쉼터 39곳",
+      "sub": "내년 3월 15일까지 · 은평춘당은 주말도",
+      "image": "../../assets/gmadang/d1207/n1vv67iu-0.png",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 58,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.4,
+      "transition": "fade",
+      "energy": 1,
+      "act": 2,
+      "credit": "지마당 AI 작성 · 출처: 은평구 발표",
+      "textBox": {
+        "opacity": 0.92,
+        "dim": 0.4
+      }
+    },
+    {
+      "text": "낮 · 용산 시장·상점가 4곳",
+      "sub": "12월 7~13일 구매 금액 따라 온누리상품권 환급",
+      "image": "../../assets/gmadang/d1207/nu383s7-0.png",
+      "fit": "blur",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 58,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.4,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "credit": "지마당 AI 작성 · 출처: 용산구 발표",
+      "textBox": {
+        "opacity": 0.92,
+        "dim": 0.4
+      }
+    },
+    {
+      "text": "저녁 · 신촌 연세로 400m 경관조명",
+      "sub": "내년 2월 말까지",
+      "image": "../../assets/gmadang/d1207/n18tktf9-0.png",
+      "fit": "blur",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 58,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.4,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "credit": "지마당 AI 작성 · 출처: 서대문구 발표",
+      "textBox": {
+        "opacity": 0.92,
+        "dim": 0.4
+      }
+    }
+  ],
+  "upload": {
+    "title": "오늘 우리 동네 3줄 | 은평 한파쉼터·용산 시장 환급·신촌 경관조명",
+    "hashtags": [
+      "지마당",
+      "서울소식",
+      "우리동네",
+      "은평구",
+      "용산구",
+      "신촌"
+    ],
+    "link": "https://www.gmadang.com/",
+    "source": "은평구·용산구·서대문구 발표(구청 보도자료) · 지마당 AI 작성"
+  },
+  "footer": "발행 (주)알앤케이그린월드",
+  "aspect": "9:16",
+  "platform": "shorts",
+  "export": {
+    "quality": 1080,
+    "fps": 30,
+    "vq": "high",
+    "maxSizeMB": 9.5,
+    "name": "2026-12-07-gmadang-shorts"
+  }
+}

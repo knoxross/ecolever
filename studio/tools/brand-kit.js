@@ -25,11 +25,12 @@ function checkSpec(spec) {
   const kit = kits[spec.brand];
   if (!kit) return { kit: null, errors: [`브랜드 키트가 없습니다: '${spec.brand}' (promo/kits/ 에 ${Object.keys(kits).join('·')})`], fixed: spec };
   if (kit.status === 'blocked') return { kit, errors: [`${kit.name}: 영상 제작 중지 — ${kit.reason}`], fixed: spec };
-  if (kit.status !== 'active') return { kit, errors: [`${kit.name}: 단독 영상 브랜드가 아닙니다 — ${kit.reason || ''}`], fixed: spec };
+  // 'private'(레비아 출시 전): 만들기·비공개 저장은 하되 올릴 문구에 '게시 금지'를 붙임
+  if (!['active', 'private'].includes(kit.status)) return { kit, errors: [`${kit.name}: 단독 영상 브랜드가 아닙니다 — ${kit.reason || ''}`], fixed: spec };
 
   const fixed = JSON.parse(JSON.stringify(spec));
   // 키트 기본값: 로고·회사 한 줄
-  if (!fixed.logo) fixed.logo = { image: '../../' + kit.logo, pos: 'tr', size: 0.09 };
+  if (!fixed.logo && kit.logo) fixed.logo = { image: '../../' + kit.logo, pos: 'tr', size: 0.09 };   // 로고가 없는 키트(레비아 출시 전)는 넣지 않음
   if (fixed.footer === undefined && kit.company_footer) fixed.footer = kit.company_footer;
 
   const ex = fixed.event && kit.exceptions && kit.exceptions[fixed.event];

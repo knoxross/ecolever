@@ -1,1 +1,31 @@
-{ "brand": "levia", "name": "레비아", "status": "blocked", "reason": "출시 전 — 광고 영상을 만들지 않습니다(RNK 총괄 11/24).", "terms": ["레비아", "LEVIA", "levia"] }
+{
+  "brand": "levia",
+  "name": "레비아",
+  "status": "private",
+  "reason": "출시 전 — 만들어 비공개 저장(rnk)만 하고 게시하지 않습니다(정본 12 L-06, 총괄 12/7 C-34).",
+  "terms": [
+    "레비아",
+    "LEVIA",
+    "levia"
+  ],
+  "forbidden": [
+    "커피",
+    "카페인",
+    "효능",
+    "마셔 보니",
+    "마셔보니",
+    "건강에",
+    "몸에 좋",
+    "61.8",
+    "황금비(",
+    "가장 맛있",
+    "완벽한",
+    "출시일",
+    "원산지",
+    "공급사"
+  ],
+  "company_footer": "(주)알앤케이그린월드",
+  "assetDirs": [
+    "assets/levia/"
+  ]
+}

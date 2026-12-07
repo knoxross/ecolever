@@ -2,7 +2,7 @@
 
 - 주제: [창작편 · 스토리 은행 ①] 왜 황금섬유일까? — 목화 + 황금섬유 = 에코레버
 - 활용한 트렌드: 정보형 스토리 숏폼(질문 → 사실 → 우리) · 공식 애니메이션 · 그라데이션 자막 · 실사 마무리
-- 파일: 2026-12-07-ecolever-creative-shorts.mp4 (1080×1920, 20.47초, 7.5MB, 검수 통과)
+- 파일: 2026-12-07-ecolever-creative-shorts.mp4 (1080×1920, 20.47초, 7.4MB, 검수 통과)
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 - AI 사용: 없음 (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)
 - 3막 요약
@@ -59,5 +59,6 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=threads&utm_me
 (QR 이미지는 글 맨 아래)
 태그: 에코백, 황마, 주트, 황금섬유, 에코레버
 
-## 틱톡 (계정이 생기면)
+## 틱톡 — @rnk2588 (https://www.tiktok.com/@rnk2588) · 2026-12-07-ecolever-creative-shorts.mp4
 왜 '황금'섬유일까? #에코백 #황마 #주트 #황금섬유
+1칼라·2칼라 고르고 문의하면 그날 견적 · 프로필 링크

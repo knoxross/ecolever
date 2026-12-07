@@ -62,5 +62,6 @@ https://www.ecolever.co.kr/?utm_source=threads&utm_medium=social&utm_campaign=ug
 (QR 이미지는 글 맨 아래)
 태그: 에코백, 행사굿즈, 단체에코백, 브이로그, 에코레버
 
-## 틱톡 (계정이 생기면)
+## 틱톡 — @rnk2588 (https://www.tiktok.com/@rnk2588) · 2026-12-07-ecolever-ugc-shorts.mp4
 행사 기념품, 서랍에 넣어 두셨죠? #에코백 #행사굿즈 #단체에코백 #브이로그
+1칼라·2칼라 고르고 문의하면 그날 견적 · 프로필 링크
