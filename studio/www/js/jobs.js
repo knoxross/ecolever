@@ -87,6 +87,7 @@ function normalizeJob(raw) {
     if (/^#[0-9a-f]{6}$/i.test(s.formulaColor || '')) look.formulaColor = s.formulaColor;
     if (s.formulaPanel) look.formulaPanel = true;
     if (typeof s.credit === 'string' && s.credit.trim()) look.credit = s.credit.trim().slice(0, 60);   // '자료사진' 표기
+    if (+s.creditSize > 0) look.creditSize = clamp(+s.creditSize, 0.02, 0.06);
     if (+tb.opacity > 0) look.textBgAlpha = clamp(+tb.opacity, 0.3, 1);
     if (+tb.dim > 0) look.textDim = clamp(+tb.dim, 0, 0.7);
     sc.look = look;

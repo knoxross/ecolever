@@ -702,11 +702,15 @@ function drawFormula(clip, local) {
 function drawCredit(clip) {
   const W = canvas.width, H = canvas.height, M = Math.min(W, H);
   ctx.save();
-  ctx.font = `500 ${Math.round(M * 0.026)}px 'Noto Sans KR', sans-serif`;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = M * 0.01;
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fillText(String(clip.credit).slice(0, 60), W * 0.045, H * (H > W ? 0.045 : 0.05));
+  // 휴대폰에서 읽히게(총괄 12/7): 글자 키우고 반투명 검은 띠 위에
+  let fz = Math.round(M * (clip.creditSize || 0.036)); const tx = String(clip.credit).slice(0, 60);
+  ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`;
+  while (ctx.measureText(tx).width > W * 0.76 && fz > M * 0.02) { fz = Math.round(fz * 0.92); ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`; }   // 오른쪽 위 로고와 겹치지 않게
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const x = W * 0.04, y = H * (H > W ? 0.05 : 0.06), tw = ctx.measureText(tx).width;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(x - fz * 0.45, y - fz * 0.8, tw + fz * 0.9, fz * 1.6, fz * 0.5); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.fillText(tx, x, y);
   ctx.restore();
 }
 function drawChecklist(clip, local) {

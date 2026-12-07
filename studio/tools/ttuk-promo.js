@@ -154,14 +154,14 @@ const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·�
 const lines = spec.scenes.map(s => (typeof s === 'string' ? s : s.text || '').replace(/\n/g, ' ')).filter(Boolean);
 const outro = `${(spec.outro || '').replace(/\n/g, ' ')}${spec.outro_sub ? ' · ' + spec.outro_sub : ''}`;
 const fileOf = k => (res.find(x => x.file.endsWith(`-${k}.mp4`)) || {}).file || (fs.existsSync(path.join(outDir, `${slug}-${k}.mp4`)) ? `${slug}-${k}.mp4` : '(없음)');
-const md = `# ${brand.name || spec.brand} 홍보물 — ${slug}
+const md = `${chk.kit && chk.kit.status === 'private' ? '⛔ 게시 금지 — ' + (chk.kit.reason || '비공개 저장만') + '\n\n' : ''}# ${brand.name || spec.brand} 홍보물 — ${slug}
 
 - 주제: ${spec.topic || ''}
 - 활용한 트렌드: ${spec.trend || ''}
 - 파일: ${res.map(x => `${x.file} (${x.width}×${x.height}, ${x.duration}초, ${(x.size_bytes / 1e6).toFixed(1)}MB, 검수 ${x.qa && x.qa.ok ? '통과' : '확인 필요'})`).join(' / ')}
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 - ${aiLine}
-${chk.kit && chk.kit.status === 'private' ? '- ⛔ 게시 금지 — ' + (chk.kit.reason || '비공개 저장만') + '\n' : ''}${actLine ? '- 3막 요약\n' + actLine + '\n' : ''}
+${actLine ? '- 3막 요약\n' + actLine + '\n' : ''}
 ## 유튜브 쇼츠 — ${fileOf('shorts')} (표지 cover-shorts.jpg)
 제목: ${adLine}${up.title || ''}
 설명:
