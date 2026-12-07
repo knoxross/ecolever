@@ -34,6 +34,22 @@ function dg_range(int $n): array {
   return $o;
 }
 
+// 원자료(세그먼트 1단계, 12/7) 하루치: 사람 줄 수 · 쪽 열림 · 세션 수 · 봇 · 직원 · 내부. 한 줄씩 읽고 줄 앞 날짜만 봄(개인정보 없음).
+// 옛 줄(#139 첫 판: 세션 칸 s, 제외 이름 qa)도 같이 셈.
+function dg_events(string $d): array {
+  $o = ['rows' => 0, 'view' => 0, 'sess' => 0, 'bot' => 0, 'staff' => 0, 'inside' => 0, 'on' => false]; $S = [];
+  $f = eco_dir() . '/events-' . substr($d, 0, 7) . '.jsonl.php';
+  if (is_file($f) && ($h = @fopen($f, 'r'))) { $o['on'] = true;
+    while (($l = fgets($h)) !== false) { if ($l === '' || $l[0] !== '{' || substr($l, 6, 10) !== $d) continue; $o['rows']++;
+      $r = json_decode($l, true); if (!is_array($r)) continue; if (($r['ev'] ?? '') === 'view') $o['view']++;
+      $S[(string)($r['v'] ?? '') . '|' . (string)($r['sn'] ?? $r['s'] ?? '')] = 1; }
+    fclose($h); }
+  $o['sess'] = count($S);
+  $x = eco_read_json('evx-' . substr($d, 0, 7));
+  foreach ((array)($x[$d] ?? []) as $k => $n) { $k = $k === 'qa' ? 'inside' : (string)$k; if (isset($o[$k])) $o[$k] += (int)$n; }
+  return $o;
+}
+
 function dg_text(): string {
   $y = dg_range(1); $w = dg_range(7); $pc = fn(int $a, int $b): string => $b > 0 ? round($a * 100 / $b) . '%' : '-';
   $today = date('Y-m-d'); $due = [];
@@ -43,6 +59,9 @@ function dg_text(): string {
   $L[] = '';
   $L[] = '[방문]';
   $L[] = '  어제 ' . $y['uv'] . '명 (신규 ' . $y['nv'] . ') · 최근 7일 ' . $w['uv'] . '명 (하루 평균 ' . round($w['uv'] / 7, 1) . ')';
+  $e = dg_events(date('Y-m-d', strtotime('-1 day')));
+  $L[] = $e['on'] ? '  원자료(세그먼트) 어제 사람 ' . $e['rows'] . '줄 (쪽 열림 ' . $e['view'] . ' · 세션 ' . $e['sess'] . ') · 뺀 쪽 열림: 봇 ' . $e['bot'] . ' · 직원 ' . $e['staff'] . ' · 내부 ' . $e['inside']
+    : '  원자료(세그먼트): 이번 달 파일 아직 없음';
   $L[] = '';
   $L[] = '[첫 화면 · 7일]';
   $L[] = $w['dn'] > 0 ? '  첫 화면에서 나간 비율 ' . $pc($w['top'], $w['dn']) . ' (' . $w['top'] . '/' . $w['dn'] . '명) · 가격 칸까지 내려온 비율 ' . $pc($w['deep'], $w['dn']) . ' (' . $w['deep'] . '/' . $w['dn'] . '명)' : '  아직 자료 없음';
