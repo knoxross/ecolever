@@ -5,7 +5,7 @@
    - 빠짐 검사: node tools/check_i18n.mjs */
 (function(){
   'use strict';
-  var VER = '20261208e', KEY = 'eco_lang';
+  var VER = '20261208f', KEY = 'eco_lang';
   var NAMES = { ko: '한국어', en: 'English', zh: '中文', ja: '日本語' };
   var HTML_LANG = { ko: 'ko', en: 'en', zh: 'zh-Hans', ja: 'ja' };
   var HANGUL = /[ㄱ-ㆎ가-힣]/, NUM = /\d+(?:[.,]\d+)*/g;
