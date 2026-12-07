@@ -8,10 +8,7 @@
     try{
       if(q.get('qa') === '1') localStorage.setItem('eco-qa', '1');
       if(q.get('qa') === '0') localStorage.removeItem('eco-qa');
-      if(localStorage.getItem('eco-qa') === '1'){   // 내부 점검: 원자료에는 안 남기고 '내부 n'으로 수만 셈(12/7)
-        if(navigator.sendBeacon) navigator.sendBeacon('/api/ev.php', new URLSearchParams({ ev: 'view', qa: '1' }));
-        return;
-      }
+      if(localStorage.getItem('eco-qa') === '1') return;
     }catch(e){}
     var send = function(b){
       if(navigator.sendBeacon) navigator.sendBeacon('/api/pv.php', b);
@@ -23,69 +20,6 @@
     try{ if(!localStorage.getItem('eco-v')){ localStorage.setItem('eco-v', '1'); nv = '1'; } }catch(e){}
     var u = [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join('/').slice(0, 80);
     send(new URLSearchParams({ p: location.pathname, r: r, n: nv, u: u }));
-
-    /* 원자료(12/7 세그먼트 1단계): 이벤트 한 줄씩 /api/ev.php 로. 위 합계 기록은 그대로 두고 따로 보냅니다.
-       세션 = 30분 쉬면 새 번호. 들어온 곳(r·u)과 신규/재방문(nv)은 세션 첫 쪽 값을 세션 동안 그대로 씁니다.
-       보내는 것: 이벤트 이름 · 쪽 주소 · 정해 둔 값(x)뿐. 전화번호·주소·문의서에 쓴 글은 보내지 않습니다. */
-    var S = { n: 1, t: 0, nv: 'new', r: r, u: u };
-    try{
-      var now = Date.now(), o = JSON.parse(localStorage.getItem('eco-s') || '{}') || {};
-      if(!o.n || now - (o.t || 0) > 1800000){
-        var gap = o.t ? now - o.t : -1, D = 86400000;
-        var nv2 = gap < 0 ? (nv === '1' ? 'new' : 'old') : gap <= D ? 'r1' : gap <= 7 * D ? 'r7' : gap <= 30 * D ? 'r30' : 'old';
-        S = { n: (o.n || 0) + 1, t: now, nv: nv2, r: r, u: u };
-      } else S = { n: o.n, t: now, nv: o.nv || 'old', r: o.r || '', u: o.u || '' };
-      if(S.n > 9999) S.n = 1;
-      localStorage.setItem('eco-s', JSON.stringify(S));
-    }catch(e){}
-    var rawOnce = {};
-    var raw = function(ev, x, once){
-      if(once){ if(rawOnce[ev]) return; rawOnce[ev] = 1; }
-      try{ S.t = Date.now(); localStorage.setItem('eco-s', JSON.stringify(S)); }catch(e){}
-      var b = new URLSearchParams({ ev: ev, p: location.pathname, r: S.r, u: S.u, s: String(S.n), nv: S.nv, x: x || '' });
-      if(navigator.sendBeacon) navigator.sendBeacon('/api/ev.php', b);
-      else fetch('/api/ev.php', { method: 'POST', body: b, keepalive: true }).catch(function(){});
-    };
-    raw('view');
-    // 스크롤 25·50·75·100%(처음 지날 때 한 번씩), 가이드 글 끝까지 읽음(read_end)
-    var sc = {}, art = /^\/guide\//.test(location.pathname) ? document.querySelector('article') : null;
-    var onScroll = function(){
-      var h = document.documentElement.scrollHeight - innerHeight; if(h <= 0) return;
-      var pc = (scrollY / h) * 100;
-      [25, 50, 75, 100].forEach(function(k){ if(!sc[k] && pc >= (k === 100 ? 97 : k)){ sc[k] = 1; raw('scroll', String(k)); } });
-      if(art && art.getBoundingClientRect().bottom <= innerHeight) raw('read_end', '', true);
-    };
-    addEventListener('scroll', onScroll, { passive: true });
-    // 누름: 전화·메일·카톡·PDF·밖으로 나가는 링크·주요 버튼(cta)·공유
-    var ctaName = function(el){
-      var pk = el.closest('.pick-line'); if(pk) return /^2/.test(pk.getAttribute('data-line') || '') ? 'pick-2c' : 'pick-1c';
-      if(el.closest('[data-cta]')) return el.closest('[data-cta]').getAttribute('data-cta');
-      if(el.closest('#customGo')) return 'custom';
-      if(el.closest('.mobile-cta-quote')) return 'quote-bar';
-      var a = el.closest('a'); if(!a) return '';
-      var h = a.getAttribute('href') || '';
-      if(a.closest('.nav-jump')) return /what-is-ecolever/.test(h) ? 'nav-story' : 'nav-' + h.replace(/^.*#/, '').slice(0, 16);
-      if(/#inquiry$/.test(h)) return a.classList.contains('btn') ? 'quote' : 'quote-link';
-      if(/what-is-ecolever/.test(h)) return 'story';
-      return '';
-    };
-    document.addEventListener('click', function(e){
-      var t = e.target; if(!t || !t.closest) return;
-      var sh = t.closest('[data-share]'); if(sh) return raw('share', sh.getAttribute('data-share'));
-      var a = t.closest('a'), h = a ? a.getAttribute('href') || '' : '';
-      if(h.indexOf('tel:') === 0) return raw('tel');
-      if(h.indexOf('mailto:') === 0) return raw('mail');
-      if(/kakao\.com|kakao\.co\.kr|kakaolink/i.test(h)) return raw('kakao');
-      if(/\.pdf(\?|#|$)/i.test(h)) return raw('pdf', h.split(/[?#]/)[0].split('/').pop());
-      var c = ctaName(t); if(c) return raw('cta', c);
-      if(a && a.host && a.host !== location.host && /^https?:/.test(a.protocol)) return raw('out', a.hostname.replace(/^www\./, ''));
-      if(t.closest('#calcGo, .calc-seg button, .calc-quick button')) raw('calc', '', true);
-    }, true);
-    document.addEventListener('input', function(e){ if(e.target && e.target.id === 'calcQty') raw('calc', '', true); }, true);
-    // 문의서: 첫 칸을 만지면 form_start, 보내기가 끝나 '받았습니다'가 보이면 form_submit
-    var iqf = document.getElementById('inquiryForm'), iqd = document.getElementById('inquiryDone');
-    if(iqf) iqf.addEventListener('focusin', function(){ raw('form_start', 'inquiry', true); }, true);
-    if(iqd && window.MutationObserver) new MutationObserver(function(){ if(!iqd.hidden) raw('form_submit', 'inquiry', true); }).observe(iqd, { attributes: true, attributeFilter: ['hidden'] });
 
     var done = {};
     var ev = function(name){ if(done[name]) return; done[name] = 1; send(new URLSearchParams({ p: location.pathname, e: name })); };
