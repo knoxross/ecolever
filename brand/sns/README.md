@@ -5,7 +5,7 @@
 
 | 플랫폼 | 아이디 | 정리할 것 | 프로필 링크 |
 |---|---|---|---|
-| 인스타그램 | evanross0928 (**유지**, 11/28 대표님 결정) | 표시 이름만 '에코레버 ECOLEVER | 면·황마 에코백' | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
+| 인스타그램 | evanross0928 (**유지**, 11/28 대표님 결정) | 표시 이름만 '에코레버 ECOLEVER \| 면·황마 에코백' | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
 | 틱톡 | rnkr10 (12/7 확인: 계정 없음, 사이트 sameAs·QR에서 뺌. @ecolever 는 다른 회사) | 아이디 확인 대기(대표님 휴대폰 앱, 지시진행표 131) | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
 | 유튜브 | @ecolever (11/27 변경 완료, 옛 @RNK-u9h는 14일간 이동) | @ecolever | https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=profile |
 | 네이버 블로그 | rknox (주소는 그대로) | 블로그명 '에코레버 ECOLEVER' | https://www.ecolever.co.kr/?utm_source=naverblog&utm_medium=social&utm_campaign=profile |
