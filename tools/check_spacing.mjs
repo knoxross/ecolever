@@ -18,7 +18,7 @@ const BROWSER = arg('--browser', process.env.CHROME || ['/usr/bin/google-chrome'
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe']
   .find(p => { try { readFileSync(p, { flag: 'r' }); return true; } catch { return false; } }));
 const PAGES = arg('--only', '') ? arg('--only').split(',') :
-  ['/', '/guide/', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html') && f !== 'index.html').sort().map(f => '/guide/' + f)];
+  ['/', '/custom/', '/guide/', ...readdirSync(new URL('guide/', ROOT)).filter(f => f.endsWith('.html') && f !== 'index.html').sort().map(f => '/guide/' + f)];
 const MEASURE = readFileSync(new URL('tools/spacing-measure.js', ROOT), 'utf8');
 
 const profile = mkdtempSync(join(tmpdir(), 'eco-spacing-'));

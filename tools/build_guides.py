@@ -71,7 +71,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261207c">
+<link rel="stylesheet" href="/css/style.css?v=20261208b">
 <link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
@@ -194,6 +194,8 @@ def main():
     for u, (pub, mod) in static.items():
         assert pub and mod, f"guide/{u}.html 에 Article datePublished·dateModified 가 없습니다"
     home_mod = page_dates(ROOT / "index.html")[1]
+    custom_mod = page_dates(ROOT / "custom" / "index.html")[1]   # 12/8 맞춤·원단 공급 쪽(손으로 만든 쪽)
+    assert custom_mod, "custom/index.html 에 dateModified(WebPage 구조화 데이터)가 없습니다"
     assert home_mod, "index.html 에 dateModified(WebPage 구조화 데이터)가 없습니다"
     idx_mod = max([m["modified"] for m in posts] + [mod for _, mod in static.values()])
     idx_desc = "에코백 단체 주문 전에 볼 가이드 모음. 송년회 기념품, 공공기관·학교·기업 행사, 로고 인쇄, 견적·서류, 납기 역산까지 담당자가 묻는 질문에 답합니다."
@@ -206,7 +208,7 @@ def main():
     (OUT / "index.html").write_text(idx, encoding="utf-8")
 
     # lastmod = 그 쪽을 실제로 고친 날(쪽 안 dateModified 와 같음). 배포 때 다시 만들어도 날짜가 바뀌지 않게 파일에 적힌 날만 씁니다
-    urls = [(f"{SITE}/", home_mod, "1.0"), (f"{SITE}/guide/", idx_mod, "0.8"), (f"{SITE}/guide/faq.html", static["faq"][1], "0.8")] + [(f"{SITE}/guide/{u}.html", static[u][1], "0.8") for u, _, _ in USES] + [(f"{SITE}/guide/{m['slug']}.html", m["modified"], "0.7") for m in posts]
+    urls = [(f"{SITE}/", home_mod, "1.0"), (f"{SITE}/custom/", custom_mod, "0.9"), (f"{SITE}/guide/", idx_mod, "0.8"), (f"{SITE}/guide/faq.html", static["faq"][1], "0.8")] + [(f"{SITE}/guide/{u}.html", static[u][1], "0.8") for u, _, _ in USES] + [(f"{SITE}/guide/{m['slug']}.html", m["modified"], "0.7") for m in posts]
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{p}</priority></url>\n" for u, d, p in urls) + "</urlset>\n", encoding="utf-8")
 

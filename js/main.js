@@ -337,8 +337,8 @@ document.addEventListener('click', function(e){
   if(location.hash === '#privacyBox') window.addEventListener('load', open);
 })();
 
-/* 12/7 ⑦ 맞춤 상담 버튼: 문의서 색상 칸을 '맞춤·원단 상담'으로 (맞춤 쪽 /custom/ 이 공개되면 그쪽으로 바꿈) */
+/* 12/8 ⑦ 맞춤 상담 버튼: 맞춤 쪽(/custom/)으로 감. 누른 수만 셈 */
 (function(){
   var b = document.getElementById('customGo'); if(!b) return;
-  b.addEventListener('click', function(){ var l = document.getElementById('inqLineup'); if(l) l.value = '맞춤·원단 상담'; if(window.gtag) gtag('event', 'custom_pick', { from: 'home' }); });
+  b.addEventListener('click', function(){ if(window.gtag) gtag('event', 'custom_pick', { from: 'home' }); });
 })();

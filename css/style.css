@@ -797,3 +797,12 @@ body{background:var(--paper);color:var(--ink);}
 .h-ci img{width:88px;height:88px;}
 .h-ci p{margin:0;font-size:15px;line-height:1.7;color:var(--ink);}
 .h-ci b{display:block;font-size:16px;font-weight:600;color:#1F5A36;}
+
+/* 12/8 맞춤·원단 공급 쪽(/custom/): 첫 화면과 같은 규칙. 세 갈래는 줄로 나눈 글(그림자·배지 없음, 숫자 없음) */
+.h-h1{font-size:28px;font-weight:600;line-height:1.35;color:var(--ink);}
+.c-tracks{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1080px;}
+.c-tracks li{display:flex;flex-direction:column;padding-top:16px;border-top:1px solid var(--ink);font-size:15px;line-height:1.7;}
+.c-tracks b{font-size:18px;font-weight:600;}
+.c-tracks .c-k{margin-top:8px;font-size:12px;font-weight:600;color:var(--muted);}
+.c-tracks a{margin-top:auto;padding-top:12px;color:var(--moss);font-weight:600;text-decoration:none;}
+@media (max-width:760px){.c-tracks{grid-template-columns:minmax(0,1fr);}}
