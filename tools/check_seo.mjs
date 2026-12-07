@@ -67,7 +67,9 @@ if (BASE) {
     let old; try { old = execFileSync('git', ['show', `${BASE}:${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }); } catch { continue; }
     const h = read(p); if (text(old) === text(h)) continue; changed++;
     const a = modOf(old), b = modOf(h);
-    if (a && b && b <= a) bad.push(`${p}: 화면 글이 바뀌었는데 dateModified 가 그대로(${b}) — 원고 modified 또는 쪽 안 날짜를 고친 날로`);
+    // 같은 날 두 번째로 고친 쪽: 기준(main)에 이미 오늘 날짜가 있으면 더 올릴 수 없으므로 '오늘과 같음'은 통과 (KST)
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if (a && b && (b < a || (b === a && b !== today))) bad.push(`${p}: 화면 글이 바뀌었는데 dateModified 가 그대로(${b}) — 원고 modified 또는 쪽 안 날짜를 고친 날로`);
   }
 }
 
