@@ -128,6 +128,13 @@ const aiUse = (() => {
   if ((spec.scenes || []).some(s => s && typeof s === 'object' && String(s.narration || '').trim()) || (spec.voice && spec.voice.ai) || spec.song) k.push('목소리');
   return k.length ? k.join('·') : '없음';
 })();
+// 3막 요약(컨셉 2-1): 장면에 act 가 있으면 막마다 한 줄(그 막 자막을 이어 붙임)
+const actLine = (() => {
+  const sc = (spec.scenes || []).filter(s => s && typeof s === 'object' && s.act);
+  if (!sc.length) return '';
+  const nm = { 1: '처음', 2: '바뀜', 3: '끝' };
+  return [1, 2, 3].map(a => `  - ${a}막 ${nm[a]}: ${sc.filter(s => +s.act === a).map(s => String(s.text || '').replace(/\n/g, ' ')).filter(Boolean).join(' → ') || '(없음)'}`).join('\n');
+})();
 const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)' : ' → AI 생성 표시 켬(C-35)'}`;
 const lines = spec.scenes.map(s => (typeof s === 'string' ? s : s.text || '').replace(/\n/g, ' ')).filter(Boolean);
 const outro = `${(spec.outro || '').replace(/\n/g, ' ')}${spec.outro_sub ? ' · ' + spec.outro_sub : ''}`;
@@ -139,7 +146,7 @@ const md = `# ${brand.name || spec.brand} 홍보물 — ${slug}
 - 파일: ${res.map(x => `${x.file} (${x.width}×${x.height}, ${x.duration}초, ${(x.size_bytes / 1e6).toFixed(1)}MB, 검수 ${x.qa && x.qa.ok ? '통과' : '확인 필요'})`).join(' / ')}
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 - ${aiLine}
-
+${actLine ? '- 3막 요약\n' + actLine + '\n' : ''}
 ## 유튜브 쇼츠 — ${fileOf('shorts')} (표지 cover-shorts.jpg)
 제목: ${adLine}${up.title || ''}
 설명:
