@@ -513,16 +513,17 @@ html.eco-locked .mobile-cta,html.eco-locked .to-top-btn{display:none !important;
 .jute-list b{display:block;font-size:16.5px;line-height:1.45;margin-bottom:4px;}
 .jute-list p{font-size:15.5px;line-height:1.7;color:var(--body);}
 .jute-list small{display:block;font-size:12.5px;color:var(--taupe);margin-top:6px;}
-/* 가격 */
+/* 칼라 고르기 (가격은 견적으로, E-19 12/7) */
 .price-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--g1);max-width:640px;}
-.price-pair figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+.price-pair figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;}
 .price-pair img{width:100%;height:220px;object-fit:contain;background:#fff;}
 .price-pair figcaption{border-top:1px solid var(--line);padding:10px 12px;font-size:13.5px;color:var(--muted);line-height:1.5;}
 .price-pair figcaption b{display:block;font-size:16px;color:var(--ink);}
+.price-pair figcaption{flex:1;}
+.price-pair .pick-line{width:auto;margin:0 12px 12px;padding:12px 8px;}
 .price-spec{font-size:15px;color:var(--body);}
 .roll-line{font-size:15px;line-height:1.6;color:var(--body);border-left:3px solid var(--moss);padding-left:var(--g1);}
 .roll-line b{color:var(--moss);font-size:16px;}
-#order-guide{margin-bottom:8px;}
 .order-card{padding:18px 18px;gap:6px;}
 .order-qty{font-size:15px;color:var(--body);}
 .order-qty b{font-family:inherit;font-size:20px;}

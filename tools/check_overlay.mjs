@@ -3,7 +3,7 @@
 //   ① 뒤 페이지 scrollY 변화 0  ② 창 위치 변화 0  ③ 닫으면 scrollY 원래 값
 //   ④ 열린 동안 body 잠금(position:fixed — 아이폰 사파리도 막힘) ⑤ 떠 있는 단추(견적·전화, 맨 위로) 안 보임
 //   (대조: 창 없이 같은 방법으로 내리면 화면이 움직이는지 먼저 확인)
-// 을 확인합니다. 페이지 안에서 펼쳐지는 것(개인정보 안내·자주 묻는 질문·영상·가격 계산)은 '창'이 아니라
+// 을 확인합니다. 페이지 안에서 펼쳐지는 것(개인정보 안내·자주 묻는 질문·영상)은 '창'이 아니라
 // 펼칠 때 화면이 튀지 않는지(누른 단추 위치 변화)만 봅니다.
 // 사용: node tools/check_overlay.mjs <사이트 주소> [--width 375] [--browser 경로]
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -26,7 +26,6 @@ const CASES = [
   { kind: 'overlay', name: '서류 크게 보기(통신판매업 신고증)', page: '/', at: '.doc-thumb', open: `document.querySelectorAll('.doc-thumb')[2].click()`, box: '#docLightbox', close: `document.getElementById('docLightbox').click()` },
   { kind: 'inline', name: '개인정보 수집·이용 내용 보기', page: '/', at: '.privacy-toggle', open: `document.querySelector('.privacy-toggle').click()` },
   { kind: 'inline', name: '자주 묻는 질문 펼치기', page: '/', at: '.faq-list summary', open: `document.querySelector('.faq-list summary').click()` },
-  { kind: 'inline', name: '가격 계산(수량 입력)', page: '/', at: '#price-calc input', open: `(() => { const i = document.querySelector('#price-calc input'); i.focus({ preventScroll: true }); i.value = '300'; i.dispatchEvent(new Event('input', { bubbles: true })); })()` },
   { kind: 'inline', name: '영상 재생 단추', page: '/', at: '.yt', open: `document.querySelector('.yt-btn').click()` },
 ];
 

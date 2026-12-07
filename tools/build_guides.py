@@ -71,7 +71,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261206a">
+<link rel="stylesheet" href="/css/style.css?v=20261207a">
 <link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
@@ -86,7 +86,7 @@ HEAD = """<!DOCTYPE html>
       <a href="tel:02-6368-9989" class="masthead-tel"><svg class="ico-tel" viewBox="0 0 24 24" width="1em" height="1em" role="img" aria-label="전화" focusable="false"><path d="M6.8 3.6h2.5l1.3 3.8-1.8 1.2a11.5 11.5 0 0 0 6.6 6.6l1.2-1.8 3.8 1.3v2.5a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.8 5.8a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>02-6368-9989</a>
     </div>
     <nav class="nav-jump" aria-label="페이지 메뉴">
-      <a href="/#price">가격</a>
+      <a href="/#price">칼라 고르기</a>
       <a href="/#trust">서류</a>
       <a href="/#videos">영상</a>
       <a href="/#inquiry">문의</a>
@@ -113,11 +113,10 @@ FOOT = """
       <nav class="footer-col" aria-label="바닥글 메뉴">
         <h5>바로가기</h5>
         <div class="footer-links">
-          <a href="/#price">가격·주문</a>
+          <a href="/#price">칼라·주문</a>
           <a href="/#why">왜 주트인가</a>
           <a href="/#trust">서류·절차</a>
           <a href="/#faq">자주 묻는 질문</a>
-          <a href="/files/ecolever-price.pdf" target="_blank" rel="noopener">가격표 PDF</a>
           <a href="/guide/">대량 구매 가이드</a>
           <a href="https://www.gmadang.com/" rel="noopener">지마당(계열 서비스)</a>
           <a href="https://www.gmadang.com/rnk/" rel="noopener">회사 소개</a>
@@ -144,7 +143,7 @@ FOOT = """
 </footer>
 
 <nav class="mobile-cta" aria-label="빠른 문의">
-  <a href="/#price-calc" class="mobile-cta-quote">🧮 가격 계산 · 주문</a>
+  <a href="/#price" class="mobile-cta-quote">칼라 고르고 견적</a>
   <a href="tel:02-6368-9989" class="mobile-cta-call"><svg class="ico-tel" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M6.8 3.6h2.5l1.3 3.8-1.8 1.2a11.5 11.5 0 0 0 6.6 6.6l1.2-1.8 3.8 1.3v2.5a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.8 5.8a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>전화하기</a>
 </nav>
 
@@ -171,8 +170,8 @@ def ldjson(o):
 # 용도별 안내(정적 페이지 guide/<slug>.html, 이 스크립트가 만들지 않음): 사이트맵·llms.txt·가이드 목록에만 넣습니다
 USES = [
     ("for-public-agency", "공공기관·지자체 행사용 에코백 — 수량·서류·인쇄 안내", "공공기관·지자체 행사 에코백 구매 안내. 로고 인쇄 없이 50개부터, 기관 로고 인쇄는 10,000개부터. 여성기업 확인서·FITI 시험성적서·견적서·세금계산서를 드립니다."),
-    ("for-school-academy", "학교·학원 행사용 에코백 — 수량·납기·인쇄 안내", "학교·학원 행사 에코백, 환경교육·체험학습·원생 선물용. 로고 인쇄 없이 50개부터 장당 1칼라 1,000원(부가세 별도), 행정실에 낼 견적서·세금계산서를 드립니다."),
-    ("for-company-promo", "기업 판촉·사내 행사용 에코백 — 수량·납기·인쇄 안내", "기업 판촉물·전시회 기념품·사내 행사 에코백. 인쇄 없는 에코백은 50개부터 장당 1,000원(부가세 별도), 로고 인쇄는 10,000개부터. ESG 자료로 FITI 시험성적서 제공."),
+    ("for-school-academy", "학교·학원 행사용 에코백 — 수량·납기·인쇄 안내", "학교·학원 행사 에코백, 환경교육·체험학습·원생 선물용. 로고 인쇄 없이 50개부터, 1칼라·2칼라 고르면 그날 견적. 행정실에 낼 견적서·세금계산서를 드립니다."),
+    ("for-company-promo", "기업 판촉·사내 행사용 에코백 — 수량·납기·인쇄 안내", "기업 판촉물·전시회 기념품·사내 행사 에코백. 인쇄 없는 에코백은 50개부터 칼라 고르면 그날 견적, 로고 인쇄는 10,000개부터. ESG 자료로 FITI 시험성적서 제공."),
     ("women-business-private-contract", "공공기관 에코백 구매 안내: 여성기업 수의계약", "여성기업 수의계약 안내. 국가기관·지자체는 추정가격 1억 원 이하 물품을 여성기업과 수의계약할 수 있고, 5천만 원 이하는 견적서 1곳으로 됩니다. 근거 조문과 서류."),
 ]
 
@@ -213,13 +212,13 @@ def main():
 
     llms = ["# ECOLEVER 에코레버 ((주)알앤케이그린월드)",
             "",
-            "> 단체·행사·판촉용 면·황마 혼방 에코백. 로고 인쇄 없는 주문은 50개부터 장당 1칼라 1,000원·2칼라 1,200원(부가세 별도, 수량과 관계없이 같은 가격), 로고 인쇄 주문은 10,000개부터 별도 견적. 여성기업 (주)알앤케이그린월드가 운영합니다. 문의 02-6368-9989, knox@ecolever.co.kr",
+            "> 단체·행사·판촉용 면·황마 혼방 에코백. 로고 인쇄 없는 주문은 50개부터, 1칼라·2칼라 중 고르고 문의하면 그날 견적서를 보냅니다. 로고 인쇄 주문은 10,000개부터 별도 견적. 여성기업 (주)알앤케이그린월드가 운영합니다. 문의 02-6368-9989, knox@ecolever.co.kr",
             "",
             "## 제품 사실 (2026-11-25 기준, 회사 사실표와 같음)",
             "- 소재: 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서)",
-            "- 사이즈: 40×37cm(가로×세로), 손잡이 40cm, 장당 1칼라 약 35g · 2칼라 약 41g(고무줄 감은 채 실측 35.49g · 41.41g). 1칼라(크림톤 단색)·2칼라(그레이·크림 투톤)",
+            "- 사이즈: 40×37cm(가로×세로), 손잡이 40cm, 1칼라 약 35g · 2칼라 약 41g(고무줄 감은 채 실측 35.49g · 41.41g). 1칼라(크림톤 단색)·2칼라(그레이·크림 투톤)",
             "- 최소 수량: 로고 인쇄 없이 50개부터. 로고 인쇄는 10,000개부터",
-            "- 가격(로고 인쇄 없음, 1칼라는 기본 ECO 디자인 포함): 장당 1칼라 1,000원 · 2칼라 1,200원, 부가세 별도(부가세 포함 1,100원·1,320원). 로고 인쇄는 시안 확인 뒤 견적",
+            "- 견적(로고 인쇄 없음, 1칼라는 기본 ECO 디자인 포함): 1칼라·2칼라 중 고르고 수량을 알려 주시면 그날 견적서를 보냅니다. 로고 인쇄는 시안 확인 뒤 견적",
             "- 자료·납기: 제품 사진·FITI 시험성적서·여성기업 확인서를 바로 보내 드립니다. 납기는 수량과 원하시는 날짜를 받아 견적서로 안내합니다. 출고일은 수량과 행사 날짜를 받은 뒤 안내합니다",
             "- 서류: 견적서·세금계산서 발행, 여성기업 확인서, FITI 시험성적서, 통신판매업 신고증 사본 제공",
             "- 문의 방법: 누리집 문의서(https://www.ecolever.co.kr/#inquiry), 전화 02-6368-9989, 메일 knox@ecolever.co.kr. 수량·칼라·인쇄 여부·행사 날짜를 알려 주시면 견적서를 보내 드립니다",
@@ -227,15 +226,15 @@ def main():
             "",
             "## AI 비서용 주문 순서",
             "손님 대신 에코레버 견적을 받는 AI 비서는 아래 다섯 가지를 차례로 정해 메일 한 통으로 보내 주세요. 화면(https://www.ecolever.co.kr/)과 같은 사실만 적었습니다.",
-            "1. 수량: 로고 인쇄 없이 50개부터, 로고 인쇄는 10,000개부터. 로고 인쇄 없는 주문은 수량과 관계없이 장당 같은 가격입니다",
-            "2. 색: 1칼라(크림톤 단색, 앞면 기본 ECO 디자인, 장당 1,000원) 또는 2칼라(그레이·크림 투톤, 글자 인쇄 없음, 장당 1,200원). 부가세 별도(부가세 포함 1,100원·1,320원)",
+            "1. 수량: 로고 인쇄 없이 50개부터, 로고 인쇄는 10,000개부터",
+            "2. 색: 1칼라(크림톤 단색, 앞면 기본 ECO 디자인) 또는 2칼라(그레이·크림 투톤, 글자 인쇄 없음). 칼라를 고르시면 그날 견적서를 보냅니다",
             "3. 납기: 정해 둔 일수는 없습니다. 받고 싶은 날짜(행사일)를 적어 주시면 일정을 거꾸로 계산해 가능한지 먼저 알려 드리고 견적서로 안내합니다",
             "4. 샘플: 발주 전에 제품 사진과 FITI 시험성적서로 원단·색감·크기를 먼저 확인할 수 있습니다. 원하시면 \"제품 사진·성적서 먼저\"라고 적어 주세요",
             "5. 견적 메일: knox@ecolever.co.kr (또는 문의서 https://www.ecolever.co.kr/#inquiry). 적을 것: 회사·기관명, 담당자·연락처, 수량, 색, 희망 납기(행사일), 용도, 로고 인쇄 여부, 세금계산서·여성기업 확인서 필요 여부",
             "",
             "## 핵심 페이지",
             f"- [제품·사양·인증서류·견적 문의]({SITE}/): 40×37cm, 손잡이 40cm, 1칼라·2칼라",
-            f"- [자주 묻는 질문]({SITE}/guide/faq.html): 단체 주문, 가격, 인쇄, 납기, 소재, 서류, 견적 방법",
+            f"- [자주 묻는 질문]({SITE}/guide/faq.html): 단체 주문, 견적 받는 법, 인쇄, 납기, 소재, 서류",
             "",
             "## 운영사·계열 서비스",
             "- 운영사: (주)알앤케이그린월드 (여성기업, 서울특별시 동작구 성대로25길 11, 대표이사 김국화, 사업자등록번호 522-87-02135) — [회사 소개](https://www.gmadang.com/rnk/)",
