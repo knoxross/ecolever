@@ -514,13 +514,27 @@ html.eco-locked .mobile-cta,html.eco-locked .to-top-btn{display:none !important;
 .jute-list p{font-size:15.5px;line-height:1.7;color:var(--body);}
 .jute-list small{display:block;font-size:12.5px;color:var(--taupe);margin-top:6px;}
 /* 칼라 고르기 (가격은 견적으로, E-19 12/7) */
-.price-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--g1);max-width:640px;}
-.price-pair figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;}
-.price-pair img{width:100%;height:220px;object-fit:contain;background:#fff;}
-.price-pair figcaption{border-top:1px solid var(--line);padding:10px 12px;font-size:13.5px;color:var(--muted);line-height:1.5;}
-.price-pair figcaption b{display:block;font-size:16px;color:var(--ink);}
-.price-pair figcaption{flex:1;}
-.price-pair .pick-line{width:auto;margin:0 12px 12px;padding:12px 8px;}
+.price-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--g1);max-width:720px;}
+.price-pair .pick-line{display:flex;flex-direction:column;background:#fff;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s;}
+.price-pair .pick-line:hover,.price-pair .pick-line:focus-visible{border-color:var(--moss);transform:translateY(-2px);}
+.price-pair figure{margin:0;flex:1;display:flex;flex-direction:column;}
+.price-pair img{width:100%;height:260px;object-fit:contain;background:#fff;}
+.price-pair figcaption{flex:1;border-top:1px solid var(--line);padding:12px;font-size:14px;color:var(--muted);line-height:1.5;}
+.price-pair figcaption b{display:block;font-size:18px;color:var(--ink);}
+.price-pair figcaption span{display:block;margin-top:4px;color:var(--body);font-weight:600;}
+.pick-go{display:block;margin:0 12px 12px;padding:12px 8px;border-radius:8px;background:var(--moss);color:#fff;font-weight:700;font-size:14.5px;text-align:center;}
+/* 쓰임 4칸 */
+.use-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g1);}
+.use-card{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.use-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;}
+.use-card figcaption{padding:12px;font-size:15px;font-weight:700;color:var(--ink);}
+.use-note{font-size:13px;color:var(--taupe);}
+/* 서류 4개 · 주문 4단계 */
+.doc-two{grid-template-columns:repeat(2,1fr);max-width:640px;}
+.doc-lead{font-size:15px;line-height:1.7;color:var(--body);}
+.process-four{grid-template-columns:repeat(4,1fr);}
+@media (max-width:980px){.process-four{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:760px){.price-pair img{height:170px;}.use-grid{grid-template-columns:repeat(2,1fr);}.process-four{grid-template-columns:1fr;}}
 .price-spec{font-size:15px;color:var(--body);}
 .roll-line{font-size:15px;line-height:1.6;color:var(--body);border-left:3px solid var(--moss);padding-left:var(--g1);}
 .roll-line b{color:var(--moss);font-size:16px;}
@@ -559,7 +573,6 @@ html.eco-locked .mobile-cta,html.eco-locked .to-top-btn{display:none !important;
   .hero2-bar{padding:14px 0 16px;}
   .jute-layout{grid-template-columns:1fr;}
   .jute-photo{aspect-ratio:16/9;}
-  .price-pair img{height:170px;}
   .order-grid{grid-template-columns:1fr;}
   .video-one{grid-template-columns:1fr;}
   .video-one .yt{max-width:240px;}
