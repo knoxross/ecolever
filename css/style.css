@@ -806,3 +806,17 @@ body{background:var(--paper);color:var(--ink);}
 .c-tracks .c-k{margin-top:8px;font-size:12px;font-weight:600;color:var(--muted);}
 .c-tracks a{margin-top:auto;padding-top:12px;color:var(--moss);font-weight:600;text-decoration:none;}
 @media (max-width:760px){.c-tracks{grid-template-columns:minmax(0,1fr);}}
+/* 12/7 머리 메뉴 오른쪽 끝 이야기 */
+.nav-jump .nav-story{color:#1F5A36;font-weight:600;}
+/* 12/7 위 메뉴 오른쪽 끝 '에코레버란?': 휴대폰 격자에 한 칸 더(네 칸 + 글자 폭 한 칸, 언어 단추가 있으면 그 뒤 한 칸) */
+@media(max-width:760px){
+  .masthead .nav-jump:has(.nav-story){grid-template-columns:repeat(4,1fr) auto;}
+  .masthead .nav-jump.has-lang:has(.nav-story){grid-template-columns:repeat(4,1fr) auto auto;column-gap:0;}
+  .masthead .nav-jump .nav-story{padding-left:6px;padding-right:6px;font-size:14px;}
+}
+/* 12/7 휴대폰: 언어 고르기는 지구본 단추(목록은 그대로 글자), '에코레버란?'은 짧게 '소개' — 320px·글자 130%에서도 메뉴 한 줄 */
+.nav-story .ns-short{display:none;}
+  .nav-jump:has(.nav-story) .ns-long{display:none;}
+  .nav-jump:has(.nav-story) .ns-short{display:inline;}
+  .masthead .nav-jump.has-lang:has(.nav-story) .lang-sel{width:40px;max-width:40px;min-height:36px;padding:0;margin-left:4px;color:transparent;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F5A36' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E") center/20px no-repeat;}
+  .masthead .nav-jump.has-lang:has(.nav-story) .lang-sel option{color:var(--ink);}
