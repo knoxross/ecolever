@@ -8,7 +8,7 @@
 - 3막 요약
   - 1막 처음: 왜 '황금'섬유일까?
   - 2막 바뀜: 목화의 부드러움 → + 황금섬유, 황마 → 줄기 껍질 안쪽의 금빛 섬유
-  - 3막 끝: 다음 날, 어깨로
+  - 3막 끝: 면 85.2 · 황마 10.9 · 레이온 3.9 → 다음 날, 어깨로
 
 ## 유튜브 쇼츠 — 2026-12-07-ecolever-creative-shorts.mp4 (표지 cover-shorts.jpg)
 제목: 왜 '황금'섬유일까? 목화 + 황금섬유 = 에코레버
@@ -17,6 +17,7 @@
 목화의 부드러움
 + 황금섬유, 황마
 줄기 껍질 안쪽의 금빛 섬유
+면 85.2 · 황마 10.9 · 레이온 3.9
 다음 날, 어깨로
 견적·자료 문의 · 고르고 문의하면 그날 견적
 https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_medium=shorts&utm_campaign=daily1207c
@@ -28,6 +29,7 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_me
 · 목화의 부드러움
 · + 황금섬유, 황마
 · 줄기 껍질 안쪽의 금빛 섬유
+· 면 85.2 · 황마 10.9 · 레이온 3.9
 · 다음 날, 어깨로
 
 견적·자료 문의 · 고르고 문의하면 그날 견적
@@ -49,6 +51,7 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=threads&utm_me
 - 목화의 부드러움
 - + 황금섬유, 황마
 - 줄기 껍질 안쪽의 금빛 섬유
+- 면 85.2 · 황마 10.9 · 레이온 3.9
 - 다음 날, 어깨로
 [끝] 견적·자료 문의 · 고르고 문의하면 그날 견적
 링크: https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=naver&utm_medium=social&utm_campaign=daily1207c

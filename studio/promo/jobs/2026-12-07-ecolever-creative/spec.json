@@ -113,13 +113,13 @@
       "credit": "자료사진 · Biswarup Ganguly (CC BY 3.0, Wikimedia)"
     },
     {
-      "text": "",
+      "text": "면 85.2 · 황마 10.9 · 레이온 3.9",
       "image": "../../assets/ecolever/photo/blog-224446897489-02.jpg",
       "fit": "cover",
       "motion": "zoomIn",
       "font": "sans",
       "textBg": true,
-      "fontSize": 66,
+      "fontSize": 58,
       "textPos": "bottom",
       "textAnim": "up",
       "duration": 3.8,
@@ -127,10 +127,10 @@
       "energy": 3,
       "act": 3,
       "textBox": {
-        "opacity": 0.85,
+        "opacity": 0.92,
         "style": "gradient"
       },
-      "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)",
+      "sub": "FITI 시험성적서",
       "formula": [
         "목화",
         "+",

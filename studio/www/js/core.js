@@ -574,13 +574,14 @@ function drawClipBase(clip, local) {
       }
     }
   }
+  // 공식 애니메이션은 자막보다 먼저(그 아래 깔리는 어둡게 효과가 자막을 흐리지 않게)
+  if (Array.isArray(clip.formula) && clip.formula.length) drawFormula(clip, local);
   if ((clip.text || '').trim() || (clip.sub || '').trim()) {
     // 숫자 카운트업: 큰 숫자가 0에서 빠르게 올라가 멈춤 (정보형 영상의 '저장하고 싶은' 순간)
     if (clip.countUp && local < 0.9) { const orig = clip.text; clip.text = countUpText(orig, local / 0.9); drawText(clip, local); clip.text = orig; }
     else drawText(clip, local);
   }
   if (Array.isArray(clip.list) && clip.list.length) drawChecklist(clip, local);
-  if (Array.isArray(clip.formula) && clip.formula.length) drawFormula(clip, local);
   if (clip.credit) drawCredit(clip);
   ctx.restore();
 }
