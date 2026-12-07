@@ -71,6 +71,20 @@ function checkSpec(spec) {
     for (const fp of kit.forbidden_patterns || []) { let re; try { re = new RegExp(fp.re, 'i'); } catch (e) { continue; } const m = String(t).match(re); if (m) errors.push(`금지 표현 '${m[0]}'(${fp.why || fp.re}) — ${where}`); }
   }
   if (up.link && kit.site && !has(up.link, kit.site)) errors.push(`링크가 이 브랜드 사이트가 아닙니다: ${up.link}`);
+  // 3막 스토리(대표님 12/7 "스토리가 있게 만들어라", 컨셉 2-1): 장면에 "act": 1|2|3 을 적으면 순서·첫 막 길이를 검사.
+  //   1 처음(0~4초 문제·궁금증) → 2 바뀜(같은 사람·같은 제품, 장소 이동) → 3 끝(다음 날 장면 + 문의 컷)
+  if (fixed.story || (fixed.scenes || []).some(s => s && s.act)) {
+    const sc = (fixed.scenes || []).filter(s => s && typeof s === 'object');
+    const acts = sc.map(s => +s.act || 0);
+    if (acts.some(a => ![1, 2, 3].includes(a))) errors.push('3막: 모든 장면에 "act": 1·2·3 을 적어 주세요');
+    else {
+      for (const a of [1, 2, 3]) if (!acts.includes(a)) errors.push(`3막: ${a}막 장면이 없습니다`);
+      if (acts.some((a, i) => i && a < acts[i - 1])) errors.push('3막: 막 순서가 1 → 2 → 3 이 아닙니다');
+      const t1 = sc.filter(s => +s.act === 1).reduce((t, s) => t + (+s.duration || 2.6), 0);
+      if (t1 > 4.5) errors.push(`3막: 1막(문제·궁금증)이 ${t1.toFixed(1)}초 — 4초 안쪽으로`);
+      if (!fixed.outro && !sc.filter(s => +s.act === 3).some(s => /문의|견적|구독|소식|확인/.test(String(s.text || '') + String(s.sub || '')))) errors.push('3막: 끝에 문의 컷(끝 화면 또는 문의 문구)이 없습니다');
+    }
+  }
   if (ex && ex.sourceLabel && !(up.source && has(up.source, ex.sourceLabel))) errors.push(`증정 영상은 출처를 '${ex.sourceLabel}'로 표시해야 합니다(upload.source)`);
   // 3) '자연스러움' 기준: 화면 시간의 80% 이상이 실사(사진·영상 전체 화면). 휴대폰·카드 틀 안 사진은 절반만 인정, 글자 화면·끝 화면은 0
   if (fixed.look === 'natural') {
