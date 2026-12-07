@@ -6,7 +6,7 @@
 | 플랫폼 | 지금 | 바꿀 이름 | 프로필 링크 |
 |---|---|---|---|
 | 인스타그램 | evanross0928 | ecolever.official | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
-| 틱톡 | rnkr10 | ecolever | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
+| 틱톡 | rnkr10 (12/7 확인: 계정 없음, 사이트 sameAs·QR에서 뺌. @ecolever 는 다른 회사) | 새 아이디 확인 필요 | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
 | 유튜브 | @ecolever (11/27 변경 완료, 옛 @RNK-u9h는 14일간 이동) | @ecolever | https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=profile |
 | 네이버 블로그 | rknox (주소는 그대로) | 블로그명 '에코레버 ECOLEVER' | https://www.ecolever.co.kr/?utm_source=naverblog&utm_medium=social&utm_campaign=profile |
 
