@@ -85,6 +85,21 @@ if (bad.length) { console.error('❌ 실패:', bad.map(b => b.error).join(' / ')
   const miss = res.flatMap(x => (x.warnings || []).filter(w => /열 수 없음|찾지 못함/.test(String(w))));
   if (miss.length) { console.error('❌ 사진·영상을 열지 못한 장면이 있어 멈춥니다:'); [...new Set(miss)].forEach(w => console.error('   - ' + w)); process.exit(4); }
 }
+// 음량 맞추기("loudness": -15 등, 총괄 기준 -15±1 LUFS): 영상은 그대로 두고 소리만 loudnorm 2단계로 맞춤
+if (isFinite(+spec.loudness) && !args.includes('--caption-only')) {
+  const target = Math.max(-24, Math.min(-10, +spec.loudness));
+  for (const x of res) {
+    const f = path.join(outDir, x.file);
+    const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
+    const js = (m.stderr || '').match(/\{[\s\S]*?"input_i"[\s\S]*?\}/);
+    if (!js) { console.error(`⚠️ ${x.file}: 음량 측정 실패 — 그대로 둠`); continue; }
+    const v = JSON.parse(js[0]);
+    const tmp = f.replace(/\.mp4$/, '.loud.mp4');
+    const r2 = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', f, '-c:v', 'copy', '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11:measured_I=${v.input_i}:measured_TP=${v.input_tp}:measured_LRA=${v.input_lra}:measured_thresh=${v.input_thresh}:offset=${v.target_offset}:linear=true`, '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', tmp]);
+    if (r2.status === 0) { fs.renameSync(tmp, f); x.size_bytes = fs.statSync(f).size; console.error(`🔊 ${x.file}: ${(+v.input_i).toFixed(1)} → ${target} LUFS`); }
+    else console.error(`⚠️ ${x.file}: 음량 맞추기 실패 — 그대로 둠`);
+  }
+}
 
 // 3) 표지 · 장면 확인용 한 장
 const ff = a => spawnSync('ffmpeg', ['-loglevel', 'error', '-y', ...a]);

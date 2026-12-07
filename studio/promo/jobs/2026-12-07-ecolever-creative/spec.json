@@ -1,0 +1,178 @@
+{
+  "brand": "ecolever",
+  "topic": "[창작편 · 스토리 은행 ①] 왜 황금섬유일까? — 목화 + 황금섬유 = 에코레버",
+  "trend": "정보형 스토리 숏폼(질문 → 사실 → 우리) · 공식 애니메이션 · 그라데이션 자막 · 실사 마무리",
+  "source": "주트 스토리 은행(rnk f704af0) · Banglapedia 'Jute' · FITI 시험성적서 · 정본 10 §5 대표 문구 · 자료사진 Wikimedia Commons(출처.md)",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "outro": "견적·자료 문의",
+  "outro_sub": "고르고 문의하면 그날 견적",
+  "card": {
+    "bg": [
+      "#1F2A21",
+      "#1F2A21"
+    ],
+    "bgStyle": "solid",
+    "color": "#EFE9DC"
+  },
+  "logo": {
+    "image": "../../assets/ecolever/symbol-ecolever-light.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/ecolever/qr-instagram.png",
+    "text": "QR · 인스타그램",
+    "size": 0.2
+  },
+  "music": {
+    "style": "acoustic",
+    "meter": "4/4",
+    "bpm": 88,
+    "seed": 12071
+  },
+  "scenes": [
+    {
+      "text": "왜 '황금'섬유일까?",
+      "duration": 2.6,
+      "transition": "none",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "up",
+      "fontSize": 92,
+      "font": "sans",
+      "bg": [
+        "#141A15",
+        "#22301F"
+      ],
+      "bgStyle": "gradient"
+    },
+    {
+      "text": "목화의 부드러움",
+      "image": "../../assets/ecolever/stock/cotton-open.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 66,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 2.6,
+      "transition": "fade",
+      "energy": 1,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.85,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · Alabama Extension (CC0, Wikimedia)"
+    },
+    {
+      "text": "+ 황금섬유, 황마",
+      "image": "../../assets/ecolever/stock/jute-field.jpg",
+      "fit": "cover",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 66,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.0,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.85,
+        "style": "gradient"
+      },
+      "sub": "방글라데시에서 가장 중요한 환금작물 (Banglapedia)",
+      "credit": "자료사진 · ইমন (CC BY 4.0, Wikimedia)"
+    },
+    {
+      "text": "줄기 껍질 안쪽의\n금빛 섬유",
+      "image": "../../assets/ecolever/stock/jute-fibre-kolkata.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 66,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.0,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.85,
+        "style": "gradient"
+      },
+      "sub": "물에 불리고, 손으로 떼어, 햇볕에 말려요",
+      "credit": "자료사진 · Biswarup Ganguly (CC BY 3.0, Wikimedia)"
+    },
+    {
+      "text": "",
+      "image": "../../assets/ecolever/photo/blog-224446897489-02.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 66,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 3.8,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.85,
+        "style": "gradient"
+      },
+      "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)",
+      "formula": [
+        "목화",
+        "+",
+        "황금섬유",
+        "=",
+        "에코레버"
+      ]
+    },
+    {
+      "text": "다음 날, 어깨로",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "fit": "cover",
+      "motion": "none",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 66,
+      "textPos": "bottom",
+      "textAnim": "up",
+      "duration": 2.6,
+      "transition": "fade",
+      "energy": 2,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.85,
+        "style": "gradient"
+      },
+      "start": 10.8
+    }
+  ],
+  "upload": {
+    "title": "왜 '황금'섬유일까? 목화 + 황금섬유 = 에코레버",
+    "hashtags": [
+      "에코백",
+      "황마",
+      "주트",
+      "황금섬유",
+      "에코레버"
+    ],
+    "link": "https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_medium=shorts&utm_campaign=daily1207c",
+    "source": "Banglapedia 'Jute' · FITI 시험성적서 · 자료사진: Alabama Extension(CC0), ইমন(CC BY 4.0), Biswarup Ganguly(CC BY 3.0) — Wikimedia Commons · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}

@@ -9,3 +9,5 @@ studio/promo/assets/ecolever/footage/*
 !studio/promo/assets/ecolever/footage/.keep
 studio/promo/assets/ecolever/model/*
 !studio/promo/assets/ecolever/model/.keep
+studio/promo/assets/ecolever/stock/*
+!studio/promo/assets/ecolever/stock/.keep

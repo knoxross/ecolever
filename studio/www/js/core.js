@@ -580,6 +580,8 @@ function drawClipBase(clip, local) {
     else drawText(clip, local);
   }
   if (Array.isArray(clip.list) && clip.list.length) drawChecklist(clip, local);
+  if (Array.isArray(clip.formula) && clip.formula.length) drawFormula(clip, local);
+  if (clip.credit) drawCredit(clip);
   ctx.restore();
 }
 /* ---------- 글자 화면 배경 (사진 없이도 영상 제작) ---------- */
@@ -647,6 +649,59 @@ function drawTextBackground(clip, t) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 /* ---------- 체크리스트: 항목이 한 줄씩 나타나며 체크 표시가 그려짐 (서류·준비물·조건 정리용) ---------- */
+/* 공식 애니메이션 (창작편): "목화 + 황금섬유 = 에코레버"처럼 낱말·기호가 하나씩 아래에서 올라와 합쳐짐 */
+function drawFormula(clip, local) {
+  const W = canvas.width, H = canvas.height, M = Math.min(W, H);
+  const parts = clip.formula.map(String);
+  const isOp = t => /^[+=×→&]$/.test(t.trim());
+  const step = clamp(+clip.formulaStep || 0.38, 0.15, 1), rise = 0.4;
+  const hl = clip.formulaColor || '#E8C15A';
+  // 화면을 살짝 어둡게 해 글자가 사진 위에서 또렷하게
+  ctx.save(); ctx.fillStyle = `rgba(0,0,0,${clamp(local / 0.4, 0, 1) * 0.38})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  let fs = M * 0.105;
+  const font = n => `800 ${n}px 'Noto Sans KR', sans-serif`;
+  // 한 줄에 다 들어가지 않으면 '=' 앞에서 두 줄로
+  const eq = parts.findIndex(t => t.trim() === '=');
+  let rows = [parts];
+  ctx.font = font(fs);
+  const widthOf = row => row.reduce((a, t, i) => a + ctx.measureText(t).width + (i ? fs * 0.35 : 0), 0);
+  if (widthOf(parts) > W * 0.9 && eq > 0) rows = [parts.slice(0, eq), parts.slice(eq)];
+  while (Math.max(...rows.map(widthOf)) > W * 0.9 && fs > M * 0.04) { fs *= 0.92; ctx.font = font(fs); }
+  const lh = fs * 1.45, cy = H * (clip.formulaY || (H > W ? 0.4 : 0.42));
+  let k = 0;
+  rows.forEach((row, r) => {
+    let x = W / 2 - widthOf(row) / 2;
+    const y = cy - (rows.length - 1) * lh / 2 + r * lh;
+    row.forEach((t, i) => {
+      const idx = k++, t0 = 0.15 + idx * step, a = clamp((local - t0) / rise, 0, 1);
+      const last = idx === parts.length - 1;
+      const w = ctx.measureText(t).width;
+      if (a > 0) {
+        ctx.save();
+        ctx.globalAlpha *= easeOut(a);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.font = font(fs);
+        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = fs * 0.25;
+        ctx.fillStyle = isOp(t) ? hl : last ? (clip.formulaLast || '#FFFFFF') : '#FFFFFF';
+        ctx.fillText(t, x, y + (1 - easeOut(a)) * fs * 0.6);
+        if (last) { ctx.shadowBlur = 0; ctx.fillStyle = hl; ctx.fillRect(x, y + fs * 0.62, w * easeOut(clamp((local - t0 - rise) / 0.35, 0, 1)), fs * 0.09); }
+        ctx.restore();
+      }
+      x += w + fs * 0.35;
+    });
+  });
+}
+/* 자료사진 표기 (무료 라이선스 사진·AI 장면 출처를 화면 왼쪽 위에 작게) */
+function drawCredit(clip) {
+  const W = canvas.width, H = canvas.height, M = Math.min(W, H);
+  ctx.save();
+  ctx.font = `500 ${Math.round(M * 0.026)}px 'Noto Sans KR', sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = M * 0.01;
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillText(String(clip.credit).slice(0, 60), W * 0.045, H * (H > W ? 0.045 : 0.05));
+  ctx.restore();
+}
 function drawChecklist(clip, local) {
   const W = canvas.width, H = canvas.height, sc = Math.min(W, H) / 1080;
   const items = clip.list, n = items.length;
@@ -850,9 +905,17 @@ function drawText(clip, local) {
     ctx.font = textFont(clip, subFs);
     mw = Math.max(mw, ...subLines.map(l => ctx.measureText(l).width));
     const pad = fs * 0.35;
-    ctx.fillStyle = `rgba(0,0,0,${clip.textBgAlpha || 0.55})`;
-    roundRect(TX - mw / 2 - pad * 1.4, y0 - pad, mw + pad * 2.8, blockH + pad * 2, fs * 0.25);
-    ctx.fill();
+    if (clip.textBgStyle === 'gradient' && !side) {
+      // 사진 아래쪽 직선 그라데이션(투명 → 검정 85%) — 회색 상자보다 덜 싸 보이게 (총괄 12/7 견본)
+      const gTop = Math.max(0, y0 - fs * 1.8), gBot = clip.textPos === 'top' ? Math.min(H, y0 + blockH + fs * 1.8) : H;
+      const g = clip.textPos === 'top' ? ctx.createLinearGradient(0, gBot, 0, 0) : ctx.createLinearGradient(0, gTop, 0, H);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${clip.textBgAlpha || 0.85})`);
+      ctx.fillStyle = g; ctx.fillRect(-W, clip.textPos === 'top' ? 0 : gTop, W * 3, clip.textPos === 'top' ? gBot : H - gTop + H);
+    } else {
+      ctx.fillStyle = `rgba(0,0,0,${clip.textBgAlpha || 0.55})`;
+      roundRect(TX - mw / 2 - pad * 1.4, y0 - pad, mw + pad * 2.8, blockH + pad * 2, fs * 0.25);
+      ctx.fill();
+    }
   }
   const drawLines = (ls, size, lineH, startY, color, f) => {
     ctx.font = textFont(Object.assign({}, clip, f ? { font: f } : {}), size);
