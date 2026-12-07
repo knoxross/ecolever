@@ -6,7 +6,7 @@
 | 플랫폼 | 아이디 | 정리할 것 | 프로필 링크 |
 |---|---|---|---|
 | 인스타그램 | evanross0928 (**유지**, 11/28 대표님 결정) | 표시 이름만 '에코레버 ECOLEVER \| 면·황마 에코백' | https://www.ecolever.co.kr/?utm_source=instagram&utm_medium=social&utm_campaign=profile |
-| 틱톡 | rnkr10 (12/7 확인: 계정 없음, 사이트 sameAs·QR에서 뺌. @ecolever 는 다른 회사) | 아이디 확인 대기(대표님 휴대폰 앱, 지시진행표 131) | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
+| 틱톡 | rnk2588 (표시 이름 (주)알앤케이그린월드. 옛 rnkr10 은 계정 없음, @ecolever 는 다른 회사) | **@rnk2588 확정(12/7 대표님 QR)** | https://www.ecolever.co.kr/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
 | 유튜브 | @ecolever (11/27 변경 완료, 옛 @RNK-u9h는 14일간 이동) | @ecolever | https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=profile |
 | 네이버 블로그 | rknox (주소는 그대로) | 블로그명 '에코레버 ECOLEVER' | https://www.ecolever.co.kr/?utm_source=naverblog&utm_medium=social&utm_campaign=profile |
 
@@ -64,5 +64,5 @@
 
 ## 이름을 바꾼 뒤 (에코레버/총괄이 할 일)
 - 인스타는 아이디를 바꾸지 않으므로(11/28 결정) 사이트 링크·sameAs·qr-instagram 은 그대로입니다.
-- 틱톡 새 아이디가 확인되면 Organization JSON-LD의 sameAs에 넣고 QR(qr-tiktok)을 새로 만드는 PR을 냅니다(12/7 #137에서 옛 @rnkr10 을 뺐음).
+- 틱톡은 @rnk2588 확정(12/7 대표님 QR). Organization JSON-LD의 sameAs에 https://www.tiktok.com/@rnk2588 을 넣었습니다. 사이트에 틱톡 QR을 쓰는 곳은 지금 없어 새로 만들지 않았고, 만들 때는 추적 꼬리표 없는 이 주소로 만듭니다(대표님 QR 그림의 공유 링크는 추적값이 붙어 있어 쓰지 않음).
 - 대표님이 바꿨다고 알려 주시면 바로 진행합니다.
