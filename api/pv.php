@@ -10,7 +10,7 @@ $host = strtolower((string)preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_H
 $orig = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
 if ($orig !== '' && strtolower((string)parse_url($orig, PHP_URL_HOST)) !== $host) { http_response_code(403); exit('{}'); }
 $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
-if ($ua === '' || preg_match('/bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|lighthouse/i', $ua)) exit('{"ok":true}');
+if (eco_is_bot($ua)) exit('{"ok":true}');   // 봇 목록은 _lib.php ECO_BOT_RE(12/7 지마당 수준)
 if (!empty($_SERVER['HTTP_X_ECO_QA'])) exit('{"ok":true}');
 
 // 같은 곳에서 10분에 120번까지

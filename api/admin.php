@@ -203,7 +203,7 @@ function dec_metric(string $m, string $a, string $b, string $camp = ''): array {
   for ($t = strtotime($a); $t <= strtotime($b); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $n++;
     if ($m === 'uv') $sum += (int)$x['uv'];
     if ($m === 'ck') $sum += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0);
-    if ($m === 'iq') $sum += (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0);
+    if ($m === 'iq') $sum += (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0) + (int)($x['ev']['mail'] ?? 0);
     if ($m === 'utm' && $camp !== '') foreach ((array)($x['u'] ?? []) as $u => $v) if (strtolower((string)substr((string)strrchr('/' . $u, '/'), 1)) === strtolower($camp)) $sum += (int)$v;
     if ($m === 'top' || $m === 'deep') { $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $den += (int)($g['dn'] ?? 0);
       if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
@@ -225,7 +225,7 @@ function week_stats(): array {
   if ($from === '' || $yd < $from) return $o; if ($a < $from) $a = $from;
   $IQ = []; $IQU = []; foreach (eco_rows('inquiry') as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if ($k >= $a && $k <= $yd) { $IQ[$k] = ($IQ[$k] ?? 0) + 1; $u = strtolower((string)($r['src'] ?? '')); if ($u !== '') { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); $IQU[$c] = ($IQU[$c] ?? 0) + 1; } } }
   for ($t = strtotime($a); $t <= strtotime($yd); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $o['n']++;
-    $o['uv'] += (int)$x['uv']; $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
+    $o['uv'] += (int)$x['uv']; $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0) + (int)($x['ev']['mail'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
     $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0); $o['fs'] += (int)($g['fs'] ?? 0);
     foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
     foreach ((array)($g['q'] ?? []) as $b => $v) $o['q'][$b] = ($o['q'][$b] ?? 0) + (int)$v;
@@ -431,7 +431,7 @@ if ($f === 'visits') {
   $st = [
     ['방문', $uvSum($fFrom, $today), '사이트에 들어온 사람'],
     ['가격 확인', $evSum($fFrom, $today, 'calc') + $evSum($fFrom, $today, 'pdf'), '가격 계산 · 가격표 PDF' . ($evOn ? '' : ' (11/29부터 기록)')],
-    ['문의', $sumRange($IQ, $fFrom, $today) + $evSum($fFrom, $today, 'tel'), '문의서 ' . $sumRange($IQ, $fFrom, $today) . ' · 전화 버튼 ' . $evSum($fFrom, $today, 'tel')],
+    ['문의', $sumRange($IQ, $fFrom, $today) + $evSum($fFrom, $today, 'tel') + $evSum($fFrom, $today, 'mail'), '문의서 ' . $sumRange($IQ, $fFrom, $today) . ' · 전화 버튼 ' . $evSum($fFrom, $today, 'tel') . ' · 메일 버튼 ' . $evSum($fFrom, $today, 'mail')],
     ['견적', $sumRange($QD, $fFrom, $today), '장부에 적은 견적'],
     ['주문', $sumRange($OD, $fFrom, $today), "장부 '주문 확정'"],
   ];
@@ -520,7 +520,7 @@ if ($f === 'visits') {
   $mrows = ''; $prevU = null; $prevA = null; $prevD = 0; $prevK = ''; $T = ['uv' => 0, 'nv' => 0, 'iq' => 0, 'ck' => 0, 'tel' => 0, 'q' => 0, 'o' => 0, 'cn' => 0, 'co' => 0];
   foreach ($MT as $mk => $x) { $uv = (int)($x['uv'] ?? 0); $nv = (int)($x['nv'] ?? 0); $a = $mk . '-01'; $b = date('Y-m-t', strtotime($a));
     $iq = $sumRange($IQ, $a, $b); $q = $sumRange($QD, $a, $b); $o = $sumRange($OD, $a, $b); [$mn, $mo] = $cust($a, $b);
-    $chk = (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $tel = (int)($x['ev']['tel'] ?? 0);
+    $chk = (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $tel = (int)($x['ev']['tel'] ?? 0) + (int)($x['ev']['mail'] ?? 0);
     $md = max(1, (int)($x['days'] ?? 0)); $avg = $uv / $md;
     $cmp = $avgArw($avg, $prevA) . ($prevA !== null && $prevD !== $md ? '<div class="note">' . (int)substr((string)$prevK, 5) . '월 ' . $prevD . '일치 · ' . (int)substr($mk, 5) . '월 ' . $md . '일치라 하루 평균으로 비교</div>' : '');
     $mrows .= '<tr><td class="dk">' . eco_h($mk) . ' (' . (int)($x['days'] ?? 0) . '일)</td>' . $c('방문', $uv, true) . $c('하루 평균', $f1($avg) . '명') . '<td data-l="전월 대비(하루 평균)" style="text-align:right">' . $cmp . '</td>' . $c('합계 차이', '<span class="note">' . ($prevU === null ? '-' : ($uv - $prevU >= 0 ? '+' : '') . ($uv - $prevU)) . '</span>') . $c('신규 방문자', $nv) . $c('재방문', max(0, $uv - $nv)) . $c('문의', $iq) . $c('가격 확인', $chk) . $c('전화', $tel) . $c('견적', $q) . $c('주문', $o) . $c('신규 고객', $mn) . $c('기존 고객', $mo) . '</tr>';
@@ -557,7 +557,7 @@ if ($f === 'visits') {
     $nd = $from <= $yd ? (int)round((strtotime($yd) - strtotime($from)) / 86400) + 1 : 0;   // 다 끝난 날 수 = 자료 n일치
     $dayv = function (string $k) use ($IQ): array { $x = pv_day($k); $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $dn = (int)($g['dn'] ?? 0);
       $deep = 0; foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
-      return ['uv' => (int)$x['uv'], 'nv' => (int)$x['nv'], 'ck' => (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0), 'iq' => (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0), 'dn' => $dn, 'top' => (int)($dp['top'] ?? 0), 'deep' => $deep]; };
+      return ['uv' => (int)$x['uv'], 'nv' => (int)$x['nv'], 'ck' => (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0), 'iq' => (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0) + (int)($x['ev']['mail'] ?? 0), 'dn' => $dn, 'top' => (int)($dp['top'] ?? 0), 'deep' => $deep]; };
     // a일 전부터 b일 전까지(어제 기준) 합계와 그 안에 자료가 있는 날 수
     $win = function (int $a, int $b) use ($dayv, $from, $yd): array { $s = ['uv' => 0, 'nv' => 0, 'ck' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'n' => 0];
       for ($i = $a; $i <= $b; $i++) { $k = date('Y-m-d', strtotime($yd . " -$i day")); if ($k < $from) break; foreach ($dayv($k) as $kk => $vv) $s[$kk] += $vv; $s['n']++; } return $s; };
@@ -668,13 +668,13 @@ if ($f === 'visits') {
   if ($vw === 'day') page('방문 리포트 · 일별', $head . '<h2>최근 14일 방문 · 문의</h2>' . $bars . '<h2>일별 (최근 14일)</h2>' . $daily . $dl);
   $cvRow('누계 (' . (int)$GT['days'] . '일)', (int)$T['uv'], (int)$T['ck'], (int)$T['iq'] + (int)$T['tel'], (int)$T['q'], (int)$T['o'], true);
   $conv = '<div class="wrap lab"><table><tr><th>월</th><th>방문</th><th>가격 확인</th><th>문의</th><th>견적</th><th>주문</th><th>문의→주문</th></tr>' . $cvRows . '</table></div>'
-    . '<p class="note">괄호 안 % = 그달 방문한 사람 중 그 단계까지 온 비율. 문의 = 문의서 + 전화 버튼. 가격 확인·전화는 11/29부터 기록합니다.</p>';
+    . '<p class="note">괄호 안 % = 그달 방문한 사람 중 그 단계까지 온 비율. 문의 = 문의서 + 전화 버튼 + 메일 버튼. 가격 확인·전화는 11/29부터 기록합니다.</p>';
   if ($vw === 'month') page('방문 리포트 · 월별', $head . '<h2>월별 · 누계</h2>' . $monthly . '<h2>월별 단계 전환율 (방문 → 가격 확인 → 문의 → 견적 → 주문)</h2>' . $conv . $dl);
   page('방문 리포트', $head
     . '<h2>오늘 한눈에</h2>' . $cards . ($range !== '' ? '<div class="cards" style="margin-top:8px">' . $range . '</div>' : '')
     . '<h2>고객 (이번 달)</h2>' . $custCards
     . '<h2>손님이 주문까지 가는 흐름 <span class="note">(' . eco_h($fLab) . ')</span></h2>' . $funnel
-    . '<p class="note">쇼핑몰의 "방문 → 장바구니 → 결제"와 같은 흐름입니다. 각 단계 숫자 = 그 단계까지 온 사람·건수. 방문의 % = 방문한 사람 중 그 단계까지 온 비율, 앞 단계의 % = 바로 앞 단계 중 몇 %가 다음으로 왔는지. 문의 = 문의서 + 전화 버튼. 달마다 전환율은 <a href="?f=visits&v=month">월별</a> 탭.</p>'
+    . '<p class="note">쇼핑몰의 "방문 → 장바구니 → 결제"와 같은 흐름입니다. 각 단계 숫자 = 그 단계까지 온 사람·건수. 방문의 % = 방문한 사람 중 그 단계까지 온 비율, 앞 단계의 % = 바로 앞 단계 중 몇 %가 다음으로 왔는지. 문의 = 문의서 + 전화 버튼 + 메일 버튼. 달마다 전환율은 <a href="?f=visits&v=month">월별</a> 탭.</p>'
     . '<h2>최근 14일 방문 · 문의</h2>' . $bars
     . '<div class="two"><div><h2>들어온 경로</h2>' . $srcT . '</div><div><h2>많이 본 화면 5개</h2>' . $pgT . $dvLine . '</div></div>'
     . '<p class="note">날짜마다 숫자는 <a href="?f=visits&v=day">일별</a>, 달마다 숫자는 <a href="?f=visits&v=month">월별</a> 탭에서 봅니다. <b>내부 접속 제외:</b> 대표님·총괄 휴대폰과 PC에서 <a href="https://www.ecolever.co.kr/?qa=1" target="_blank" rel="noopener">ecolever.co.kr/?qa=1</a> 을 한 번 열어 두면 그 기기는 숫자에서 빠집니다(기기마다 한 번).</p>' . $dl);
