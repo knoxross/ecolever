@@ -43,8 +43,10 @@ $r = [
   'ref'     => preg_match('/^[a-z0-9.-]{1,80}$/', strtolower((string)($d['ref'] ?? ''))) ? strtolower((string)$d['ref']) : '',   // 처음 들어온 사이트
 ];
 
-if ($r['company'] === '' || $r['name'] === '') out(422, ['ok' => false, 'error' => 'required']);
-if (strlen((string)preg_replace('/\D/', '', $r['phone'])) < 9) out(422, ['ok' => false, 'error' => 'phone']);
+// 12/7 전면 수정(설계서): 문의서는 소속 + 연락처(전화번호나 메일 하나). 담당자 이름은 받지 않아도 됩니다.
+if ($r['company'] === '') out(422, ['ok' => false, 'error' => 'required']);
+if ($r['email'] === '' && strlen((string)preg_replace('/\D/', '', $r['phone'])) < 9) out(422, ['ok' => false, 'error' => 'phone']);
+if ($r['phone'] !== '' && strlen((string)preg_replace('/\D/', '', $r['phone'])) < 9) out(422, ['ok' => false, 'error' => 'phone']);
 if ($r['email'] !== '' && !filter_var($r['email'], FILTER_VALIDATE_EMAIL)) out(422, ['ok' => false, 'error' => 'email']);
 if ($r['qty'] !== '' && !preg_match('/^\d{1,9}$/', $r['qty'])) $r['qty'] = '';
 if ($r['due'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $r['due'])) $r['due'] = '';
@@ -63,7 +65,7 @@ $qtyTxt = $r['qty'] !== '' ? number_format((int)$r['qty']) . '개' : '수량 미
 $lines = [
   '새 견적 문의가 들어왔습니다.', '',
   '접수 번호: ' . $id, '접수 시각: ' . $row['at'], '',
-  '회사·기관: ' . $r['company'], '담당자: ' . $r['name'], '연락처: ' . $r['phone'], '이메일: ' . ($r['email'] ?: '(없음)'),
+  '회사·기관: ' . $r['company'], '담당자: ' . ($r['name'] ?: '-'), '연락처: ' . ($r['phone'] ?: '(없음)'), '이메일: ' . ($r['email'] ?: '(없음)'),
   '라인업: ' . ($r['lineup'] ?: '-'), '사이즈: ' . ($r['size'] ?: '-'), '수량: ' . $qtyTxt, '희망 납기: ' . ($r['due'] ?: '-'), '용도: ' . ($r['use'] ?: '-'),
   '로고 인쇄: ' . ($r['print'] ?: '-'), '자료(사진·성적서) 요청: ' . ($r['sample'] ? '예' : '아니오'), '',
   '문의 내용:', $r['msg'] !== '' ? $r['msg'] : '(내용 없음)', '',

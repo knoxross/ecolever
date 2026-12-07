@@ -63,9 +63,9 @@ $ev = (string)($_POST['e'] ?? '');
 // 소비자 심리 신호(12/2): q = 가격 계산기 수량 구간, z = 가장 오래 본 구역(+구역별 초), fs = 문의서 쓰기 시작, fa = 그만둔 칸.
 // 정해 둔 값만 받고, 같은 사람은 하루 한 번만 셉니다. 일별 기록의 'sig'에 묶음 숫자로만 쌓습니다.
 const ECO_SIG = ['q' => ['lt50', '50', '51-99', '100', '101-299', '300', '301-499', '500-999', '1000', '1001-2999', '3000-4999', '5000-9999', '10000+'],
-  'z' => ['top', 'price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'], 'fs' => ['1'],
-  'd' => ['top', 'price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'],                       // 가장 깊이 내려온 구역(12/2)
-  'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'use', 'print', 'msg', 'sample', 'agree', 'submit']];
+  'z' => ['top', 'price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'], 'fs' => ['1'],
+  'd' => ['top', 'price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'],                       // 가장 깊이 내려온 구역(12/2)
+  'fa' => ['company', 'name', 'phone', 'email', 'lineup', 'size', 'qty', 'due', 'use', 'print', 'msg', 'sample', 'contact', 'docs', 'agree', 'submit']];
 $sv = (string)($_POST['v'] ?? '');
 if ($ev !== '' && !in_array($ev, ECO_EVENTS, true) && !(isset(ECO_SIG[$ev]) && in_array($sv, ECO_SIG[$ev], true))) exit('{"ok":true}');
 

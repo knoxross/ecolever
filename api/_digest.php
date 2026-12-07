@@ -25,7 +25,7 @@ function dg_range(int $n): array {
     $o['uv'] += (int)$x['uv']; $o['nv'] += (int)$x['nv'];
     $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
     $g = (array)$x['sig']; $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0);
-    foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
+    foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
     foreach ((array)$x['u'] as $u => $v) { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); if ($c === '') continue;
       $o['camp'][$c] = ($o['camp'][$c] ?? ['v' => 0, 'q' => 0]); $o['camp'][$c]['v'] += (int)$v; }
     foreach ((array)($IQC[$k] ?? []) as $c => $v) { $o['camp'][$c] = ($o['camp'][$c] ?? ['v' => 0, 'q' => 0]); $o['camp'][$c]['q'] += (int)$v; }

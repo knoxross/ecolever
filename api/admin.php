@@ -206,7 +206,7 @@ function dec_metric(string $m, string $a, string $b, string $camp = ''): array {
     if ($m === 'iq') $sum += (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0);
     if ($m === 'utm' && $camp !== '') foreach ((array)($x['u'] ?? []) as $u => $v) if (strtolower((string)substr((string)strrchr('/' . $u, '/'), 1)) === strtolower($camp)) $sum += (int)$v;
     if ($m === 'top' || $m === 'deep') { $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $den += (int)($g['dn'] ?? 0);
-      if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
+      if ($m === 'top') $num += (int)($dp['top'] ?? 0); else foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $num += (int)($dp[$z] ?? 0); } }
   if ($m === 'top' || $m === 'deep') return [$den > 0 ? round($num * 100 / $den, 1) : null, $n];
   return [$n > 0 ? round($sum / $n, 2) : null, $n];
 }
@@ -227,7 +227,7 @@ function week_stats(): array {
   for ($t = strtotime($a); $t <= strtotime($yd); $t += 86400) { $k = date('Y-m-d', $t); $x = pv_day($k); $o['n']++;
     $o['uv'] += (int)$x['uv']; $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
     $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0); $o['fs'] += (int)($g['fs'] ?? 0);
-    foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
+    foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
     foreach ((array)($g['q'] ?? []) as $b => $v) $o['q'][$b] = ($o['q'][$b] ?? 0) + (int)$v;
     foreach ((array)($g['fa'] ?? []) as $b => $v) $o['fa'][$b] = ($o['fa'][$b] ?? 0) + (int)$v;
     foreach ((array)($x['u'] ?? []) as $u => $v) { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); if ($c === '') continue; $o['camp'][$c] = ($o['camp'][$c] ?? ['v' => 0, 'q' => 0]); $o['camp'][$c]['v'] += (int)$v; } }
@@ -556,7 +556,7 @@ if ($f === 'visits') {
     $yd = date('Y-m-d', strtotime('-1 day'));                       // 비교는 다 끝난 날(어제)까지
     $nd = $from <= $yd ? (int)round((strtotime($yd) - strtotime($from)) / 86400) + 1 : 0;   // 다 끝난 날 수 = 자료 n일치
     $dayv = function (string $k) use ($IQ): array { $x = pv_day($k); $g = (array)($x['sig'] ?? []); $dp = (array)($g['dp'] ?? []); $dn = (int)($g['dn'] ?? 0);
-      $deep = 0; foreach (['price', 'see', 'why', 'trust', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
+      $deep = 0; foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $deep += (int)($dp[$z] ?? 0);
       return ['uv' => (int)$x['uv'], 'nv' => (int)$x['nv'], 'ck' => (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0), 'iq' => (int)($IQ[$k] ?? 0) + (int)($x['ev']['tel'] ?? 0), 'dn' => $dn, 'top' => (int)($dp['top'] ?? 0), 'deep' => $deep]; };
     // a일 전부터 b일 전까지(어제 기준) 합계와 그 안에 자료가 있는 날 수
     $win = function (int $a, int $b) use ($dayv, $from, $yd): array { $s = ['uv' => 0, 'nv' => 0, 'ck' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'n' => 0];
@@ -733,7 +733,7 @@ if ($f === 'team') {
 // ---- 이번 주 시사점 3줄 + 다음 행동 3개(자동 초안) + 첫 랜딩 실험 제안 ----
 function week_box(): string {
   $w = week_stats(); $n = $w['n']; $pc = fn(int $a, int $b): string => $b > 0 ? round($a * 100 / $b) . '%' : '-';
-  $FA = ['company' => '회사명', 'name' => '담당자', 'phone' => '전화번호', 'email' => '이메일', 'lineup' => '라인업', 'size' => '사이즈', 'qty' => '수량', 'due' => '납기', 'use' => '용도', 'print' => '로고 인쇄', 'msg' => '문의 내용', 'sample' => '샘플 요청', 'agree' => '개인정보 동의', 'submit' => '보내기 버튼'];
+  $FA = ['company' => '회사명', 'name' => '담당자', 'phone' => '전화번호', 'email' => '이메일', 'lineup' => '라인업', 'size' => '사이즈', 'qty' => '수량', 'due' => '납기', 'use' => '용도', 'print' => '로고 인쇄', 'msg' => '문의 내용', 'sample' => '샘플 요청', 'contact' => '연락처(전화·메일)', 'docs' => '서류 필요', 'agree' => '개인정보 동의', 'submit' => '보내기 버튼'];
   $iqt = $w['iq'] + $w['tel']; $steps = [['방문 → 가격 확인', $w['ck'], $w['uv']], ['가격 확인 → 문의', $iqt, max(1, $w['ck'])]];
   usort($steps, fn($a, $b) => ($a[1] / max(1, $a[2])) <=> ($b[1] / max(1, $b[2]))); $low = $steps[0];
   $L1 = '흐름: 방문 ' . $w['uv'] . '명 → 가격 확인 ' . $w['ck'] . '명(' . $pc($w['ck'], $w['uv']) . ') → 문의 ' . $iqt . '건(방문의 ' . $pc($iqt, $w['uv']) . '). 가장 크게 빠지는 곳: ' . $low[0] . '.';
