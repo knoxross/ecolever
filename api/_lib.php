@@ -9,6 +9,10 @@ date_default_timezone_set('Asia/Seoul');
 // data/.htaccess 의 접근 차단과 함께 두 겹으로 막습니다.
 const ECO_GUARD = "<?php http_response_code(404); exit; ?>\n";
 
+// 검색 로봇·자동 브라우저(12/7 지마당 목록과 같게: playwright·puppeteer·electron·pagespeed·gtmetrix 추가). pv.php·ev.php 가 같이 씁니다.
+const ECO_BOT_RE = '/bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|playwright|puppeteer|electron|lighthouse|pagespeed|gtmetrix/i';
+function eco_is_bot(string $ua): bool { return $ua === '' || (bool)preg_match(ECO_BOT_RE, $ua); }
+
 function eco_dir(): string {
   $d = dirname(__DIR__) . '/data';
   if (!is_dir($d)) @mkdir($d, 0750, true);

@@ -1,0 +1,25 @@
+# 원자료 관문(대표님 12/7 세그먼트 분석 1단계): api/ev.php 가 남기는 원자료 줄에 IP·이메일·전화·한글(이름·회사명)·UA 원문이 없는지,
+# 칸이 정해 둔 12개뿐인지, 봇(playwright·puppeteer·HeadlessChrome 등)과 내부 점검이 원자료에 안 남고 수만 늘어나는지 봅니다.
+# 손으로 재기: php -S 127.0.0.1:8080 후 node tools/check_events.mjs http://127.0.0.1:8080
+name: events-check
+on:
+  pull_request:
+    paths: ['api/**', 'js/pv.js', 'tools/check_events.mjs', '.github/workflows/events-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PHP 문법
+        run: for f in api/*.php; do php -l "$f" || exit 1; done
+      - name: 사이트 띄우기
+        run: |
+          php -S 127.0.0.1:8080 >/dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ >/dev/null && break; sleep 0.5; done
+      - name: 원자료 관문
+        run: node tools/check_events.mjs http://127.0.0.1:8080

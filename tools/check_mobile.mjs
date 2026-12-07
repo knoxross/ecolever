@@ -36,8 +36,8 @@ ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) 
   if (!d.method) return; events.push(d.method);
   if (d.method === 'Runtime.exceptionThrown') errors.push('JS 오류: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n')[0].slice(0, 120));
   if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + d.params.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 120));
-  // 방문 기록(api/pv.php)의 429는 같은 방문자 10분 120번 제한이 정상 동작한 것(검사가 100번 넘게 열기 때문)이라 오류로 세지 않음
-  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/youtube|ytimg|google|doubleclick|gstatic/.test(d.params.entry.url || '') && !(/\/api\/pv\.php/.test(d.params.entry.url || '') && /429/.test(d.params.entry.text || ''))) errors.push('불러오기 오류: ' + (d.params.entry.url || d.params.entry.text).slice(0, 120));
+  // 방문 기록(api/pv.php·ev.php)의 429는 같은 방문자 10분 120번(ev.php 300번) 제한이 정상 동작한 것(검사가 100번 넘게 열기 때문)이라 오류로 세지 않음
+  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/youtube|ytimg|google|doubleclick|gstatic/.test(d.params.entry.url || '') && !(/\/api\/(pv|ev)\.php/.test(d.params.entry.url || '') && /429/.test(d.params.entry.text || ''))) errors.push('불러오기 오류: ' + (d.params.entry.url || d.params.entry.text).slice(0, 120));
 };
 const send = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
 const ev = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result.result.value; };

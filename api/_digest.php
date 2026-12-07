@@ -15,7 +15,7 @@ function dg_day(string $d): array {
 
 // 어제까지 n일 묶음 숫자
 function dg_range(int $n): array {
-  $o = ['days' => 0, 'uv' => 0, 'nv' => 0, 'ck' => 0, 'tel' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'camp' => []];
+  $o = ['days' => 0, 'uv' => 0, 'nv' => 0, 'ck' => 0, 'tel' => 0, 'mail' => 0, 'iq' => 0, 'dn' => 0, 'top' => 0, 'deep' => 0, 'camp' => []];
   $IQ = []; $IQC = [];
   foreach (eco_rows('inquiry') as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if ($k === '') continue; $IQ[$k] = ($IQ[$k] ?? 0) + 1;
     $u = strtolower((string)($r['src'] ?? '')); if ($u !== '') { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); $IQC[$k][$c] = ($IQC[$k][$c] ?? 0) + 1; } }
@@ -23,7 +23,7 @@ function dg_range(int $n): array {
     $k = date('Y-m-d', strtotime("-$i day")); $x = dg_day($k);
     if ((int)$x['uv'] > 0 || !empty($x['sig'])) $o['days']++;
     $o['uv'] += (int)$x['uv']; $o['nv'] += (int)$x['nv'];
-    $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
+    $o['ck'] += (int)($x['ev']['calc'] ?? 0) + (int)($x['ev']['pdf'] ?? 0); $o['tel'] += (int)($x['ev']['tel'] ?? 0); $o['mail'] += (int)($x['ev']['mail'] ?? 0); $o['iq'] += (int)($IQ[$k] ?? 0);
     $g = (array)$x['sig']; $dp = (array)($g['dp'] ?? []); $o['dn'] += (int)($g['dn'] ?? 0); $o['top'] += (int)($dp['top'] ?? 0);
     foreach (['price', 'fabric', 'why', 'see', 'trust', 'custom', 'videos', 'faq', 'inquiry'] as $z) $o['deep'] += (int)($dp[$z] ?? 0);
     foreach ((array)$x['u'] as $u => $v) { $c = (string)substr((string)strrchr('/' . $u, '/'), 1); if ($c === '') continue;
@@ -49,7 +49,7 @@ function dg_text(): string {
   $L[] = '';
   $L[] = '[행동]';
   $L[] = '  가격 확인(계산기·가격표 PDF) 어제 ' . $y['ck'] . ' · 7일 ' . $w['ck'] . ' (방문의 ' . $pc($w['ck'], $w['uv']) . ')';
-  $L[] = '  문의서 어제 ' . $y['iq'] . ' · 7일 ' . $w['iq'] . ' / 전화 버튼 어제 ' . $y['tel'] . ' · 7일 ' . $w['tel'];
+  $L[] = '  문의서 어제 ' . $y['iq'] . ' · 7일 ' . $w['iq'] . ' / 전화 버튼 어제 ' . $y['tel'] . ' · 7일 ' . $w['tel'] . ' / 메일 버튼 어제 ' . $y['mail'] . ' · 7일 ' . $w['mail'];
   $L[] = '';
   $L[] = '[캠페인별 방문 · 7일 (utm, 많은 순)]';
   if (!$w['camp']) $L[] = '  utm 주소로 온 방문 없음';
