@@ -2,8 +2,9 @@
 
 - 주제: 송년회·워크숍 기념품 — 받자마자 서랍행 말고 다시 드는 가방
 - 활용한 트렌드: 실물 클로즈업 무드형 숏폼 · 자막만으로 · 어쿠스틱
-- 파일: 2w-14-ecolever-shorts.mp4 (1080×1920, 18.15초, 8.1MB, 검수 통과) / 2w-14-ecolever-feed.mp4 (1080×1350, 18.15초, 8.2MB, 검수 통과) / 2w-14-ecolever-wide.mp4 (1920×1080, 18.15초, 14.7MB, 검수 통과)
+- 파일: 2w-14-ecolever-shorts.mp4 (1080×1920, 18.15초, 8.1MB, 검수 통과)
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
+- AI 사용: 없음 (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)
 
 ## 유튜브 쇼츠 — 2w-14-ecolever-shorts.mp4 (표지 cover-shorts.jpg)
 제목: 송년회·워크숍 기념품 | 다시 드는 에코백, 50장부터
@@ -18,7 +19,7 @@ https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=2w
 출처: brand-facts.md · 음악: 영상뚝딱 자체 작곡
 #송년회 #워크숍 #기념품 #Shorts
 
-## 인스타그램 — 릴스 2w-14-ecolever-shorts.mp4 · 피드 2w-14-ecolever-feed.mp4 (표지 cover-feed.jpg)
+## 인스타그램 — 릴스 2w-14-ecolever-shorts.mp4 · 피드 (없음) (표지 cover-feed.jpg)
 송년회 기념품, 올해는 뭘로 하죠?
 · 받자마자 서랍행 말고
 · 40×37cm · 약 70g
@@ -31,16 +32,16 @@ https://www.ecolever.co.kr/?utm_source=youtube&utm_medium=social&utm_campaign=2w
 
 #송년회 #워크숍 #기념품 #행사굿즈 #단체에코백
 
-## 스레드 — 2w-14-ecolever-shorts.mp4 또는 2w-14-ecolever-feed.mp4
+## 스레드 — 2w-14-ecolever-shorts.mp4 또는 (없음)
 송년회 기념품, 올해는 뭘로 하죠? 받자마자 서랍행 말고 40×37cm · 약 70g
 https://www.ecolever.co.kr/?utm_source=threads&utm_medium=social&utm_campaign=2w14-ecolever
 출처: brand-facts.md · 음악: 영상뚝딱 자체 작곡
 주제 태그 1개: #송년회
 
-## 네이버 블로그 — 2w-14-ecolever-wide.mp4 (16:9, 글 중간에 넣기)
+## 네이버 블로그 — (없음) (16:9, 글 중간에 넣기)
 제목: 송년회·워크숍 기념품 | 다시 드는 에코백, 50장부터
 [본문 첫 줄] 송년회 기념품, 올해는 뭘로 하죠?
-[사진·영상] 2w-14-ecolever-wide.mp4
+[사진·영상] (없음)
 - 받자마자 서랍행 말고
 - 40×37cm · 약 70g
 - 로고 인쇄 없이 50장부터

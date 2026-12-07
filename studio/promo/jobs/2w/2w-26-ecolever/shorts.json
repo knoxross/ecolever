@@ -1,11 +1,11 @@
 {
   "track": "2w26",
-  "source": "brand-facts.md · 에코레버 자주 묻는 질문",
+  "source": "brand-facts.md · 에코레버 자주 묻는 질문 · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
     {
-      "text": "Q. 에코백 가격은\n얼마예요?",
+      "text": "Q. 에코백 견적은\n어떻게 받아요?",
       "image": "../../../assets/ecolever/product-2color.jpg",
       "fit": "cover",
       "motion": "zoomIn",
@@ -27,8 +27,8 @@
       }
     },
     {
-      "text": "1칼라 장당 1,000원",
-      "image": "../../../assets/ecolever/guide3/faq-0.png",
+      "text": "A. 1칼라·2칼라 고르고\n문의하면 그날 견적",
+      "image": "../../../assets/ecolever/photo/blog-224446897489-02.jpg",
       "fit": "blur",
       "motion": "zoomOut",
       "font": "serif",
@@ -40,13 +40,12 @@
       "transition": "fade",
       "energy": 2,
       "textBox": {
-        "opacity": 0.92,
-        "dim": 0.4
+        "opacity": 0.92
       },
-      "sub": "부가세 포함 1,100원"
+      "sub": "에코레버 자주 묻는 질문"
     },
     {
-      "text": "2칼라 장당 1,200원",
+      "text": "수량 · 칼라 · 로고 인쇄 여부 ·\n행사 날짜를 알려 주세요",
       "image": "../../../assets/ecolever/product-2color.jpg",
       "fit": "blur",
       "motion": "zoomIn",
@@ -61,7 +60,7 @@
       "textBox": {
         "opacity": 0.92
       },
-      "sub": "부가세 포함 1,320원"
+      "sub": "누리집 문의서 · 전화 · 메일"
     },
     {
       "text": "로고 인쇄 주문은\n시안 확인 뒤 견적",
@@ -101,7 +100,7 @@
       "textBox": {
         "opacity": 0.92
       },
-      "sub": "수량과 관계없이 같은 장당 가격"
+      "sub": "법인 사업자 발행"
     }
   ],
   "outro": "견적·자료 문의",
@@ -131,9 +130,9 @@
     "seed": 3726
   },
   "upload": {
-    "title": "Q. 에코백 가격은? A. 장당 1,000원부터(부가세 별도)",
+    "title": "Q. 에코백 견적은? A. 고르고 문의하면 그날 견적",
     "hashtags": [
-      "에코백가격",
+      "에코백견적",
       "단체에코백",
       "자주묻는질문",
       "행사굿즈",

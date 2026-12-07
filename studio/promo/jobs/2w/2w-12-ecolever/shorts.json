@@ -1,6 +1,6 @@
 {
   "track": "2w12",
-  "source": "brand-facts.md · 한국환경산업기술원 탄소중립포인트(cpoint.or.kr) · brand-facts.md",
+  "source": "brand-facts.md · 한국환경산업기술원 탄소중립포인트(cpoint.or.kr) · brand-facts.md · E-19 가격 뺌·E-11 에코백(12/7 다시 만듦)",
   "look": "natural",
   "emoji": false,
   "scenes": [
@@ -90,7 +90,7 @@
         "x": 0.55,
         "y": 0.95
       },
-      "sub": "장당 1,000원 · 부가세 별도"
+      "sub": "1칼라·2칼라 고르고 문의하면 그날 견적"
     }
   ],
   "outro": "견적·자료 문의",
@@ -120,7 +120,7 @@
     "seed": 2712
   },
   "upload": {
-    "title": "장바구니 쓰면 탄소중립포인트 | 기념품은 다시 드는 가방으로",
+    "title": "장바구니 쓰면 탄소중립포인트 | 기념품은 다시 드는 에코백으로",
     "hashtags": [
       "탄소중립포인트",
       "장바구니",

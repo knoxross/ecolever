@@ -70,9 +70,13 @@ const jobFiles = outputs.map(k => {
 
 // 2) 만들기
 console.error(`🎬 ${brand.name || spec.brand} · ${spec.topic || ''}`);
-const r = spawnSync(process.execPath, [path.join(STUDIO, 'tools', 'ttuk-make.js'), ...jobFiles, '-o', outDir, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 let res = [];
+if (args.includes('--caption-only')) {   // 영상은 그대로 두고 문구(caption.md)만 다시 만듦 — 이미 만든 <비율>.결과.json 을 씀
+  res = outputs.map(k => { const f = path.join(outDir, `${k}.결과.json`); if (!fs.existsSync(f)) { console.error(`❌ ${k}.결과.json 이 없어 문구만 만들 수 없습니다`); process.exit(1); } return { ...JSON.parse(fs.readFileSync(f, 'utf8')), ok: true }; });
+} else {
+const r = spawnSync(process.execPath, [path.join(STUDIO, 'tools', 'ttuk-make.js'), ...jobFiles, '-o', outDir, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch (e) { console.error('결과를 읽지 못했습니다', r.stdout.slice(-500)); process.exit(1); }
+}
 if (!Array.isArray(res)) res = [res];
 const bad = res.filter(x => !x.ok);
 if (bad.length) { console.error('❌ 실패:', bad.map(b => b.error).join(' / ')); process.exit(1); }
@@ -116,6 +120,15 @@ const linkFor = pf => {
 const tags = (spec.upload && spec.upload.hashtags ? spec.upload.hashtags : brand.hashtags || []).map(t => '#' + String(t).replace(/^#/, ''));
 const adLine = spec.ad ? `[${typeof spec.ad === 'string' ? spec.ad : '광고'}] ` : '';
 const srcLine = spec.upload && spec.upload.source ? `출처: ${spec.upload.source}` : '';
+// C-35(12/7) AI 표시: 실사를 편집만 했으면 '없음'. AI 실사 장면/사람 → 장면, 사람처럼 들리는 AI 목소리(TTS 내레이션·AI 노래) → 목소리, 실제 하지 않은 말·행동 → 기타
+const aiUse = (() => {
+  if (spec.ai_use) return String(spec.ai_use);   // 기획에서 직접 적으면 그대로 (예: "목소리 — AI 노래")
+  const k = [];
+  if ((spec.scenes || []).some(s => s && typeof s === 'object' && (s.ai || s.aiLabel))) k.push('장면');
+  if ((spec.scenes || []).some(s => s && typeof s === 'object' && String(s.narration || '').trim()) || (spec.voice && spec.voice.ai) || spec.song) k.push('목소리');
+  return k.length ? k.join('·') : '없음';
+})();
+const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)' : ' → AI 생성 표시 켬(C-35)'}`;
 const lines = spec.scenes.map(s => (typeof s === 'string' ? s : s.text || '').replace(/\n/g, ' ')).filter(Boolean);
 const outro = `${(spec.outro || '').replace(/\n/g, ' ')}${spec.outro_sub ? ' · ' + spec.outro_sub : ''}`;
 const fileOf = k => (res.find(x => x.file.endsWith(`-${k}.mp4`)) || {}).file || (fs.existsSync(path.join(outDir, `${slug}-${k}.mp4`)) ? `${slug}-${k}.mp4` : '(없음)');
@@ -125,6 +138,7 @@ const md = `# ${brand.name || spec.brand} 홍보물 — ${slug}
 - 활용한 트렌드: ${spec.trend || ''}
 - 파일: ${res.map(x => `${x.file} (${x.width}×${x.height}, ${x.duration}초, ${(x.size_bytes / 1e6).toFixed(1)}MB, 검수 ${x.qa && x.qa.ok ? '통과' : '확인 필요'})`).join(' / ')}
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
+- ${aiLine}
 
 ## 유튜브 쇼츠 — ${fileOf('shorts')} (표지 cover-shorts.jpg)
 제목: ${adLine}${up.title || ''}
