@@ -733,8 +733,9 @@ body{background:var(--paper);color:var(--ink);}
 .h-pick img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;}
 .h-pick b{margin-top:8px;font-size:16px;font-weight:600;}
 .h-pick span{color:var(--muted);}
+.h-pick span:nth-last-of-type(2){margin-bottom:8px;}
 
-.h-pick .h-pick-go{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;padding:8px;border-radius:2px;background:var(--moss);color:#fff;font-size:15px;font-weight:600;}
+.h-pick .h-pick-go{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:auto;padding:8px;border-radius:2px;background:var(--moss);color:#fff;font-size:15px;font-weight:600;}
 /* ③ 원단 세 칸 */
 .h-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .h-three figure{margin:0;}
