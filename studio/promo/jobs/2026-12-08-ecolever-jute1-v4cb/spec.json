@@ -81,7 +81,7 @@
       "motionAmt": 0.04
     },
     {
-      "text": "마른 황마는 뻣뻣해서\n기계로 실을 뽑기 어려웠어요",
+      "text": "거친 황마는 질겨서\n기계로 실을 뽑기 어려웠어요",
       "image": "../../assets/ecolever/stock/jute-fibre-kolkata.jpg",
       "fit": "cover",
       "motion": "zoomIn",
@@ -90,7 +90,7 @@
       "fontSize": 60,
       "textPos": "bottom",
       "textAnim": "soft",
-      "duration": 4.091,
+      "duration": 3.409,
       "transition": "fade",
       "energy": 2,
       "act": 2,
@@ -112,7 +112,7 @@
       "fontSize": 60,
       "textPos": "bottom",
       "textAnim": "soft",
-      "duration": 2.727,
+      "duration": 3.409,
       "transition": "fade",
       "energy": 2,
       "act": 2,

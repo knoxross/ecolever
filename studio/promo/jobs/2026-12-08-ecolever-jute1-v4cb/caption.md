@@ -7,7 +7,7 @@
 - AI 사용: 목소리 — AI 남·여 목소리(Chatterbox, 목소리 견본은 Supertonic 3) → AI 생성 표시 켬(C-35) · 유튜브 'AI 사용(변경·합성 콘텐츠)' 예
 - 3막 요약
   - 1막 처음: 이 실, 고래랑 무슨 상관?
-  - 2막 바뀜: 1800년대 스코틀랜드 던디 → 마른 황마는 뻣뻣해서 기계로 실을 뽑기 어려웠어요 → 고래기름을 먹여 부드럽게 했대요 → 그래서 붙은 별명, 주토폴리스
+  - 2막 바뀜: 1800년대 스코틀랜드 던디 → 거친 황마는 질겨서 기계로 실을 뽑기 어려웠어요 → 고래기름을 먹여 부드럽게 했대요 → 그래서 붙은 별명, 주토폴리스
   - 3막 끝: 지금은 에코백 한 장에
 
 ## 유튜브 쇼츠 — 2026-12-08-ecolever-jute1-v4cb-shorts.mp4 (표지 cover-shorts.jpg)
@@ -15,7 +15,7 @@
 설명:
 이 실, 고래랑 무슨 상관?
 1800년대 스코틀랜드 던디
-마른 황마는 뻣뻣해서 기계로 실을 뽑기 어려웠어요
+거친 황마는 질겨서 기계로 실을 뽑기 어려웠어요
 고래기름을 먹여 부드럽게 했대요
 그래서 붙은 별명, 주토폴리스
 지금은 에코백 한 장에
@@ -27,7 +27,7 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_me
 ## 인스타그램 — 릴스 2026-12-08-ecolever-jute1-v4cb-shorts.mp4 · 피드 (없음) (표지 cover-feed.jpg)
 이 실, 고래랑 무슨 상관?
 · 1800년대 스코틀랜드 던디
-· 마른 황마는 뻣뻣해서 기계로 실을 뽑기 어려웠어요
+· 거친 황마는 질겨서 기계로 실을 뽑기 어려웠어요
 · 고래기름을 먹여 부드럽게 했대요
 · 그래서 붙은 별명, 주토폴리스
 · 지금은 에코백 한 장에
@@ -39,7 +39,7 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_me
 #에코백 #황마 #주트 #역사 #에코레버
 
 ## 스레드 — 2026-12-08-ecolever-jute1-v4cb-shorts.mp4 또는 (없음)
-이 실, 고래랑 무슨 상관? 1800년대 스코틀랜드 던디 마른 황마는 뻣뻣해서 기계로 실을 뽑기 어려웠어요
+이 실, 고래랑 무슨 상관? 1800년대 스코틀랜드 던디 거친 황마는 질겨서 기계로 실을 뽑기 어려웠어요
 https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=threads&utm_medium=social&utm_campaign=jute1
 출처: Wikipedia 'Dundee'·'Jute trade' · 자료사진: Dundee Harbour 19세기 말(퍼블릭 도메인), Biswarup Ganguly(CC BY 3.0) · AI 목소리(Chatterbox) · 음악: 영상뚝딱 자체 작곡
 주제 태그 1개: #에코백
@@ -49,7 +49,7 @@ https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=threads&utm_me
 [본문 첫 줄] 이 실, 고래랑 무슨 상관?
 [사진·영상] (없음)
 - 1800년대 스코틀랜드 던디
-- 마른 황마는 뻣뻣해서 기계로 실을 뽑기 어려웠어요
+- 거친 황마는 질겨서 기계로 실을 뽑기 어려웠어요
 - 고래기름을 먹여 부드럽게 했대요
 - 그래서 붙은 별명, 주토폴리스
 - 지금은 에코백 한 장에
