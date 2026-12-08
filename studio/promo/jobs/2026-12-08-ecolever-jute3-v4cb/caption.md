@@ -2,7 +2,7 @@
 
 - 주제: [주트의 실제 역사 3편] 역전 — 원료를 보내던 쪽이 이겼다?
 - 활용한 트렌드: 뜻밖의 역사 사실(의외성) · 질문 훅 · AI 남녀 목소리 · 3막
-- 파일: 2026-12-08-ecolever-jute3-v4cb-shorts.mp4 (1080×1920, 23.87초, 6.7MB, 검수 통과)
+- 파일: 2026-12-08-ecolever-jute3-v4cb-shorts.mp4 (1080×1920, 23.87초, 6.6MB, 검수 통과)
 - 규격표: studio/promo/platform-specs.md · 게시 전 RNK 총괄 승인
 - AI 사용: 목소리 — AI 남·여 목소리(Chatterbox, 목소리 견본은 Supertonic 3) → AI 생성 표시 켬(C-35) · 유튜브 'AI 사용(변경·합성 콘텐츠)' 예
 - 3막 요약
