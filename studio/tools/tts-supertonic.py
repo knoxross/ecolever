@@ -77,6 +77,8 @@ def cb_prompt(sid):
         w.write(f, SR, (a / np.abs(a).max() * 0.7 * 32767).astype(np.int16))
     return f
 CB_SEEDS = (1234, 7, 42)   # 줄마다 3번 만들어 받아쓰기가 가장 정확한 것을 고름
+CB_EXTRA = (99, 2024, 31)   # 3개 모두 박자(초당 4.8~6.2음절) 밖이면 3번 더
+RATE_OK = (4.8, 6.2); GAP_OK = (0.3, 0.6); ACT_GAP_OK = (0.7, 0.9)
 def cb_key(text, sid, sc, seed=None):
     return hashlib.md5(json.dumps(['cb', text, sid, sc.get('cbExaggeration', 0.35), sc.get('cbCfg', 0.3), sc.get('cbTemp', 0.8), seed if seed is not None else sc.get('cbSeed', 1234)], ensure_ascii=False).encode()).hexdigest()[:16]
 _W = None
@@ -87,31 +89,34 @@ def _whisper():
         _W = WhisperModel('large-v3', device='cpu', compute_type='int8', cpu_threads=4)
     return _W
 def cb_pick(text, sid, sc):
-    """3개 가운데 받아쓰기 글자 일치가 가장 높은 것(같으면 초당 5.5음절에 가까운 것). 고른 결과는 캐시에 적어 둠."""
+    """줄마다 3번 만든 것 가운데: ① Whisper 2가지 받아쓰기 모두 95% 이상 ② 박자(초당 4.8~6.2음절) 안 ③ 5.5음절에 가장 가까운 것.
+    ①②를 함께 만족하는 것이 없으면 3번 더 만들어 봄. 소리를 늘려 맞추지 않음(원래 속도). 고른 결과는 캐시에 적어 둠."""
     import difflib
     cdir = os.path.expanduser('~/st/cache'); pf = f'{cdir}/cb-pick-{cb_key(text, sid, sc, "pick")}.json'
     if os.path.exists(pf): return json.load(open(pf))['seed']
-    ref = re.sub(r'[^가-힣0-9]', '', text); best = None
-    for sd in CB_SEEDS:
-        f = f'{cdir}/cb-{cb_key(text, sid, sc, sd)}.wav'
-        accs = []
+    ref = re.sub(r'[^가-힣0-9]', '', text); rows = []
+    def score(sd):
+        f = f'{cdir}/cb-{cb_key(text, sid, sc, sd)}.wav'; accs = []
         for kw in (dict(beam_size=5), dict(beam_size=1, condition_on_previous_text=False)):   # G-07 과 같은 2가지로 받아써서 낮은 쪽
-            try:
-                segs, _ = _whisper().transcribe(f, language='ko', **kw); hyp = re.sub(r'[^가-힣0-9]', '', norm(''.join(x.text for x in segs)))
-            except Exception as e:
-                print('받아쓰기로 고르기 못 함:', e); return CB_SEEDS[0]
+            segs, _ = _whisper().transcribe(f, language='ko', **kw); hyp = re.sub(r'[^가-힣0-9]', '', norm(''.join(x.text for x in segs)))
             sm = difflib.SequenceMatcher(None, ref, hyp); accs.append(sum(b.size for b in sm.get_matching_blocks()) / max(len(ref), len(hyp), 1))
-        acc = min(accs)
         rate = len(ref) / max(len(cb_line(text, sid, sc, sd, raw=True)) / SR, 1e-3)
-        sc_ = (acc >= 0.95, -abs(rate - 5.5), round(acc, 3))   # 95% 넘는 것 가운데 말 속도가 가장 자연스러운 것
-        print(f'   견본 seed {sd}: 일치 {acc * 100:.0f}% · 초당 {rate:.1f}음절')
-        if best is None or sc_ > best[0]: best = (sc_, sd)
-    json.dump({'seed': best[1], 'acc': best[0][2]}, open(pf, 'w')); return best[1]
-def cb_prefetch(items, sc):
+        print(f'   견본 seed {sd}: 일치 {min(accs) * 100:.0f}% · 초당 {rate:.1f}음절')
+        return dict(seed=sd, acc=min(accs), rate=rate, ok=min(accs) >= 0.95 and RATE_OK[0] <= rate <= RATE_OK[1])
+    try:
+        rows = [score(sd) for sd in CB_SEEDS]
+        if not any(r['ok'] for r in rows):
+            print('   박자·정확도를 함께 맞춘 것이 없어 3번 더 만듦'); cb_prefetch([(text, sid)], sc, CB_EXTRA); rows += [score(sd) for sd in CB_EXTRA]
+    except Exception as e:
+        print('받아쓰기로 고르기 못 함:', e); return CB_SEEDS[0]
+    best = max(rows, key=lambda r: (r['ok'], r['acc'] >= 0.95, -abs(r['rate'] - 5.5), r['acc']))
+    if not best['ok']: print(f"   ⚠ 박자 밖으로 고름(초당 {best['rate']:.1f}음절·일치 {best['acc'] * 100:.0f}%) — 대사를 고치세요")
+    json.dump({'seed': best['seed'], 'acc': best['acc'], 'rate': round(best['rate'], 2)}, open(pf, 'w')); return best['seed']
+def cb_prefetch(items, sc, seeds=CB_SEEDS):
     """items: [(text, sid)] — 캐시에 없는 줄만 한 번에 만듦(모델을 한 번만 띄움)"""
     cdir = os.path.expanduser('~/st/cache'); os.makedirs(cdir, exist_ok=True); jobs = []
     for text, sid in items:
-        for sd in CB_SEEDS:
+        for sd in seeds:
             f = f'{cdir}/cb-{cb_key(text, sid, sc, sd)}.wav'
             if not os.path.exists(f) and not any(j['out'] == f for j in jobs):
                 jobs.append(dict(prompt=cb_prompt(sid), text=text, out=f, exaggeration=sc.get('cbExaggeration', 0.35), cfg_weight=sc.get('cbCfg', 0.3), temperature=sc.get('cbTemp', 0.8), seed=sd))
@@ -131,8 +136,8 @@ def cb_line(text, sid, sc, seed=None, raw=False):
             if k - end > int(0.4 * SR): break
             end = k
         a = a[max(0, st0 - int(0.03 * SR)): end + int(0.12 * SR)]
-    mx = float(sc.get('cbMaxRate', 6.0)); n = len(re.findall(r'[가-힣]', text)); rate = n / max(len(a) / SR, 1e-3)
-    if not raw and rate > mx:   # 너무 빠르면 음높이 그대로 두고 살짝 늘림(최대 12%)
+    mx = float(sc.get('cbMaxRate', RATE_OK[1])); n = len(re.findall(r'[가-힣]', text)); rate = n / max(len(a) / SR, 1e-3)
+    if not raw and sc.get('cbStretch') and rate > mx:   # (예전 방식) cbStretch:true 일 때만 음높이 그대로 살짝 늘림. v4 기본은 늘리지 않음
         tf = tempfile.mktemp(suffix='.wav'); w.write(tf, SR, (a * 32767).astype(np.int16)); r = max(mx / rate, 0.88)
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', tf, '-af', f'rubberband=tempo={r:.3f}:pitch=1:formant=preserved:transients=smooth', tf + '.o.wav'], check=True)
         a = w.read(tf + '.o.wav')[1].astype(np.float32) / 32768
@@ -191,7 +196,7 @@ def plan(st_path, spec_path):
         n = max(3, int(np.ceil(need / b - 1e-6)))
         if n * b > 4.1: print(f'⚠ {i + 1}줄: 장면이 {n * b:.2f}초 — 컷 2~4초 기준을 넘음, 대사를 줄이세요')
         scenes[k]['duration'] = round(n * b, 3); t = S + n * b
-        l['start'], l['end'] = round(start, 2), round(end + 0.05, 2); prev_end = end
+        l['start'], l['end'] = round(start, 2), round(end + 0.05, 2); l['act'] = scenes[k].get('act'); prev_end = end
         print(f"{i + 1:02d} {l['who']} 장면 {S:5.2f}~{t:5.2f} · 대사 {start:5.2f}~{end:5.2f} ({d:.2f}초, 초당 {rate:.1f}음절)  {l.get('say')}")
     print(f'총 {t:.2f}초(끝 화면 제외)')
     json.dump(sc, open(st_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -241,6 +246,19 @@ def main():
     gaps = [wins[i + 1][0] - wins[i][1] for i in range(len(wins) - 1)]
     if gaps and min(gaps) < float(sc.get('minGap', 0.25)) - 0.02: bad.append(f"문장 사이 쉼이 {min(gaps):.2f}초 — {sc.get('minGap', 0.25)}초 이상 필요(숨소리 없이 붙음)")
     if gaps: print('문장 사이 쉼:', ' '.join(f'{g:.2f}' for g in gaps))
+    # 박자 점검(12/8 대표님 "박자"): 문장마다 초당 음절 4.8~6.2, 문장 사이 쉼 0.3~0.6초(막이 바뀌면 0.7~0.9초)
+    rows, issues = [], []
+    for i, (l, (s0_, e0_)) in enumerate(zip(sc['lines'], wins)):
+        n = len(re.findall(r'[가-힣]', norm(l.get('say') or l['text']))); r = n / max(e0_ - s0_, 1e-3)
+        row = {'줄': i + 1, '초당음절': round(r, 2), '길이': round(e0_ - s0_, 2)}
+        if not RATE_OK[0] <= r <= RATE_OK[1]: issues.append(f'{i + 1}줄 초당 {r:.1f}음절')
+        if i + 1 < len(wins):
+            g = wins[i + 1][0] - e0_; act = l.get('act') is not None and sc['lines'][i + 1].get('act') not in (None, l.get('act'))
+            lo, hi = ACT_GAP_OK if act else GAP_OK; row['다음쉼'] = round(g, 2); row['막바뀜'] = act
+            if not lo - 0.02 <= g <= hi + 0.02: issues.append(f'{i + 1}→{i + 2}줄 쉼 {g:.2f}초')
+        rows.append(row)
+    print('박자 점검:', ' / '.join(f"{r['줄']}줄 {r['초당음절']}" + (f" (쉼 {r['다음쉼']})" if '다음쉼' in r else '') for r in rows), '→', '통과' if not issues else '⚠ ' + ', '.join(issues))
+    json.dump({'통과': not issues, '문제': issues, '줄': rows, '기준': {'초당음절': RATE_OK, '쉼': GAP_OK, '막바뀜쉼': ACT_GAP_OK}}, open(out + '.rhythm.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if bad: print('❌ 대사 문제:\n - ' + '\n - '.join(bad)); sys.exit(3)
     vw = f'{tmp}/voice.wav'; w.write(vw, SR, (np.clip(track, -1, 1) * 32767).astype(np.int16))
     if sc.get('smooth'):   # 부드러운 디에서 · 6~8kHz -2dB · 아주 약한 방 울림(젖은 소리 5% 이하)
