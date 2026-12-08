@@ -45,7 +45,8 @@ function checkScript(sc, spec, videoDur) {
       }
     }
   });
-  if (L[L.length - 1].end > 15) bad.push('대사가 15초를 넘음');
+  const maxSec = +sc.maxSec > 0 ? Math.min(30, +sc.maxSec) : 15;   // 기본 15초, 역사 대본처럼 긴 편은 대사.json "maxSec"(최대 30, 총괄 12/8)
+  if (L[L.length - 1].end > maxSec) bad.push(`대사가 ${maxSec}초를 넘음`);
   return bad;
 }
 module.exports = { checkScript, BREATH };

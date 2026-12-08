@@ -150,7 +150,7 @@ const actLine = (() => {
   const nm = { 1: '처음', 2: '바뀜', 3: '끝' };
   return [1, 2, 3].map(a => `  - ${a}막 ${nm[a]}: ${sc.filter(s => +s.act === a).map(s => String(s.text || '').replace(/\n/g, ' ')).filter(Boolean).join(' → ') || '(없음)'}`).join('\n');
 })();
-const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)' : ' → AI 생성 표시 켬(C-35)'}`;
+const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·사진을 편집만 함 — AI 생성 표시 안 함, C-35)' : ' → AI 생성 표시 켬(C-35) · 유튜브 \'AI 사용(변경·합성 콘텐츠)\' 예'}`;
 const lines = spec.scenes.map(s => (typeof s === 'string' ? s : s.text || '').replace(/\n/g, ' ')).filter(Boolean);
 const outro = `${(spec.outro || '').replace(/\n/g, ' ')}${spec.outro_sub ? ' · ' + spec.outro_sub : ''}`;
 const fileOf = k => (res.find(x => x.file.endsWith(`-${k}.mp4`)) || {}).file || (fs.existsSync(path.join(outDir, `${slug}-${k}.mp4`)) ? `${slug}-${k}.mp4` : '(없음)');
