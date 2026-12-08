@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 영상뚝딱 — 목소리 있는 홍보물 한 번에: 렌더 → 박자 맞춘 대사 칸 → AI 목소리(MeloTTS) → 합치기 → 음량 -15
-#   사용: sh tools/voiced-promo.sh promo/jobs/<폴더>   (폴더에 spec.json + voice.json, voice.json 의 lines[i] 는 scenes[i] 를 읽음)
+#   사용: bash tools/voiced-promo.sh promo/jobs/<폴더>   (폴더에 spec.json + voice.json, voice.json 의 lines[i] 는 scenes[i] 를 읽음)
 #   준비: tools/tts-melo.py 머리말(venv·NLTK_DATA). 환경변수 TTS_PY(기본 ~/tts-venv/bin/python), NLTK_DATA(기본 ~/nltk_data)
 #   결과: deliver/promo/<폴더>/<폴더>-voice.mp4 (+ caption.md 'AI 사용: 목소리')
 set -e
@@ -27,7 +27,7 @@ for sc in s['scenes']: st.append(t); t+=max(1,round(float(sc.get('duration',2.6)
 st.append(t)
 for i,l in enumerate(v['lines']):
     k=l.get('scene',i+1)-1; l['start']=round(st[k]+(0.3 if k==0 else 0.25),2); l['end']=round(st[k+1]-0.15,2)
-v.setdefault('maxSec',min(30,round(t+0.5)))
+v['maxSec']=min(30,round(t+0.5))
 json.dump(v,open(j+'/voice.json','w'),ensure_ascii=False,indent=1)
 EOF
 # 3) AI 목소리 → 4) 합치기 → 5) 음량 -15 LUFS
