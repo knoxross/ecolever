@@ -247,8 +247,8 @@ document.addEventListener('click', function(e){
 
     if(!d.company) return showError('소속(회사·기관·학교 이름)을 입력해 주세요.', $('inqCompany'));
     if(!contact) return showError('전화번호나 메일 중 하나를 입력해 주세요.', $('inqContact'));
-    if(isMail && !/^[^s@]+@[^s@]+.[^s@]+$/.test(contact)) return showError('메일 주소 형식을 확인해 주세요.', $('inqContact'));
-    if(!isMail && contact.replace(/D/g, '').length < 9) return showError('전화번호를 확인해 주세요. 메일 주소를 적으셔도 됩니다.', $('inqContact'));
+    if(isMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) return showError('메일 주소 형식을 확인해 주세요.', $('inqContact'));
+    if(!isMail && contact.replace(/\D/g, '').length < 9) return showError('전화번호를 확인해 주세요. 메일 주소를 적으셔도 됩니다.', $('inqContact'));
     if(!$('inqAgree').checked) return showError('개인정보 수집·이용에 동의해 주셔야 문의를 보낼 수 있습니다.', $('inqAgree'));
     if(form._honey && form._honey.value) return; // bot
 
