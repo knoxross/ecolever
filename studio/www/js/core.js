@@ -50,6 +50,7 @@ const TEXT_ANIMS = [
   { v: 'pop', label: '톡 튀어나오기' },
   { v: 'type', label: '타자 치듯' },
   { v: 'words', label: '말하듯 한 단어씩' },
+  { v: 'soft', label: '부드럽게 나타나고 사라지기' },
 ];
 const FILTERS = [
   { v: 'none', label: '원본', css: 'none' },
@@ -82,6 +83,7 @@ const state = {
     loopEnd: false,      // 끝 → 처음으로 자연스럽게 이어지는 반복 재생 마무리
     beatPunch: false,    // 박자마다 살짝 튕기는 줌
     vq: 'rec',           // 내보내기 화질: low · rec · high
+    minQuality: 0,       // 용량 제한 때 해상도를 이 아래로 낮추지 않음(0 = 제한 없음)
     maxSizeMB: 0,        // 저장 용량 제한 (0 = 제한 없음)
     sub: { font: "'Noto Sans KR'", size: 58, color: '#ffffff', hl: '#ffe14d', box: false, outline: true, pos: 'bottom', anim: 'fade' },
   },
@@ -544,7 +546,7 @@ function drawClipBase(clip, local) {
       }
       if (src && sw && sh) {
         const p = clamp(local / Math.max(0.1, clip.duration), 0, 1);
-        const mv = motionAt(clip.motion, p);
+        const mv = motionAt(clip.motion, p, clip.motionAmt);
         // 클로즈업(인서트 컷): 사진 한 장에서 손잡이·원단 같은 부분만 크게 — 자막은 그대로
         if (clip.focus && clip.focus.s > 1) { mv.z *= clip.focus.s; mv.x = clamp((clip.focus.x || 0) + mv.x * 0.25, -1, 1); mv.y = clamp((clip.focus.y || 0) + mv.y * 0.25, -1, 1); }
         const fcss = window.clipColorCss ? clipColorCss(clip) : filterCss(S.filter);
@@ -680,7 +682,9 @@ function drawFormula(clip, local) {
     let x = W / 2 - widthOf(row) / 2;
     const y = cy - (rows.length - 1) * lh / 2 + r * lh;
     row.forEach((t, i) => {
-      const idx = k++, t0 = 0.15 + idx * step, a = clamp((local - t0) / rise, 0, 1);
+      const idx = k++, soft = !!clip.formulaSoft, t0 = soft ? 0.1 : 0.15 + idx * step;
+      let a = clamp((local - t0) / (soft ? 0.3 : rise), 0, 1);
+      if (soft) a = Math.min(a, clamp((clip.duration - local) / 0.2, 0, 1));
       const last = idx === parts.length - 1;
       const w = ctx.measureText(t).width;
       if (a > 0) {
@@ -690,8 +694,8 @@ function drawFormula(clip, local) {
         ctx.font = font(fs);
         ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = fs * 0.25;
         ctx.fillStyle = isOp(t) ? hl : last ? (clip.formulaLast || '#FFFFFF') : '#FFFFFF';
-        ctx.fillText(t, x, y + (1 - easeOut(a)) * fs * 0.6);
-        if (last) { ctx.shadowBlur = 0; ctx.fillStyle = hl; ctx.fillRect(x, y + fs * 0.62, w * easeOut(clamp((local - t0 - rise) / 0.35, 0, 1)), fs * 0.09); }
+        ctx.fillText(t, x, y + (soft ? 0 : (1 - easeOut(a)) * fs * 0.6));
+        if (last && !soft) { ctx.shadowBlur = 0; ctx.fillStyle = hl; ctx.fillRect(x, y + fs * 0.62, w * easeOut(clamp((local - t0 - rise) / 0.35, 0, 1)), fs * 0.09); }
         ctx.restore();
       }
       x += w + fs * 0.35;
@@ -817,11 +821,12 @@ function drawShowcase(clip, local, src, sw, sh, p, fcss) {
   }
   ctx.restore();
 }
-function motionAt(kind, p) {
+function motionAt(kind, p, amt) {
   const e = easeInOut(p) * 0.6 + p * 0.4;
+  const k = amt > 0 ? amt : 0.14;   // 확대 정도(켄 번스: 0.03~0.05 면 느리고 부드럽게)
   switch (kind) {
-    case 'zoomIn': return { z: 1 + 0.14 * e, x: 0, y: 0 };
-    case 'zoomOut': return { z: 1.14 - 0.14 * e, x: 0, y: 0 };
+    case 'zoomIn': return { z: 1 + k * e, x: 0, y: 0 };
+    case 'zoomOut': return { z: 1 + k - k * e, x: 0, y: 0 };
     case 'panLeft': return { z: 1.14, x: 1 - 2 * e, y: 0 };
     case 'panRight': return { z: 1.14, x: -1 + 2 * e, y: 0 };
     case 'panUp': return { z: 1.14, x: 0, y: 1 - 2 * e };
@@ -899,6 +904,7 @@ function drawText(clip, local) {
   if (clip.kind === 'media' && clip.textPos === 'bottom' && blockH > 0) captionTop = captionTop == null ? y0 : Math.min(captionTop, y0);
 
   if (anim === 'fade') ctx.globalAlpha *= easeOut(a);
+  else if (anim === 'soft') ctx.globalAlpha *= easeInOut(clamp(Math.min(local / 0.2, (clip.duration - local) / 0.2), 0, 1));   // 0.2초 페이드로 들어오고 나감
   else if (anim === 'up') { ctx.globalAlpha *= easeOut(a); ctx.translate(0, (1 - easeOut(a)) * fs * 0.6); }
   else if (anim === 'pop') {
     const s = a >= 1 ? 1 : Math.max(0.01, easeOutBack(a));

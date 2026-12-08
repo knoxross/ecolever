@@ -64,7 +64,7 @@ const OUT = {
 const onlyI = args.indexOf('--only');   // 예: --only wide → 그 비율만 다시 만듦(문구에는 이미 있는 파일도 적음)
 const outputs = (onlyI >= 0 ? String(args[onlyI + 1] || '').split(',') : Array.isArray(spec.outputs) && spec.outputs.length ? spec.outputs : ['shorts', 'feed', 'wide']).filter(k => OUT[k]);
 const jobFiles = outputs.map(k => {
-  const j = { ...base, ...OUT[k], export: { quality: 1080, fps: 30, vq: 'high', maxSizeMB: k === 'wide' ? 20 : 9.5, name: `${slug}-${k}` } };
+  const j = { ...base, ...OUT[k], export: { quality: 1080, fps: 30, vq: 'high', maxSizeMB: k === 'wide' ? 20 : 9.5, minQuality: k === 'wide' ? 0 : 1080, name: `${slug}-${k}` } };
   const f = path.join(dir, `${k}.json`); fs.writeFileSync(f, JSON.stringify(j, null, 2)); return f;
 });
 

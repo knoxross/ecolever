@@ -95,7 +95,7 @@ function checkSpec(spec) {
       const d = +sc.duration || 3; total += d;
       if (sc.image || sc.video || sc.ai) real += ['phone', 'card'].includes(sc.fit) ? d * 0.5 : d;
       if (sc.transition && !['none', 'fade'].includes(sc.transition)) errors.push(`자연스러움 기준: 화려한 전환 '${sc.transition}' 대신 바로/페이드`);
-      if (d < 2 || d > 4) errors.push(`자연스러움 기준: 컷 길이는 2~4초(지금 ${d}초 — "${String(sc.text || '').slice(0, 12)}")`);
+      if (d < 2 || d > (fixed.story ? 4.1 : 4)) errors.push(`자연스러움 기준: 컷 길이는 2~4초(3막 이야기는 음악 6박=4.09초까지)(지금 ${d}초 — "${String(sc.text || '').slice(0, 12)}")`);
     }
     if (fixed.outro) total += 2.5;
     const ratio = total ? real / total : 0;

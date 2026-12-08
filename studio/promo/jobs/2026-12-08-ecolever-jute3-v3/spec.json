@@ -1,0 +1,186 @@
+{
+  "brand": "ecolever",
+  "topic": "[주트의 실제 역사 3편] 역전 — 원료를 보내던 쪽이 이겼다?",
+  "trend": "뜻밖의 역사 사실(의외성) · 질문 훅 · AI 남녀 목소리 · 3막",
+  "source": "Wikipedia 'Jute trade'·'Jute'·'History of Dundee' · FITI 시험성적서 · 자료사진: Dundee Harbour 19세기 말(퍼블릭 도메인), ইমন(CC BY 4.0), C. W. Sorensen(퍼블릭 도메인) · 대본 rnk 공유/영상대본/주트역사-3편-2026-12-11.md",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "ai_use": "목소리 — AI 남·여 목소리(Supertonic 3)",
+  "outro": "저장하고\n2편도 보기",
+  "outro_sub": "왜 '황금'섬유일까?",
+  "card": {
+    "bg": [
+      "#1F2A21",
+      "#1F2A21"
+    ],
+    "bgStyle": "solid",
+    "color": "#EFE9DC"
+  },
+  "logo": {
+    "image": "../../assets/ecolever/symbol-ecolever-light.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/ecolever/qr-instagram.png",
+    "text": "QR · 인스타그램",
+    "size": 0.2
+  },
+  "music": {
+    "style": "calm",
+    "meter": "4/4",
+    "bpm": 88,
+    "seed": 12083,
+    "volume": 0.45
+  },
+  "scenes": [
+    {
+      "text": "원료를 보내던 쪽이\n이겼다?",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "soft",
+      "fontSize": 84,
+      "font": "sans",
+      "bg": [
+        "#141A15",
+        "#2B2414"
+      ],
+      "bgStyle": "gradient",
+      "transDur": 0.4
+    },
+    {
+      "text": "벵골에서 키운 황마가\n배를 타고 던디로",
+      "image": "../../assets/ecolever/stock/jute-field.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 4.091,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · ইমন (CC BY 4.0)",
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    },
+    {
+      "text": "던디는 세계\n황마 공업의 중심",
+      "image": "../../assets/ecolever/stock/dundee-harbour-19c.jpg",
+      "fit": "cover",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · Dundee Harbour, 19세기 말 (퍼블릭 도메인)",
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    },
+    {
+      "text": "벵골이 실 뽑는 기계를\n들여와 공장을 세웠죠",
+      "image": "../../assets/ecolever/stock/jute-drying-rack.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 4.091,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · C. W. Sorensen (퍼블릭 도메인)",
+      "formula": [
+        "벵골",
+        "+",
+        "실 뽑는 기계",
+        "=",
+        "역전"
+      ],
+      "formulaPanel": true,
+      "transDur": 0.4,
+      "motionAmt": 0.04,
+      "formulaSoft": true
+    },
+    {
+      "text": "1895년 무렵,\n벵골이 앞질렀대요",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 1,
+      "act": 2,
+      "textAnim": "soft",
+      "fontSize": 84,
+      "font": "sans",
+      "bg": [
+        "#2B2414",
+        "#141A15"
+      ],
+      "bgStyle": "gradient",
+      "transDur": 0.4
+    },
+    {
+      "text": "그 결이, 지금\n에코백 한 장에",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)",
+      "start": 10.8,
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    }
+  ],
+  "upload": {
+    "title": "원료를 보내던 쪽이 이겼다? | 황마 공업의 역전",
+    "hashtags": [
+      "에코백",
+      "황마",
+      "주트",
+      "역사",
+      "에코레버"
+    ],
+    "link": "https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_medium=shorts&utm_campaign=jute3",
+    "source": "Wikipedia 'Jute trade'·'Jute'·'History of Dundee' · FITI 시험성적서 · 자료사진: Dundee Harbour 19세기 말(퍼블릭 도메인), ইমন(CC BY 4.0), C. W. Sorensen(퍼블릭 도메인) · AI 목소리(Supertonic 3) · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}

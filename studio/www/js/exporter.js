@@ -184,6 +184,7 @@ async function exportVideo(opts) {
     if (limitMB) {
       for (const q of [1080, 720, 540, 480]) {
         if (q >= Math.min(canvas.width, canvas.height)) continue;
+        if (q < (opts.minQuality ?? S.minQuality ?? 0)) break;
         if (vbit / (canvas.width * canvas.height * fps) >= 0.045) break;
         setCanvasSize(q);
         vbit = targetVideoBitrate(canvas.width, canvas.height, fps, total, limitMB);

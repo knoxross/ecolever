@@ -60,6 +60,9 @@ function normalizeJob(raw) {
     if (FILTERS.some(f => f.v === s.filter)) look.filter = s.filter === 'none' ? '' : s.filter;
     if (TRANSITIONS.some(t => t.v === s.transition)) look.transition = s.transition;
     if (MOTIONS.some(m => m.v === s.motion)) look.motion = s.motion;
+    if (s.motionAmt != null && isFinite(+s.motionAmt)) look.motionAmt = clamp(+s.motionAmt, 0.01, 0.3);   // 켄 번스 확대 정도
+    if (s.transDur != null && isFinite(+s.transDur)) look.transDur = clamp(+s.transDur, 0.1, 1.5);
+    if (s.formulaSoft) look.formulaSoft = true;
     if (typeof s.emoji === 'string') look.emoji = s.emoji.slice(0, 8);
     if (typeof s.sticker === 'string' && s.sticker) look.sticker = s.sticker.slice(0, 8);
     if (Array.isArray(s.bg) && /^#[0-9a-f]{6}$/i.test(s.bg[0] || '')) { look.bgColor = s.bg[0]; look.bgColor2 = /^#[0-9a-f]{6}$/i.test(s.bg[1] || '') ? s.bg[1] : ''; }
@@ -125,10 +128,10 @@ function normalizeJob(raw) {
       if (L.fx && L.fx !== 'grain') delete L.fx;
       if (L.fx === 'grain') L.fxAmt = Math.min(L.fxAmt || 0.2, 0.25);
       if (L.bgStyle && !['solid', 'gradient'].includes(L.bgStyle)) L.bgStyle = 'solid';
-      if (L.textAnim && !['none', 'fade', 'words'].includes(L.textAnim) && !raw.creative) L.textAnim = 'fade';   // 창작편은 글자 움직임(톡·올라오기·타자) 허용   // 'words'(말하듯 한 단어씩)는 자막만 바뀌므로 허용
+      if (L.textAnim && !['none', 'fade', 'words', 'soft'].includes(L.textAnim) && !raw.creative) L.textAnim = 'fade';   // 창작편은 글자 움직임(톡·올라오기·타자) 허용   // 'words'(말하듯 한 단어씩)는 자막만 바뀌므로 허용
       delete L.sticker; delete L.emoji;
       if (sc.image && !L.filter) L.filter = 'cine';
-      if (sc.duration) sc.duration = clamp(sc.duration, 2, 4);
+      if (sc.duration) sc.duration = clamp(sc.duration, 2, raw.story ? 4.1 : 4);   // 3막 이야기는 음악 6박(88BPM 4.09초)까지
     }
     if (job.music && !job.music.file && !raw.music?.style) job.music.style = 'acoustic';
     if (job.music && job.music.volume == null) job.music.volume = 0.55;
@@ -150,6 +153,7 @@ function normalizeJob(raw) {
     fps: [24, 25, 30, 50, 60].includes(+ex.fps) ? +ex.fps : 30,
     vq: ['low', 'rec', 'high'].includes(ex.vq) ? ex.vq : 'rec',
     maxSizeMB: Math.max(0, +ex.maxSizeMB || 0),
+    minQuality: [0, 480, 720, 1080].includes(+ex.minQuality) ? +ex.minQuality : 0,   // 용량 제한이 있어도 이 해상도 아래로는 낮추지 않음(쇼츠 1080 관문)
     name: str(ex.name, 80).replace(/[\\/:*?"<>|]+/g, '_').replace(/\.mp4$/i, ''),
   };
   return job;
@@ -302,7 +306,7 @@ async function buildFromJob(job, getFile, onStatus) {
     try { await generateVoices(state.clips, { onStatus }); } catch (e) { warn.push('내레이션 실패: ' + e.message); }
   }
   // 6) 내보내기 설정
-  Object.assign(S, { quality: job.export.quality, fps: job.export.fps, vq: job.export.vq, maxSizeMB: job.export.maxSizeMB });
+  Object.assign(S, { quality: job.export.quality, fps: job.export.fps, vq: job.export.vq, maxSizeMB: job.export.maxSizeMB, minQuality: job.export.minQuality || 0 });
   warn.push(...preWarn);
   return { job, summary, warnings: warn };
 }

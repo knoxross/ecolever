@@ -48,7 +48,7 @@ def norm(t):
     t = re.sub(r"\d+", lambda m: sino(m.group(0)), t)
     return t.replace("·", ", ").replace("~", "에서 ")
 
-def tts(text, sid, steps, speed, out):
+def tts(text, sid, steps, speed, out, fin=0.01, fout=0.06):
     cmd = [B, f'--supertonic-duration-predictor={M}/duration_predictor.int8.onnx', f'--supertonic-text-encoder={M}/text_encoder.int8.onnx',
            f'--supertonic-vector-estimator={M}/vector_estimator.int8.onnx', f'--supertonic-vocoder={M}/vocoder.int8.onnx',
            f'--supertonic-tts-json={M}/tts.json', f'--supertonic-unicode-indexer={M}/unicode_indexer.bin', f'--supertonic-voice-style={M}/voice.bin',
@@ -63,8 +63,61 @@ def tts(text, sid, steps, speed, out):
     # 앞뒤 무음 다듬기(앞 30ms·뒤 120ms 숨 남김) + 끝 60ms 페이드
     e = np.convolve(np.abs(a), np.ones(480) / 480, 'same'); idx = np.where(e > 0.02 * (np.abs(a).max() + 1e-9))[0]
     if len(idx): a = a[max(0, idx[0] - int(0.03 * SR)): idx[-1] + int(0.12 * SR)]
-    f = int(0.06 * SR); a[-f:] *= np.linspace(1, 0, f); a[:int(0.01 * SR)] *= np.linspace(0, 1, int(0.01 * SR))
+    f = int(fout * SR); a[-f:] *= np.linspace(1, 0, f) ** 1.5; g0 = int(fin * SR); a[:g0] *= np.linspace(0, 1, g0)
     return a
+
+import hashlib
+def say_line(text, sid, steps, speed, tmp, sc):
+    """한 줄 만들기. sc["smooth"] 이면: 문장 끝 '?'→'.'(끝 억양이 올라가지 않게), 쉼표 자리에서 끊어 따로 만들고 commaPause 초 쉼으로 잇기,
+    앞 20ms 페이드인·끝 100ms 페이드아웃. 같은 글·목소리·단계·속도면 캐시(~/st/cache)를 다시 씀(길이 계획과 섞기가 같은 소리)."""
+    smooth = bool(sc.get('smooth'))
+    if smooth and sc.get('flatEnd', True): text = re.sub(r'[?？]', '.', text)
+    fin, fout = (0.02, float(sc.get('fadeOut', 0.1))) if smooth else (0.01, 0.06)
+    cdir = os.path.expanduser('~/st/cache'); os.makedirs(cdir, exist_ok=True)
+    key = hashlib.md5(json.dumps([text, sid, steps, round(speed, 3), smooth, fin, fout, sc.get('commaPause', 0.22)], ensure_ascii=False).encode()).hexdigest()[:16]
+    cf = f'{cdir}/{key}.npy'
+    if os.path.exists(cf): return np.load(cf)
+    parts = [x.strip() for x in re.split(r'(?<=,)\s*', text) if x.strip()] if smooth else [text]
+    out = []
+    for j, ptxt in enumerate(parts):
+        a = tts(ptxt, sid, steps, speed, f'{tmp}/p{j}.wav', fin, fout if j == len(parts) - 1 else 0.05)
+        out.append(a)
+        if j < len(parts) - 1: out.append(np.zeros(int(float(sc.get('commaPause', 0.22)) * SR), np.float32))
+    a = np.concatenate(out); np.save(cf, a); return a
+def syl_rate(text, a):
+    """초당 음절(문장 안 쉼 포함한 말 속도): 한글 글자 수 / 문장 길이"""
+    return len(re.findall(r'[가-힣]', text)) / max(len(a) / SR, 1e-3)
+
+def plan(st_path, spec_path):
+    """--plan: 목소리 길이를 먼저 재서 장면 길이(음악 박 단위)와 대사 칸을 정함.
+    문장 사이 쉼 gap(기본 0.5초), 막이 바뀌면 actGap(0.8초). 대사는 장면 시작 0.33초 전~0.35초 뒤 안에서 시작(장면과 함께 들림)."""
+    sc = json.load(open(st_path, encoding='utf-8')); sp = json.load(open(spec_path, encoding='utf-8'))
+    voices = sc.get('voices', {"여": 1, "남": 6}); steps = int(sc.get('steps', 16)); speed = float(sc.get('stSpeed', 1.0))
+    b = 60 / float(sp.get('music', {}).get('bpm', 88)); scenes = sp['scenes']; tmp = tempfile.mkdtemp()
+    gap, act_gap = float(sc.get('gap', 0.5)), float(sc.get('actGap', 0.8))
+    L = []
+    for i, l in enumerate(sc['lines']):
+        txt = norm(l.get('say') or l['text']); a = say_line(txt, voices[l['who']], steps, float(l.get('speed', speed)), tmp, sc)
+        L.append((l, len(a) / SR, syl_rate(txt, a)))
+    t, prev_end = 0.0, None
+    for i, (l, d, rate) in enumerate(L):
+        k = l.get('scene', i + 1) - 1; S = t
+        start = 0.3 if i == 0 else prev_end + (act_gap if scenes[k].get('act') != scenes[k - 1].get('act') else gap)
+        end = start + d
+        if i + 1 < len(L):
+            k2 = L[i + 1][0].get('scene', i + 2) - 1
+            g2 = act_gap if scenes[k2].get('act') != scenes[k].get('act') else gap
+            need = end + g2 - 0.35 - S          # 다음 대사가 다음 장면 시작 0.35초 안에 들어오게
+        else:
+            need = end + 0.9 - S                # 마지막 대사 뒤 0.9초 여운
+        n = max(3, int(np.ceil(need / b - 1e-6)))
+        if n * b > 4.1: print(f'⚠ {i + 1}줄: 장면이 {n * b:.2f}초 — 컷 2~4초 기준을 넘음, 대사를 줄이세요')
+        scenes[k]['duration'] = round(n * b, 3); t = S + n * b
+        l['start'], l['end'] = round(start, 2), round(end + 0.05, 2); prev_end = end
+        print(f"{i + 1:02d} {l['who']} 장면 {S:5.2f}~{t:5.2f} · 대사 {start:5.2f}~{end:5.2f} ({d:.2f}초, 초당 {rate:.1f}음절)  {l.get('say')}")
+    print(f'총 {t:.2f}초(끝 화면 제외)')
+    json.dump(sc, open(st_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(sp, open(spec_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 
 from scipy.signal import lfilter
 def kw(m):
@@ -87,6 +140,7 @@ def rider(m, target=None):
 
 def main():
     A = sys.argv[1:]
+    if len(A) >= 3 and A[0] == '--plan': return plan(A[1], A[2])
     if len(A) < 2 or '-o' not in A: print(__doc__); sys.exit(2)
     sc = json.load(open(A[0], encoding='utf-8')); video = A[1]; out = A[A.index('-o') + 1]
     sample = A[A.index('--sample') + 1] if '--sample' in A else None
@@ -94,10 +148,10 @@ def main():
     dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], capture_output=True, text=True).stdout)
     track = np.zeros(int(dur * SR) + SR, np.float32); wins = []; tmp = tempfile.mkdtemp(); bad = []
     for i, l in enumerate(sc['lines']):
-        text = norm(l.get('say') or l['text']); room = float(l['end']) - float(l['start']); sp = float(sc.get('stSpeed', 1.0))   # 'speed' 는 MeloTTS 용이라 따로 둠
-        a = tts(text, voices[l['who']], steps, sp, f'{tmp}/{i}.wav')
+        text = norm(l.get('say') or l['text']); room = float(l['end']) - float(l['start']); sp = float(l.get('speed', sc.get('stSpeed', 1.0)))   # 줄마다 'speed' 로 따로 조절 가능   # 'speed' 는 MeloTTS 용이라 따로 둠
+        a = say_line(text, voices[l['who']], steps, sp, tmp, sc)
         if len(a) / SR > room:
-            sp = min(1.2, sp * (len(a) / SR) / (room * 0.97)); a = tts(text, voices[l['who']], steps, sp, f'{tmp}/{i}.wav')
+            sp = min(1.2, sp * (len(a) / SR) / (room * 0.97)); a = say_line(text, voices[l['who']], steps, sp, tmp, sc)
         d = len(a) / SR
         if d > room + 0.05: bad.append(f"{i + 1}줄 {d:.2f}초 > 칸 {room:.2f}초 — 대사를 줄이세요: {text}")
         s0 = int(float(l['start']) * SR); track[s0:s0 + len(a)] += a[:len(track) - s0]
@@ -105,9 +159,13 @@ def main():
         if sample and i < 2: os.makedirs(sample, exist_ok=True); w.write(f"{sample}/{os.path.basename(out)[:-4]}-{l['who']}{i + 1}.wav", SR, (a * 32767).astype(np.int16))
         print(f"{i + 1:02d} {l['who']}(sid {voices[l['who']]}) {d:.2f}초 / 칸 {room:.2f}초{' · 빠르게 %.2f' % sp if sp > 1.001 else ''}  {text}")
     gaps = [wins[i + 1][0] - wins[i][1] for i in range(len(wins) - 1)]
-    if gaps and min(gaps) < 0.25: bad.append(f"문장 사이 쉼이 {min(gaps):.2f}초 — 0.25초 이상 필요(숨소리 없이 붙음)")
+    if gaps and min(gaps) < float(sc.get('minGap', 0.25)) - 0.02: bad.append(f"문장 사이 쉼이 {min(gaps):.2f}초 — {sc.get('minGap', 0.25)}초 이상 필요(숨소리 없이 붙음)")
+    if gaps: print('문장 사이 쉼:', ' '.join(f'{g:.2f}' for g in gaps))
     if bad: print('❌ 대사 문제:\n - ' + '\n - '.join(bad)); sys.exit(3)
     vw = f'{tmp}/voice.wav'; w.write(vw, SR, (np.clip(track, -1, 1) * 32767).astype(np.int16))
+    if sc.get('smooth'):   # 부드러운 디에서 · 6~8kHz -2dB · 아주 약한 방 울림(젖은 소리 5% 이하)
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', vw, '-af', 'deesser=i=0.35:m=0.5:f=0.5,equalizer=f=7000:t=q:w=0.9:g=-2,aecho=1.0:1.0:23|41:0.035|0.02', f'{tmp}/voice2.wav'], check=True)
+        vw = f'{tmp}/voice2.wav'
     # 대사 동안 배경 -18 dB(0.126), 앞 0.2초·뒤 0.35초에 걸쳐 부드럽게
     g = 10 ** (-18 / 20)
     r = '+'.join([f"clip(min((t-{s - 0.2:.2f})/0.2\\,({e + 0.35:.2f}-t)/0.35)\\,0\\,1)" for s, e in wins]) or '0'
