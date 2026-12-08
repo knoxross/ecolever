@@ -67,17 +67,94 @@ def tts(text, sid, steps, speed, out, fin=0.01, fout=0.06):
     return a
 
 import hashlib
+CB_PY = os.environ.get('CHATTERBOX_PY') or _pick(HOME + '/cb/venv/bin/python', '/home/user/cb/venv/bin/python')
+HERE = os.path.dirname(os.path.abspath(__file__))
+def cb_prompt(sid):
+    """Chatterbox 목소리 견본: Supertonic 3 sid 출력(사람 녹음 아님). 없으면 만듦."""
+    d = os.path.expanduser('~/st/prompt'); os.makedirs(d, exist_ok=True); f = f'{d}/sid{sid}.wav'
+    if not os.path.exists(f):
+        a = tts('오늘은 날씨가 참 좋네요. 천천히 산책을 하면서 이야기를 나눠 볼까요.', sid, 32, 0.92, f + '.raw.wav')
+        w.write(f, SR, (a / np.abs(a).max() * 0.7 * 32767).astype(np.int16))
+    return f
+CB_SEEDS = (1234, 7, 42)   # 줄마다 3번 만들어 받아쓰기가 가장 정확한 것을 고름
+def cb_key(text, sid, sc, seed=None):
+    return hashlib.md5(json.dumps(['cb', text, sid, sc.get('cbExaggeration', 0.35), sc.get('cbCfg', 0.3), sc.get('cbTemp', 0.8), seed if seed is not None else sc.get('cbSeed', 1234)], ensure_ascii=False).encode()).hexdigest()[:16]
+_W = None
+def _whisper():
+    global _W
+    if _W is None:
+        from faster_whisper import WhisperModel
+        _W = WhisperModel('large-v3', device='cpu', compute_type='int8', cpu_threads=4)
+    return _W
+def cb_pick(text, sid, sc):
+    """3개 가운데 받아쓰기 글자 일치가 가장 높은 것(같으면 초당 5.5음절에 가까운 것). 고른 결과는 캐시에 적어 둠."""
+    import difflib
+    cdir = os.path.expanduser('~/st/cache'); pf = f'{cdir}/cb-pick-{cb_key(text, sid, sc, "pick")}.json'
+    if os.path.exists(pf): return json.load(open(pf))['seed']
+    ref = re.sub(r'[^가-힣0-9]', '', text); best = None
+    for sd in CB_SEEDS:
+        f = f'{cdir}/cb-{cb_key(text, sid, sc, sd)}.wav'
+        accs = []
+        for kw in (dict(beam_size=5), dict(beam_size=1, condition_on_previous_text=False)):   # G-07 과 같은 2가지로 받아써서 낮은 쪽
+            try:
+                segs, _ = _whisper().transcribe(f, language='ko', **kw); hyp = re.sub(r'[^가-힣0-9]', '', norm(''.join(x.text for x in segs)))
+            except Exception as e:
+                print('받아쓰기로 고르기 못 함:', e); return CB_SEEDS[0]
+            sm = difflib.SequenceMatcher(None, ref, hyp); accs.append(sum(b.size for b in sm.get_matching_blocks()) / max(len(ref), len(hyp), 1))
+        acc = min(accs)
+        rate = len(ref) / max(len(cb_line(text, sid, sc, sd, raw=True)) / SR, 1e-3)
+        sc_ = (acc >= 0.95, -abs(rate - 5.5), round(acc, 3))   # 95% 넘는 것 가운데 말 속도가 가장 자연스러운 것
+        print(f'   견본 seed {sd}: 일치 {acc * 100:.0f}% · 초당 {rate:.1f}음절')
+        if best is None or sc_ > best[0]: best = (sc_, sd)
+    json.dump({'seed': best[1], 'acc': best[0][2]}, open(pf, 'w')); return best[1]
+def cb_prefetch(items, sc):
+    """items: [(text, sid)] — 캐시에 없는 줄만 한 번에 만듦(모델을 한 번만 띄움)"""
+    cdir = os.path.expanduser('~/st/cache'); os.makedirs(cdir, exist_ok=True); jobs = []
+    for text, sid in items:
+        for sd in CB_SEEDS:
+            f = f'{cdir}/cb-{cb_key(text, sid, sc, sd)}.wav'
+            if not os.path.exists(f) and not any(j['out'] == f for j in jobs):
+                jobs.append(dict(prompt=cb_prompt(sid), text=text, out=f, exaggeration=sc.get('cbExaggeration', 0.35), cfg_weight=sc.get('cbCfg', 0.3), temperature=sc.get('cbTemp', 0.8), seed=sd))
+    if jobs:
+        jf = tempfile.mktemp(suffix='.json'); json.dump(jobs, open(jf, 'w', encoding='utf-8'), ensure_ascii=False)
+        subprocess.run([CB_PY, os.path.join(HERE, 'tts-chatterbox-gen.py'), jf], check=True)
+def cb_line(text, sid, sc, seed=None, raw=False):
+    from scipy.signal import resample_poly
+    if seed is None: seed = cb_pick(text, sid, sc)
+    sr, a = w.read(os.path.expanduser(f'~/st/cache/cb-{cb_key(text, sid, sc, seed)}.wav')); a = a.astype(np.float32) / 32768
+    a = resample_poly(a, SR // 24000, 1).astype(np.float32) if sr == 24000 else a
+    # 말소리 구간: 0.4초 넘게 조용하면 그 뒤(끝에 남는 숨·잡음)는 버림
+    e = np.convolve(np.abs(a), np.ones(480) / 480, 'same'); on = e > 0.03 * (np.abs(a).max() + 1e-9); idx = np.where(on)[0]
+    if len(idx):
+        st0, end = idx[0], idx[0]
+        for k in idx:
+            if k - end > int(0.4 * SR): break
+            end = k
+        a = a[max(0, st0 - int(0.03 * SR)): end + int(0.12 * SR)]
+    mx = float(sc.get('cbMaxRate', 6.0)); n = len(re.findall(r'[가-힣]', text)); rate = n / max(len(a) / SR, 1e-3)
+    if not raw and rate > mx:   # 너무 빠르면 음높이 그대로 두고 살짝 늘림(최대 12%)
+        tf = tempfile.mktemp(suffix='.wav'); w.write(tf, SR, (a * 32767).astype(np.int16)); r = max(mx / rate, 0.88)
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', tf, '-af', f'rubberband=tempo={r:.3f}:pitch=1:formant=preserved:transients=smooth', tf + '.o.wav'], check=True)
+        a = w.read(tf + '.o.wav')[1].astype(np.float32) / 32768
+    f = int(float(sc.get('fadeOut', 0.1)) * SR); a[-f:] *= np.linspace(1, 0, f) ** 1.5; g0 = int(0.02 * SR); a[:g0] *= np.linspace(0, 1, g0)
+    return a
+def prep_text(text, sc):
+    return re.sub(r'[?？]', '.', text) if sc.get('smooth') and sc.get('flatEnd', True) else text
 def say_line(text, sid, steps, speed, tmp, sc):
+    if sc.get('engine', '').lower().startswith('chatterbox'):
+        t2 = prep_text(text, sc); cb_prefetch([(t2, sid)], sc); return cb_line(t2, sid, sc)
+    return st_line(text, sid, steps, speed, tmp, sc)
+def st_line(text, sid, steps, speed, tmp, sc):
     """한 줄 만들기. sc["smooth"] 이면: 문장 끝 '?'→'.'(끝 억양이 올라가지 않게), 쉼표 자리에서 끊어 따로 만들고 commaPause 초 쉼으로 잇기,
     앞 20ms 페이드인·끝 100ms 페이드아웃. 같은 글·목소리·단계·속도면 캐시(~/st/cache)를 다시 씀(길이 계획과 섞기가 같은 소리)."""
     smooth = bool(sc.get('smooth'))
     if smooth and sc.get('flatEnd', True): text = re.sub(r'[?？]', '.', text)
     fin, fout = (0.02, float(sc.get('fadeOut', 0.1))) if smooth else (0.01, 0.06)
     cdir = os.path.expanduser('~/st/cache'); os.makedirs(cdir, exist_ok=True)
-    key = hashlib.md5(json.dumps([text, sid, steps, round(speed, 3), smooth, fin, fout, sc.get('commaPause', 0.22)], ensure_ascii=False).encode()).hexdigest()[:16]
+    key = hashlib.md5(json.dumps([text, sid, steps, round(speed, 3), smooth, fin, fout, sc.get('commaPause', 0.22), sc.get('split', True)], ensure_ascii=False).encode()).hexdigest()[:16]
     cf = f'{cdir}/{key}.npy'
     if os.path.exists(cf): return np.load(cf)
-    parts = [x.strip() for x in re.split(r'(?<=,)\s*', text) if x.strip()] if smooth else [text]
+    parts = [x.strip() for x in re.split(r'(?<=,)\s*', text) if x.strip()] if smooth and sc.get('split', True) else [text]   # split=false: 한 문장을 통째로(억양이 이어짐)
     out = []
     for j, ptxt in enumerate(parts):
         a = tts(ptxt, sid, steps, speed, f'{tmp}/p{j}.wav', fin, fout if j == len(parts) - 1 else 0.05)
@@ -95,6 +172,7 @@ def plan(st_path, spec_path):
     voices = sc.get('voices', {"여": 1, "남": 6}); steps = int(sc.get('steps', 16)); speed = float(sc.get('stSpeed', 1.0))
     b = 60 / float(sp.get('music', {}).get('bpm', 88)); scenes = sp['scenes']; tmp = tempfile.mkdtemp()
     gap, act_gap = float(sc.get('gap', 0.5)), float(sc.get('actGap', 0.8))
+    if sc.get('engine', '').lower().startswith('chatterbox'): cb_prefetch([(prep_text(norm(l.get('say') or l['text']), sc), voices[l['who']]) for l in sc['lines']], sc)
     L = []
     for i, l in enumerate(sc['lines']):
         txt = norm(l.get('say') or l['text']); a = say_line(txt, voices[l['who']], steps, float(l.get('speed', speed)), tmp, sc)
@@ -147,17 +225,19 @@ def main():
     voices = sc.get('voices', {"여": 1, "남": 6}); steps = int(sc.get('steps', 16))
     dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], capture_output=True, text=True).stdout)
     track = np.zeros(int(dur * SR) + SR, np.float32); wins = []; tmp = tempfile.mkdtemp(); bad = []
+    is_cb = sc.get('engine', '').lower().startswith('chatterbox')
+    if is_cb: cb_prefetch([(prep_text(norm(l.get('say') or l['text']), sc), voices[l['who']]) for l in sc['lines']], sc)
     for i, l in enumerate(sc['lines']):
         text = norm(l.get('say') or l['text']); room = float(l['end']) - float(l['start']); sp = float(l.get('speed', sc.get('stSpeed', 1.0)))   # 줄마다 'speed' 로 따로 조절 가능   # 'speed' 는 MeloTTS 용이라 따로 둠
         a = say_line(text, voices[l['who']], steps, sp, tmp, sc)
-        if len(a) / SR > room:
+        if len(a) / SR > room and not is_cb:
             sp = min(1.2, sp * (len(a) / SR) / (room * 0.97)); a = say_line(text, voices[l['who']], steps, sp, tmp, sc)
         d = len(a) / SR
         if d > room + 0.05: bad.append(f"{i + 1}줄 {d:.2f}초 > 칸 {room:.2f}초 — 대사를 줄이세요: {text}")
         s0 = int(float(l['start']) * SR); track[s0:s0 + len(a)] += a[:len(track) - s0]
         wins.append((float(l['start']), float(l['start']) + d))
         if sample and i < 2: os.makedirs(sample, exist_ok=True); w.write(f"{sample}/{os.path.basename(out)[:-4]}-{l['who']}{i + 1}.wav", SR, (a * 32767).astype(np.int16))
-        print(f"{i + 1:02d} {l['who']}(sid {voices[l['who']]}) {d:.2f}초 / 칸 {room:.2f}초{' · 빠르게 %.2f' % sp if sp > 1.001 else ''}  {text}")
+        print(f"{i + 1:02d} {l['who']}({'Chatterbox·견본 ' if is_cb else ''}sid {voices[l['who']]}) {d:.2f}초 / 칸 {room:.2f}초{' · 빠르게 %.2f' % sp if sp > 1.001 else ''}  {text}")
     gaps = [wins[i + 1][0] - wins[i][1] for i in range(len(wins) - 1)]
     if gaps and min(gaps) < float(sc.get('minGap', 0.25)) - 0.02: bad.append(f"문장 사이 쉼이 {min(gaps):.2f}초 — {sc.get('minGap', 0.25)}초 이상 필요(숨소리 없이 붙음)")
     if gaps: print('문장 사이 쉼:', ' '.join(f'{g:.2f}' for g in gaps))

@@ -1,0 +1,191 @@
+{
+  "brand": "ecolever",
+  "topic": "[주트의 실제 역사 2편] 왜 '황금'섬유일까 — 금도 아닌데 왜 황금?",
+  "trend": "뜻밖의 역사 사실(의외성) · 질문 훅 · AI 남녀 목소리 · 3막",
+  "source": "Banglapedia 'Jute' · Wikipedia 'Jute' · FITI 시험성적서 · 자료사진: ইমন(CC BY 4.0), Biswarup Ganguly(CC BY 3.0), C. W. Sorensen(퍼블릭 도메인) · 대본 rnk 공유/영상대본/주트역사-3편-2026-12-11.md",
+  "look": "natural",
+  "creative": true,
+  "story": true,
+  "emoji": false,
+  "loudness": -15,
+  "ai_use": "목소리 — AI 남·여 목소리(Chatterbox, 목소리 견본은 Supertonic 3)",
+  "outro": "프로필 링크에서\n'에코레버란?'",
+  "outro_sub": "주트 이야기 전체 보기",
+  "card": {
+    "bg": [
+      "#1F2A21",
+      "#1F2A21"
+    ],
+    "bgStyle": "solid",
+    "color": "#EFE9DC"
+  },
+  "logo": {
+    "image": "../../assets/ecolever/symbol-ecolever-light.png",
+    "pos": "tr",
+    "size": 0.08
+  },
+  "endcard": {
+    "image": "../../assets/ecolever/qr-instagram.png",
+    "text": "QR · 인스타그램",
+    "size": 0.2
+  },
+  "music": {
+    "style": "calm",
+    "meter": "4/4",
+    "bpm": 88,
+    "seed": 12082,
+    "volume": 0.45
+  },
+  "scenes": [
+    {
+      "text": "금도 아닌데\n왜 '황금'섬유?",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 1,
+      "act": 1,
+      "textAnim": "soft",
+      "fontSize": 84,
+      "font": "sans",
+      "bg": [
+        "#141A15",
+        "#2B2414"
+      ],
+      "bgStyle": "gradient",
+      "transDur": 0.4
+    },
+    {
+      "text": "한때 방글라데시의\n가장 중요한 돈벌이 작물",
+      "image": "../../assets/ecolever/stock/jute-field.jpg",
+      "fit": "cover",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 4.091,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · ইমন (CC BY 4.0)",
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    },
+    {
+      "text": "빛깔도 가치도 금빛이라\n'골든 파이버'",
+      "image": "../../assets/ecolever/stock/jute-fibre-kolkata.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · Biswarup Ganguly (CC BY 3.0)",
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    },
+    {
+      "text": "물에 불리고 손으로 떼어\n햇볕에 말린 섬유",
+      "image": "../../assets/ecolever/stock/jute-drying-rack.jpg",
+      "fit": "cover",
+      "motion": "zoomOut",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 2,
+      "act": 2,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "credit": "자료사진 · C. W. Sorensen (퍼블릭 도메인)",
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    },
+    {
+      "text": "목화의 부드러움에\n황마의 결을 더해",
+      "image": "../../assets/ecolever/photo/blog-224446897489-02.jpg",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 3,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)",
+      "formula": [
+        "목화",
+        "+",
+        "황금섬유",
+        "=",
+        "에코레버"
+      ],
+      "formulaPanel": true,
+      "transDur": 0.4,
+      "motionAmt": 0.04,
+      "formulaSoft": true
+    },
+    {
+      "text": "다음 날에도 드는 에코백",
+      "image": "../../assets/ecolever/footage/clip-12.mp4",
+      "fit": "cover",
+      "motion": "zoomIn",
+      "font": "sans",
+      "textBg": true,
+      "fontSize": 60,
+      "textPos": "bottom",
+      "textAnim": "soft",
+      "duration": 3.409,
+      "transition": "fade",
+      "energy": 2,
+      "act": 3,
+      "textBox": {
+        "opacity": 0.88,
+        "style": "gradient"
+      },
+      "start": 10.8,
+      "transDur": 0.4,
+      "motionAmt": 0.04
+    }
+  ],
+  "upload": {
+    "title": "금도 아닌데 왜 '황금'섬유? | 황마 이야기",
+    "hashtags": [
+      "에코백",
+      "황마",
+      "주트",
+      "역사",
+      "에코레버"
+    ],
+    "link": "https://www.ecolever.co.kr/guide/what-is-ecolever.html?utm_source=youtube&utm_medium=shorts&utm_campaign=jute2",
+    "source": "Banglapedia 'Jute' · Wikipedia 'Jute' · FITI 시험성적서 · 자료사진: ইমন(CC BY 4.0), Biswarup Ganguly(CC BY 3.0), C. W. Sorensen(퍼블릭 도메인) · AI 목소리(Chatterbox) · 음악: 영상뚝딱 자체 작곡"
+  },
+  "outputs": [
+    "shorts"
+  ]
+}
