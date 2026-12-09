@@ -57,7 +57,7 @@ HEAD = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-85K19J7B8D"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());/(^|\\.)ecolever\\.co\\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');</script><script src="/js/ev.js?v=20261209a" defer></script><script src="/js/pv.js?v=20261129" defer></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());/(^|\\.)ecolever\\.co\\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');</script><script src="/js/ev.js?v=20261209b" defer></script><script src="/js/pv.js?v=20261129" defer></script>
 <title>{doctitle} | ECOLEVER 에코레버</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
@@ -71,7 +71,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261209a">
+<link rel="stylesheet" href="/css/style.css?v=20261209b">
 <link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
@@ -232,7 +232,7 @@ def main():
             "1. 수량: 로고 인쇄 없이 50개부터, 로고 인쇄는 10,000개부터",
             "2. 색: 1칼라(크림 핀스트라이프, 앞면 기본 ECO 디자인) 또는 2칼라(그레이·크림 투톤, 글자 인쇄 없음). 칼라를 고르시면 그날 견적서를 보냅니다",
             "3. 납기: 정해 둔 일수는 없습니다. 받고 싶은 날짜(행사일)를 적어 주시면 일정을 거꾸로 계산해 가능한지 먼저 알려 드리고 견적서로 안내합니다",
-            "4. 샘플: 발주 전에 제품 사진과 FITI 시험성적서로 원단·색감·크기를 먼저 확인할 수 있습니다. 원하시면 \"제품 사진·성적서 먼저\"라고 적어 주세요",
+            "4. 실물 확인: 발주 전에 제품 사진과 FITI 시험성적서로 원단·색감·크기를 먼저 확인할 수 있습니다. 원하시면 \"제품 사진·성적서 먼저\"라고 적어 주세요",
             "5. 견적 메일: knox@ecolever.co.kr (또는 문의서 https://www.ecolever.co.kr/#inquiry). 적을 것: 회사·기관명, 담당자·연락처, 수량, 색, 희망 납기(행사일), 용도, 로고 인쇄 여부, 세금계산서·여성기업 확인서 필요 여부",
             "",
             "## 핵심 페이지",

@@ -54,11 +54,17 @@ const PRINT_MOQ = 10000;  // 로고 인쇄 주문
 (function(){
   const btn = document.getElementById('toTopBtn');
   if(!btn) return;
-  window.addEventListener('scroll', function(){
+  const ft = document.querySelector('.site-footer');
+  const form = document.getElementById('inquiryForm');
+  function update(){
     // 12/4: 바닥글이 화면에 들어오면 숨김(글자를 크게 해도 바닥글 글을 가리지 않게)
-    const ft = document.querySelector('.site-footer');
-    btn.classList.toggle('show', window.scrollY > 700 && !(ft && ft.getBoundingClientRect().top < window.innerHeight - 40));
-  }, { passive: true });
+    // 12/9 총괄: 문의서가 화면에 보이는 동안도 숨김('다음' 버튼·동의 줄 끝을 가리지 않게)
+    const fr = form && form.getBoundingClientRect();
+    const formOn = fr && fr.top < window.innerHeight && fr.bottom > 0;
+    btn.classList.toggle('show', window.scrollY > 700 && !formOn && !(ft && ft.getBoundingClientRect().top < window.innerHeight - 40));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
   btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
 })();
 
@@ -267,7 +273,7 @@ document.addEventListener('click', function(e){
     if(form._honey && form._honey.value) return; // bot
 
     const qtyText = d.qty ? Number(d.qty).toLocaleString('ko-KR') + '개' + (parseInt(d.qty, 10) < minQty() ? (minQty() === MOQ ? ' (MOQ 미만)' : ' (로고 인쇄 최소수량 미만)') : '') : '(미입력)';
-    const subjectText = '[에코레버 B2B 문의] ' + d.company + (d.sample ? ' · 샘플요청' : '');
+    const subjectText = '[에코레버 B2B 문의] ' + d.company + (d.sample ? ' · 사진·성적서 요청' : '');
     const fields = {
       '어떤 곳': d.use || '(미선택)',
       '소속': d.company,
