@@ -1,0 +1,15 @@
+# 같은 줄이 역슬래시 수만 바뀌었거나(#144·#146 재발 방지), 문의서 메일·전화 검사가 틀리면 PR 검사를 실패로 표시합니다.
+name: backslash-check
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch -q origin "${{ github.base_ref }}"
+      - run: node tools/check_backslash.mjs --base "origin/${{ github.base_ref }}"
