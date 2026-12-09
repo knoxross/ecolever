@@ -195,7 +195,7 @@ document.addEventListener('click', function(e){
     const q = new URLSearchParams(location.search);
     // 처음 들어온 사이트(리퍼러 호스트)도 이 탭에서 한 번만 기억합니다(유튜브·지마당·검색 구분용)
     if(!sessionStorage.getItem('eco_ref')){ let h=''; try{ h=document.referrer ? new URL(document.referrer).hostname : ''; }catch(_){} if(h && h!==location.hostname) sessionStorage.setItem('eco_ref', h.slice(0,80)); else sessionStorage.setItem('eco_ref', '-'); }
-    if(q.get('utm_source')) sessionStorage.setItem('eco_src', [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join('/').slice(0, 120));
+    if(q.get('utm_source')) sessionStorage.setItem('eco_src', [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign'), q.get('utm_content')].filter(Boolean).join('/').slice(0, 120));
   }catch(_){}
   const qty = $('inqQty');
   const qtyHint = $('qtyHint');
@@ -211,6 +211,20 @@ document.addEventListener('click', function(e){
   }
   qty.addEventListener('input', updateQtyHint);
   print.addEventListener('change', updateQtyHint);
+
+  // 12/9 3단계: 1 어떤 곳 → 2 수량·색상 → 3 연락처. 고른 단계는 그대로 두고 다음 단계만 엽니다.
+  const step2 = $('inqStep2'), step3 = $('inqStep3'), next = $('inqNext');
+  const orgs = form.querySelectorAll('input[name="org"]');
+  function openStep2(){ step2.hidden = false; if(step3.hidden) next.hidden = false; }
+  function openStep3(){ step3.hidden = false; next.hidden = true; }
+  step2.hidden = true; step3.hidden = true;
+  orgs.forEach(function(r){ r.addEventListener('change', openStep2); });
+  next.addEventListener('click', function(){ openStep3(); $('inqCompany').focus(); });
+  // 메일 링크 바로 가기: ?t=school|welfare|craft|company (안내 글을 거쳐 와도 ev.js 가 이 탭에 기억해 둠)
+  let t = '';
+  try{ t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('eco_t') || ''; }catch(_){}
+  orgs.forEach(function(r){ if(t && r.dataset.t === t){ r.checked = true; openStep2(); } });
+  function orgValue(){ const r = form.querySelector('input[name="org"]:checked'); return r ? r.value : ''; }
   form.querySelectorAll('input, select, textarea').forEach(function(el){
     el.addEventListener('input', function(){ el.classList.remove('invalid'); });
   });
@@ -239,7 +253,7 @@ document.addEventListener('click', function(e){
       size: '',
       qty: qty.value.trim(),
       due: $('inqDue').value,
-      use: '',
+      use: orgValue(),
       print: $('inqPrint').value,
       msg: docs ? '서류 필요: 견적서·여성기업 확인서·성적서' : '',
       sample: $('inqSample').checked
@@ -255,6 +269,7 @@ document.addEventListener('click', function(e){
     const qtyText = d.qty ? Number(d.qty).toLocaleString('ko-KR') + '개' + (parseInt(d.qty, 10) < minQty() ? (minQty() === MOQ ? ' (MOQ 미만)' : ' (로고 인쇄 최소수량 미만)') : '') : '(미입력)';
     const subjectText = '[에코레버 B2B 문의] ' + d.company + (d.sample ? ' · 샘플요청' : '');
     const fields = {
+      '어떤 곳': d.use || '(미선택)',
       '소속': d.company,
       '연락처': contact,
       '색상': d.lineup,

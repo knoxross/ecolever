@@ -780,6 +780,17 @@ body{background:var(--paper);color:var(--ink);}
 .h-form .h-src{margin-top:8px;}
 .h-form .h-btn{max-width:none;}
 @media (max-width:760px){.h-form .inquiry-row{grid-template-columns:minmax(0,1fr);}}
+/* 12/9 문의서 3단계: 1 어떤 곳 → 2 수량·색상 → 3 연락처 (새 칸 이름만 씀, 공용 칸은 건드리지 않음) */
+.inq-step{border:0;margin:0 0 8px;padding:0;min-width:0;}
+.inq-step-h{display:block;padding:0;margin:0 0 10px;font-size:15px;font-weight:700;color:var(--ink);}
+.inq-types{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.inq-type{position:relative;cursor:pointer;}
+.inq-type input{position:absolute;opacity:0;width:1px;height:1px;margin:0;}
+.inq-type span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:2px;background:var(--paper);font-size:15px;color:var(--ink);}
+.inq-type input:checked + span{border-color:var(--moss);background:var(--moss);color:#fff;}
+.inq-type input:focus-visible + span{outline:2px solid var(--moss);outline-offset:2px;}
+.inq-next{display:block;width:100%;min-height:48px;margin:4px 0 14px;border:1px solid var(--moss);border-radius:2px;background:#fff;color:var(--moss);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+.inq-next[hidden]{display:none;}
 .doc-open img{display:none;}
 .h-docs{display:grid;gap:8px;}
 .h-docs li,.h-docs li:last-child{padding:0;border:0;}

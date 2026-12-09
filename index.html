@@ -13,8 +13,8 @@
   gtag('js', new Date());
   /(^|\.)ecolever\.co\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');
 </script>
-<script src="/js/ev.js?v=20261208g" defer></script><script src="/js/pv.js?v=20261207c" defer></script>
-<script src="/js/i18n.js?v=20261208g"></script>
+<script src="/js/ev.js?v=20261209a" defer></script><script src="/js/pv.js?v=20261207c" defer></script>
+<script src="/js/i18n.js?v=20261209a"></script>
 <title>ECOLEVER(에코레버) — 단체·기념품 에코백 50개부터 | 판촉물·송년회 기념품 · 여성기업</title>
 <meta name="description" content="목화의 부드러움, 황마의 결. 면 85% 에코백 50개부터, 1칼라·2칼라 고르고 문의하시면 그날 견적. 로고 인쇄는 10,000개부터. FITI 시험성적서·여성기업 확인서.">
 <link rel="canonical" href="https://www.ecolever.co.kr/">
@@ -34,8 +34,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="preload" as="image" href="imgs/jute-hero-800.webp" media="(max-width:760px)" fetchpriority="high">
 <link rel="preload" as="image" href="imgs/jute-hero-1600.webp" media="(min-width:761px)">
-<link rel="stylesheet" href="css/style.css?v=20261208f">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://www.ecolever.co.kr/", "name": "ECOLEVER 에코레버 — 단체·기념품 에코백", "inLanguage": "ko", "dateModified": "2026-12-08"}</script>
+<link rel="stylesheet" href="css/style.css?v=20261209a">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://www.ecolever.co.kr/", "name": "ECOLEVER 에코레버 — 단체·기념품 에코백", "inLanguage": "ko", "dateModified": "2026-12-09"}</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -358,7 +358,7 @@
   </div>
 </section>
 
-<!-- ⑧ 문의: 필수 5칸(색상·수량·소속·연락처·인쇄) + 선택 3가지 -->
+<!-- ⑧ 문의: 3단계(12/9) 1 어떤 곳 → 2 수량(기본 50)·색상(기본 1칼라) → 3 연락처. 스크립트가 없으면 세 단계가 다 보임. ?t=school|welfare|craft|company 면 1단계가 미리 골라짐 -->
 <section class="section h-sec" id="inquiry">
   <div class="wrap">
     <div class="section-head inquiry-head">
@@ -366,6 +366,18 @@
       <h2>고르고 문의하면, 그날 견적</h2>
     </div>
     <form class="inquiry-form h-form" id="inquiryForm" novalidate>
+      <fieldset class="inq-step" id="inqStep1">
+        <legend class="inq-step-h">1. 어떤 곳인가요?</legend>
+        <div class="inq-types">
+          <label class="inq-type"><input type="radio" name="org" value="학교" data-t="school"><span>학교</span></label>
+          <label class="inq-type"><input type="radio" name="org" value="복지관·기관" data-t="welfare"><span>복지관·기관</span></label>
+          <label class="inq-type"><input type="radio" name="org" value="공방·수업" data-t="craft"><span>공방·수업</span></label>
+          <label class="inq-type"><input type="radio" name="org" value="회사·단체" data-t="company"><span>회사·단체</span></label>
+          <label class="inq-type"><input type="radio" name="org" value="기타" data-t="etc"><span>기타</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="inq-step" id="inqStep2">
+        <legend class="inq-step-h">2. 수량·색상</legend>
       <div class="inquiry-row">
         <div class="inquiry-field">
           <label for="inqLineup">색상</label>
@@ -378,18 +390,8 @@
         </div>
         <div class="inquiry-field">
           <label for="inqQty">수량</label>
-          <input type="number" id="inqQty" name="qty" min="0" step="10" inputmode="numeric" placeholder="50개부터">
+          <input type="number" id="inqQty" name="qty" min="0" step="10" inputmode="numeric" value="50" placeholder="50개부터">
           <small class="field-hint" id="qtyHint" hidden>최소주문수량은 50개입니다. 그래도 문의는 보내실 수 있어요.</small>
-        </div>
-      </div>
-      <div class="inquiry-row">
-        <div class="inquiry-field">
-          <label for="inqCompany">소속 <em>*</em></label>
-          <input type="text" id="inqCompany" name="company" autocomplete="organization" required placeholder="회사·기관·학교 이름">
-        </div>
-        <div class="inquiry-field">
-          <label for="inqContact">연락처 <em>*</em></label>
-          <input type="text" id="inqContact" name="contact" autocomplete="tel" required placeholder="전화번호나 메일 하나">
         </div>
       </div>
       <div class="inquiry-field">
@@ -403,6 +405,20 @@
       <div class="inquiry-field">
         <label for="inqDue">필요 시기 (선택)</label>
         <input type="date" id="inqDue" name="due">
+      </div>
+        <button type="button" class="inq-next" id="inqNext" hidden>다음 · 연락받을 곳</button>
+      </fieldset>
+      <fieldset class="inq-step" id="inqStep3">
+        <legend class="inq-step-h">3. 연락받을 곳</legend>
+      <div class="inquiry-row">
+        <div class="inquiry-field">
+          <label for="inqCompany">소속 <em>*</em></label>
+          <input type="text" id="inqCompany" name="company" autocomplete="organization" required placeholder="회사·기관·학교 이름">
+        </div>
+        <div class="inquiry-field">
+          <label for="inqContact">연락처 <em>*</em></label>
+          <input type="text" id="inqContact" name="contact" autocomplete="tel" required placeholder="전화번호나 메일 하나">
+        </div>
       </div>
       <label class="check">
         <input type="checkbox" id="inqDocs" name="docs">
@@ -431,6 +447,7 @@
       <div class="form-error" id="formError" role="alert" hidden></div>
       <button type="submit" class="h-btn" id="inqSubmit">그날 견적 받기</button>
       <p class="h-src">전화 없이 문자·메일로 회신 받으실 수 있습니다.</p>
+      </fieldset>
       <div id="inquiryDone" class="form-done" role="status" hidden></div>
     </form>
   </div>
@@ -489,7 +506,7 @@
 
 <button type="button" id="toTopBtn" class="to-top-btn" aria-label="맨 위로">↑</button>
 
-<script src="js/main.js?v=20261208a"></script>
+<script src="js/main.js?v=20261209a"></script>
 
 </body>
 </html>

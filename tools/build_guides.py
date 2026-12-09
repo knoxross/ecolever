@@ -57,7 +57,7 @@ HEAD = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-85K19J7B8D"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());/(^|\\.)ecolever\\.co\\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');</script><script src="/js/ev.js?v=20261208g" defer></script><script src="/js/pv.js?v=20261129" defer></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());/(^|\\.)ecolever\\.co\\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');</script><script src="/js/ev.js?v=20261209a" defer></script><script src="/js/pv.js?v=20261129" defer></script>
 <title>{doctitle} | ECOLEVER 에코레버</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
@@ -71,7 +71,7 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261208f">
+<link rel="stylesheet" href="/css/style.css?v=20261209a">
 <link rel="stylesheet" href="/css/guide.css?v=20261206a">
 {ld}
 </head>
