@@ -146,7 +146,7 @@ function parseYouTubeId(url){
   });
 })();
 
-/* ---- "샘플 먼저 요청하기" → check the sample box ---- */
+/* ---- "제품 사진·성적서 먼저" 링크 → 체크 칸 켜기 ---- */
 document.querySelectorAll('[data-sample]').forEach(function(a){
   a.addEventListener('click', function(){
     const cb = document.getElementById('inqSample');
