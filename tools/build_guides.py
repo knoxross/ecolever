@@ -234,6 +234,7 @@ def main():
             "3. 납기: 정해 둔 일수는 없습니다. 받고 싶은 날짜(행사일)를 적어 주시면 일정을 거꾸로 계산해 가능한지 먼저 알려 드리고 견적서로 안내합니다",
             "4. 실물 확인: 발주 전에 제품 사진과 FITI 시험성적서로 원단·색감·크기를 먼저 확인할 수 있습니다. 원하시면 \"제품 사진·성적서 먼저\"라고 적어 주세요",
             "5. 견적 메일: knox@ecolever.co.kr (또는 문의서 https://www.ecolever.co.kr/#inquiry). 적을 것: 회사·기관명, 담당자·연락처, 수량, 색, 희망 납기(행사일), 용도, 로고 인쇄 여부, 세금계산서·여성기업 확인서 필요 여부",
+            "- 문의서 바로 가기: 주소 뒤에 ?t= 를 붙이면 문의서 1단계 '어떤 곳'이 미리 골라집니다. 학교 https://www.ecolever.co.kr/?t=school#inquiry · 복지관·기관 https://www.ecolever.co.kr/?t=welfare#inquiry · 공방·수업 https://www.ecolever.co.kr/?t=craft#inquiry · 회사·단체 https://www.ecolever.co.kr/?t=company#inquiry",
             "",
             "## 핵심 페이지",
             f"- [제품·사양·인증서류·견적 문의]({SITE}/): 40×37cm, 손잡이 40cm, 1칼라·2칼라",
