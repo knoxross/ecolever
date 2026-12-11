@@ -1,0 +1,75 @@
+/* 영상뚝딱 2.4.0 — 출력 전 자동 검사표 (앱 · 명령줄 공용, 순수 함수)
+ * 보는 것: ① 길이 ② 자막 넘침 ③ 무음 구간 ④ AI 표시 ⑤ 금지어
+ * 결과: rows = [{ name, result: '통과'|'주의'|'실패', note }], ok = 실패 0
+ * 실패가 하나라도 있으면 출력을 막는다(앱: 내보내기 멈춤, 명령줄: 끝 코드 5).
+ */
+(function (root, factory) {
+  const m = factory();
+  if (typeof module === 'object' && module.exports) module.exports = m; else root.Precheck = m;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  // 플랫폼별 길이(초): 홍보 기준 11~15초(총괄 12/7), 그 밖은 주의·실패
+  const LEN = {
+    promo: { good: [11, 15], hard: [6, 30] },
+    shorts: { good: [11, 15], hard: [3, 60] },
+    reels: { good: [11, 15], hard: [3, 90] },
+    tiktok: { good: [11, 15], hard: [3, 180] },
+    youtube: { good: [0, Infinity], hard: [1, Infinity] },
+  };
+  // 자막 넘침: 줄마다 글자 수(9:16 기준 한 줄 16자, 16:9 는 26자), 줄 수 3줄 넘으면 실패
+  function overflow(text, aspect) {
+    const per = aspect === '16:9' ? 26 : aspect === '1:1' || aspect === '4:5' ? 20 : 16;
+    const lines = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const wrapped = lines.reduce((n, l) => n + Math.max(1, Math.ceil([...l].length / per)), 0);
+    const longest = Math.max(0, ...lines.map(l => [...l].length));
+    return { wrapped, longest, per };
+  }
+  // 무음 구간: silences = [{start, end}] (초). 영상 가운데 1.5초 넘는 무음은 실패, 0.8초 넘으면 주의. 끝 0.6초 무음(끝 화면)은 뺌
+  function silenceRule(silences, dur) {
+    const mid = (silences || []).filter(s => s.start > 0.4 && s.end < dur - 0.6).map(s => ({ ...s, len: s.end - s.start }));
+    const worst = mid.reduce((a, s) => (s.len > a.len ? s : a), { len: 0 });
+    if (worst.len > 1.5) return ['실패', `${worst.start.toFixed(1)}~${worst.end.toFixed(1)}초 무음 ${worst.len.toFixed(1)}초`];
+    if (worst.len > 0.8) return ['주의', `${worst.start.toFixed(1)}초부터 ${worst.len.toFixed(1)}초 무음`];
+    return ['통과', mid.length ? `가장 긴 무음 ${worst.len.toFixed(1)}초` : '가운데 무음 없음'];
+  }
+  /**
+   * @param {object} v { duration, aspect, platform, scenes:[{text, sub, start, end}], overlays:[{text}],
+   *                     hasAiVoice, hasAiScene, aiLabels:[string], forbidden:[string], silences?:[{start,end}] }
+   */
+  function check(v) {
+    const rows = [], add = (name, result, note) => rows.push({ name, result, note });
+    const dur = +v.duration || 0, L = LEN[v.platform] || LEN.shorts;
+    // ① 길이
+    if (dur < L.hard[0] || dur > L.hard[1]) add('길이', '실패', `${dur.toFixed(1)}초 (${L.hard[0]}~${L.hard[1]}초 밖)`);
+    else if (dur < L.good[0] || dur > L.good[1]) add('길이', '주의', `${dur.toFixed(1)}초 (권장 ${L.good[0]}~${L.good[1]}초)`);
+    else add('길이', '통과', `${dur.toFixed(1)}초`);
+    // ② 자막 넘침
+    const over = [];
+    (v.scenes || []).forEach((s, i) => {
+      const o = overflow([s.text, s.sub].filter(Boolean).join('\n'), v.aspect);
+      if (o.wrapped > 3) over.push(`장면${i + 1} ${o.wrapped}줄`);
+      const sec = (s.end - s.start) || 0, chars = [...String(s.text || '').replace(/\s/g, '')].length;
+      if (sec > 0 && chars / sec > 9) over.push(`장면${i + 1} 1초에 ${(chars / sec).toFixed(0)}자(읽기 빠름)`);
+    });
+    (v.overlays || []).forEach((o, i) => { const x = overflow(o.text, v.aspect); if (x.wrapped > 3) over.push(`글자${i + 1} ${x.wrapped}줄`); });
+    add('자막 넘침', over.length ? '실패' : '통과', over.length ? over.join(' · ') : '모든 자막 3줄 안쪽');
+    // ③ 무음 구간 (출력 뒤에만 알 수 있음 — 앱에서는 목소리 칸 비었는지로 대신)
+    if (Array.isArray(v.silences)) { const [r, n] = silenceRule(v.silences, dur); add('무음 구간', r, n); }
+    else add('무음 구간', '주의', '만든 뒤 확인(명령줄 ear-check·ttuk-promo 가 봄)');
+    // ④ AI 표시
+    const labels = (v.aiLabels || []).map(String);
+    const need = [];
+    if (v.hasAiVoice && !labels.some(t => /AI\s*목소리|AI\s*음성|AI 사용/.test(t))) need.push('AI 목소리');
+    if (v.hasAiScene && !labels.some(t => /AI\s*(제작|생성|사용)/.test(t))) need.push('AI 제작');
+    add('AI 표시', need.length ? '실패' : '통과', need.length ? `화면에 '${need.join("'·'")}' 표시 없음` : (v.hasAiVoice || v.hasAiScene ? '표시 있음' : 'AI 쓰지 않음'));
+    // ⑤ 금지어
+    const words = [...new Set((v.forbidden || []).map(String).filter(Boolean))];
+    const all = [...(v.scenes || []).flatMap((s, i) => [[`장면${i + 1}`, s.text], [`장면${i + 1}`, s.sub], [`장면${i + 1} 대사`, s.narration]]), ...(v.overlays || []).map((o, i) => [`글자${i + 1}`, o.text])].filter(x => x[1]);
+    const hit = [];
+    for (const [where, t] of all) for (const w of words) if (String(t).toLowerCase().includes(w.toLowerCase())) hit.push(`${v.hideWords ? '(비공개 목록)' : `'${w}'`} ${where}`);
+    add('금지어', hit.length ? '실패' : '통과', hit.length ? hit.join(' · ') : `${words.length}개 낱말 없음`);
+    return { ok: !rows.some(r => r.result === '실패'), rows };
+  }
+  const table = rows => rows.map(r => `${r.result === '통과' ? '○' : r.result === '주의' ? '△' : '×'} ${r.name} — ${r.note}`).join('\n');
+  return { check, table, overflow, silenceRule, LEN };
+});

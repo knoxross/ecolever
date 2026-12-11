@@ -48,5 +48,14 @@
     "신문",
     "창간"
   ],
-  "company_footer": "발행 (주)알앤케이그린월드"
+  "company_footer": "발행 (주)알앤케이그린월드",
+  "preset": {
+    "font": "'Pretendard', 'Noto Sans KR'",
+    "logoPos": "tl",
+    "card": [
+      "#123A24",
+      "#1E5A37"
+    ],
+    "accent": "#E8A33D"
+  }
 }

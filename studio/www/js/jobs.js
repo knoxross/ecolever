@@ -70,6 +70,8 @@ function normalizeJob(raw) {
     if (/^#[0-9a-f]{6}$/i.test(s.color || '')) look.textColor = s.color;
     if (typeof s.sub === 'string') look.sub = s.sub.slice(0, 120);
     if (s.aiLabel) look.aiLabel = true;
+    // 2.4.0 낱말 자막: 목소리가 이 장면에서 읽는 구간(장면 시작 기준 초) — 'words' 자막이 목소리를 따라 한 낱말씩 나옴
+    if (s.wordSync && isFinite(+s.wordSync.from) && +s.wordSync.to > +s.wordSync.from) { look.wordFrom = clamp(+s.wordSync.from, 0, 60); look.wordTo = clamp(+s.wordSync.to, 0.1, 60); look.textAnim = 'words'; }
     if (s.countUp) look.countUp = true;
     if (+s.start > 0) look.trimStart = clamp(+s.start, 0, 3600);   // 영상 장면: 원본 몇 초부터 쓸지
     if (typeof s.voice === 'string' && s.voice.trim()) sc.voiceFile = str(s.voice, 2000);   // 대표님 녹음 등 목소리 파일 (장면 시작에 맞춤)
@@ -116,6 +118,10 @@ function normalizeJob(raw) {
   if (cd && Array.isArray(cd.bg) && /^#[0-9a-f]{6}$/i.test(cd.bg[0] || '')) job.card = { bgColor: cd.bg[0], bgColor2: /^#[0-9a-f]{6}$/i.test(cd.bg[1] || '') ? cd.bg[1] : cd.bg[0], bgStyle: BG_STYLES.some(b => b.v === cd.bgStyle) ? cd.bgStyle : 'aurora', textColor: /^#[0-9a-f]{6}$/i.test(cd.color || '') ? cd.color : '#ffffff' };
   // 광고 표시(표시광고법·신문법): 영상 내내 왼쪽 위에 '광고' 배지
   job.ad = raw.ad ? (typeof raw.ad === 'string' ? str(raw.ad, 12) : '광고') : '';
+  // 2.4.0: AI 목소리를 쓰면 화면 표시(voiced-promo 가 자동으로 aiVoice:true) · 첫 1초 질문 자막 틀(hook: "…?")
+  job.aiVoice = raw.aiVoice ? (typeof raw.aiVoice === 'string' ? str(raw.aiVoice, 16) : 'AI 목소리') : '';
+  job.hook = str(raw.hook, 40);
+  if (job.hook && !/[?？]$/.test(job.hook)) throw new Error(`첫 1초 질문(hook)은 물음표로 끝나야 합니다: "${job.hook}"`);
   // 끝 화면 아래 작은 글씨 한 줄 (회사 표기: 다른 브랜드 로고 대신 글자로만)
   job.footer = str(raw.footer, 60);
   // '자연스러움' 기준(11/24): 실사 위주 · 전환은 바로/페이드만 · 효과음·움직이는 그래픽 없음 · 컷 2~4초 · 음악은 어쿠스틱 결로 낮게, 끝은 페이드아웃
@@ -259,6 +265,24 @@ async function buildFromJob(job, getFile, onStatus) {
     }
   }
   if (job.ad && lay.length) { const T = lay[lay.length - 1].end; addOverlay({ type: 'text', text: job.ad, start: 0, end: T, w: 0.13, x: 0.1, y: 0.045, tpl: 'badge', color: '#1d1d1d', hl: '#F2C14E', font: "'Noto Sans KR'", anim: 'none' }); }
+  state.aiVoice = !!job.aiVoice;
+  // 'AI 목소리' 배지: 로고와 반대쪽 위(로고가 오른쪽이면 왼쪽), 광고 배지가 왼쪽에 있으면 그 아래
+  const aiLeft = !job.logo || /r$/.test(job.logo.pos || 'tr');
+  if (job.aiVoice && lay.length) { const T = lay[lay.length - 1].end; addOverlay({ type: 'text', text: job.aiVoice, start: 0, end: T, w: 0.13, x: aiLeft ? 0.14 : 0.86, y: aiLeft && job.ad ? 0.095 : 0.045, tpl: 'badge', color: '#1d1d1d', hl: '#ffffff', font: "'Noto Sans KR'", anim: 'none' }); }
+  // 첫 1초 질문 틀: 첫 장면 자막과 같은 문장이면 겹쳐 두 번 보이지 않게 첫 장면 자막을 크게·바로 띄우고,
+  // 다른 문장이면 위쪽에 두 줄로 나눠 띄움(한 줄이 길면 화면 밖으로 넘침)
+  if (job.hook && lay.length) {
+    const first = lay[0].clip, bare = s => String(s || '').replace(/\s/g, '');
+    if (bare(first.text) === bare(job.hook)) { first.textAnim = 'none'; first.fontSize = Math.max(first.fontSize || 64, 84); }
+    else {
+      const h = job.hook, mid = h.length / 2, sp = [...h.matchAll(/\s/g)].map(m => m.index).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+      const text = h.length > 11 && sp != null ? h.slice(0, sp) + '\n' + h.slice(sp + 1) : h;
+      // 글자 크기 = w × 짧은 변 × 0.35 → 가장 긴 줄이 화면 폭 88% 안에 들게 w 를 정함
+      const longest = Math.max(...text.split('\n').map(l => l.length)), wide = job.aspect === '16:9' ? 16 / 9 : 1;
+      const w = Math.min(0.62, (0.88 * wide) / (Math.max(1, longest) * 0.35));
+      addOverlay({ type: 'text', text, start: 0, end: Math.min(1.2, lay[0].end), w: Math.round(w * 100) / 100, x: 0.5, y: 0.3, tpl: 'youtube', anim: 'none' });
+    }
+  }
   for (const L of lay) if (L.clip._aiLabel) { addOverlay({ type: 'text', text: 'AI 제작', start: L.start, end: L.end, w: 0.1, x: 0.12, y: 0.965, tpl: 'basic', color: '#ffffff', anim: 'none' }); delete L.clip._aiLabel; }
   for (const L of lay) if (L.clip._jobSticker) { addOverlay({ type: 'sticker', text: L.clip._jobSticker, start: L.start + 0.15, end: L.end - 0.05, w: 0.18, x: 0.84, y: L.clip.kind === 'text' ? 0.2 : 0.42, anim: 'pop' }); delete L.clip._jobSticker; }
   if (job.endcard && lay.length) {
@@ -317,6 +341,8 @@ async function makeVideoFromJob(job, getFile, { onStatus, onProgress, signal } =
   const j = built.job;
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const name = j.export.name || `영상뚝딱-자동-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  // 2.4.0 출력 전 자동 검사표 — 실패면 만들지 않음
+  if (typeof preExportCheck === 'function') { const pc = preExportCheck(); built.precheck = pc.rows; if (!pc.ok) throw new Error('출력 전 검사 실패: ' + pc.rows.filter(r => r.result === '실패').map(r => r.name + ' — ' + r.note).join(' / ')); }
   const prod = await produceVideo({ signal: signal || { cancelled: false }, onProgress: onProgress || (() => {}), name });
   // 업로드 문구: 작업 파일이 준 값 우선, 없으면 장면 문장으로 만들기
   let copy = null;

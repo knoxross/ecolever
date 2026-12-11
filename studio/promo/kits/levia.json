@@ -27,5 +27,9 @@
   "company_footer": "(주)알앤케이그린월드",
   "assetDirs": [
     "assets/levia/"
-  ]
+  ],
+  "preset": {
+    "font": "'Pretendard', 'Noto Sans KR'",
+    "logoPos": "tr"
+  }
 }

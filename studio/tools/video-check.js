@@ -59,9 +59,9 @@ function voiceRule(file, it, spec) {
 module.exports = { wordRules, hits, voiceRule };
 
 // 귀 검사(12/2 총괄 '귀검사.cjs', 대표님 '귀가 안 좋다'): 크기·최고점·갑자기 커짐·시작/끝/중간 무음·길이·균형·가사 받아쓰기.
-// 도구 위치는 ECO_EAR(기본 C:/Work/RNK/음원/분석/귀검사.cjs). 없으면 '확인 못함'.
+// 2.4.0: 기본은 앱 안 도구 tools/ear-check.js(-14 LUFS·-1 dBTP·3초 단기 3 LU·받아쓰기 틀린 낱말 0). ECO_EAR 로 다른 도구를 고를 수 있음.
 function earCheck(v) {
-  const ear = process.env.ECO_EAR || 'C:/Work/RNK/음원/분석/귀검사.cjs';
+  const ear = process.env.ECO_EAR || path.join(__dirname, 'ear-check.js');
   if (!fs.existsSync(ear)) return ['확인 못함', '귀 검사 도구 없음'];
   const r = spawnSync(process.execPath, [ear, v], { encoding: 'utf8', maxBuffer: 1 << 24 }), o = (r.stdout || '') + (r.stderr || '');
   const lines = o.split(String.fromCharCode(10)).map(x => x.trim()).filter(x => /^(통과|주의|실패) · /.test(x));

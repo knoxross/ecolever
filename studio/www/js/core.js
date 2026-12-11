@@ -20,6 +20,7 @@ const FONTS = [
   { v: "'Black Han Sans'", label: '검은고딕 (강렬)', weight: 400 },
   { v: "'Gowun Batang'", label: '고운바탕 (감성·고급)', weight: 700 },
   { v: "'Jua'", label: '주아 (귀여움)', weight: 400 },
+  { v: "'Pretendard', 'Noto Sans KR'", label: '프리텐다드 (브랜드 프리셋)', weight: 700 },
 ];
 const fontWeight = f => FONTS.find(x => x.v === f)?.weight ?? 700;
 const TRANSITIONS = [
@@ -885,8 +886,15 @@ function drawText(clip, local) {
   if (anim === 'words') {   // 리뷰·브이로그형: 말하는 속도로 한 단어씩(한 단어 약 0.28초, 장면 70% 안에 다 나옴)
     const ws = text.split(/(\s+)/);
     const nW = ws.filter(w => w.trim()).length;
-    const per = Math.min(0.28, Math.max(0.12, clip.duration * 0.7 / Math.max(1, nW)));
-    let k = Math.min(nW, Math.floor(local / per) + 1), out = '';
+    // 2.4.0: 목소리 구간(wordFrom~wordTo)이 있으면 그 사이에 글자 수 비율로 한 낱말씩(목소리를 따라감). 첫 낱말은 처음부터 보임(첫 1초 글)
+    let k;
+    if (clip.wordTo > (clip.wordFrom || 0)) {
+      const wl = ws.filter(w => w.trim()).map(w => Math.max(1, w.replace(/[^0-9A-Za-z가-힣]/g, '').length)), tot = wl.reduce((a, b) => a + b, 0);
+      const p = (local - (clip.wordFrom || 0)) / (clip.wordTo - (clip.wordFrom || 0)); let acc = 0; k = 1;
+      for (let i = 0; i < wl.length; i++) { if (p >= acc / tot) k = i + 1; acc += wl[i]; }
+      k = Math.min(nW, Math.max(1, k));
+    } else k = Math.min(nW, Math.floor(local / Math.min(0.28, Math.max(0.12, clip.duration * 0.7 / Math.max(1, nW)))) + 1);
+    let out = '';
     for (const w of ws) { if (w.trim()) { if (k-- <= 0) break; } out += w; }
     text = out.replace(/\s+$/, '');
   }

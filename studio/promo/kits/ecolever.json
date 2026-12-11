@@ -102,5 +102,15 @@
       "re": "장당\\s*(1칼라|2칼라)?\\s*[\\d,]+\\s*원",
       "why": "공개물 가격 금지(E-19)"
     }
-  ]
+  ],
+  "preset": {
+    "font": "'Pretendard', 'Noto Sans KR'",
+    "logoPos": "tr",
+    "card": [
+      "#2F4332",
+      "#3E5641"
+    ],
+    "accent": "#A8823C",
+    "flatBag": true
+  }
 }

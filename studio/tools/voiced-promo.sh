@@ -7,9 +7,15 @@
 #         TTS_ENGINE=supertonic (v3) · TTS_ENGINE=melo (예전)
 #   준비: bash tools/setup-voice.sh (한 번, 새 컨테이너마다)
 #   결과: deliver/promo/<폴더>/<폴더>-voice.mp4 · <폴더>-voice.mp4.rhythm.json(박자 점검) · caption.md
+#   2.4.0: 화면 'AI 목소리' 표시 자동 · voice.json "talk": true 면 기사체 → 말투 · 낱말 자막이 목소리를 따라감 · 끝에 자동 귀 검사
+#          A/B 두 판: spec.json 에 "ab": ["첫 문장 A?","첫 문장 B?"] 를 적고 bash tools/voiced-promo.sh promo/jobs/<폴더> --ab
 set -e
 cd "$(dirname "$0")/.."
-J="$1"; [ -f "$J/spec.json" ] && [ -f "$J/voice.json" ] || { echo "사용법: bash tools/voiced-promo.sh promo/jobs/<폴더> (spec.json·voice.json 필요)"; exit 2; }
+J="$1"; [ -f "$J/spec.json" ] && [ -f "$J/voice.json" ] || { echo "사용법: bash tools/voiced-promo.sh promo/jobs/<폴더> [--ab] (spec.json·voice.json 필요)"; exit 2; }
+if [ "$2" = "--ab" ]; then
+  for V in $(node tools/voice-prep.js --ab "$J"); do echo "── A/B: $V"; bash "$0" "$V"; done
+  exit 0
+fi
 N=$(basename "$J"); D="../deliver/promo/$N"; pick(){ for p in "$@"; do [ -e "$p" ] && { echo "$p"; return; }; done; echo "$1"; }
 TTS_PY="${TTS_PY:-$(pick "$HOME/tts-venv/bin/python" /home/user/tts-venv/bin/python)}"; export NLTK_DATA="${NLTK_DATA:-$(pick "$HOME/nltk_data" /home/user/nltk_data)}"
 [ -x "$TTS_PY" ] || { echo "❌ 목소리 파이썬이 없습니다: $TTS_PY — 먼저 bash tools/setup-voice.sh"; exit 3; }
@@ -23,6 +29,7 @@ for i,l in enumerate(v['lines']):
     l['text']=s['scenes'][l.get('scene',i+1)-1]['text'].replace('\n',' ')
 json.dump(v,open(j+'/voice.json','w'),ensure_ascii=False,indent=1)
 EOF
+node tools/voice-prep.js --before "$J"
 
 if [ "$ENGINE" = melo ]; then
   # ---- 예전 방식(MeloTTS): 렌더 → 박 단위 칸 → 목소리 → 섞기 → -15 LUFS ----
@@ -59,10 +66,12 @@ st['lines']=[{"who":l['who'],"say":l.get('say') or l['text'],"text":l['text'],"s
 json.dump(st,open(p,'w'),ensure_ascii=False,indent=1)
 EOF
   "$TTS_PY" tools/tts-supertonic.py --plan "$J/st.json" "$J/spec.json" | grep -E "^[0-9]|⚠|총"
+  node tools/voice-prep.js --after-plan "$J"
   node tools/ttuk-promo.js "$J" --only shorts | tail -1
   rm -f "$D/$N-voice.mp4"; "$TTS_PY" tools/tts-supertonic.py "$J/st.json" "$D/$N-shorts.mp4" -o "$D/$N-voice.mp4" | grep -E "초 /|박자 점검|✅|❌"
   [ -f "$D/$N-voice.mp4" ] || { echo "❌ 목소리를 만들지 못했습니다"; exit 3; }
 fi
 ffmpeg -loglevel error -y -i "$D/$N-voice.mp4" -vf "fps=1,scale=200:-1,tile=8x3" -frames:v 1 "$D/sheet-voice.jpg"
 echo "✅ $D/$N-voice.mp4 · $(ffmpeg -nostats -i "$D/$N-voice.mp4" -af ebur128 -f null - 2>&1 | grep -E '^\s+I:' | tr -s ' ')"
+node tools/ear-check.js "$D/$N-voice.mp4" --text "$(node tools/voice-prep.js --text "$J")" --json "$D/$N-voice.mp4.ear.json" || echo "⚠ 귀 검사 실패 — 위 '실패' 줄을 고친 뒤 올립니다"
 echo "   다음: G-07 받아쓰기 2회(정확도 95 이상·사실 단어 놓침 0)와 출처 대조를 마친 뒤 올립니다 — promo/작업서-v4.md"

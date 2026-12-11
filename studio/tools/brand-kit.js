@@ -15,6 +15,23 @@ function loadKits() {
   for (const f of fs.readdirSync(KITS)) if (f.endsWith('.json')) { const k = JSON.parse(fs.readFileSync(path.join(KITS, f), 'utf8')); out[k.brand] = k; }
   return out;
 }
+// 2.4.0 브랜드별 비공개 금지어: 공개 저장소에 목록을 넣지 않고, 이 PC의 파일을 읽음(없으면 키트 목록만).
+//   폴더: TTUK_PRIVATE_DIR(기본 C:/Work/RNK/공유/영상뚝딱-비공개) · 파일: <브랜드>-금지어.txt (한 줄에 하나, # 은 설명)
+const PRIVATE_DIR = process.env.TTUK_PRIVATE_DIR || 'C:/Work/RNK/공유/영상뚝딱-비공개';
+function localForbidden(brand, dir = PRIVATE_DIR) {
+  const f = path.join(dir, `${brand}-금지어.txt`);
+  if (!fs.existsSync(f)) return { words: [], file: null };
+  const words = fs.readFileSync(f, 'utf8').split(/\r?\n/).map(x => x.replace(/#.*/, '').trim()).filter(Boolean);
+  return { words, file: f };
+}
+// 에코백 옆면 경고(평평한 두 장 가방, 폭·옆면 없음): 글·AI 그림 설명에 입체 가방 표현이 있으면 알림
+const SIDE = /옆면|옆\s*폭|바닥\s*폭|마치\s*\d|마치가|입체\s*가방|각진\s*가방|gusset|side\s*panel|boxy|box[-\s]?shaped|square\s*bottom|flat\s*bottom/i;
+function sideWarnings(texts, ai) {
+  const w = [];
+  for (const [where, t] of texts) { const m = String(t).match(SIDE); if (m) w.push(`옆면 경고: '${m[0]}' — 에코백은 옆면·바닥 폭이 없는 평평한 두 장입니다 (${where})`); }
+  for (const [where, p] of ai) if (/bag|가방|에코백|tote/i.test(p) && !/flat|납작|평평/i.test(p)) w.push(`옆면 경고: AI 그림 설명에 'flat(평평한 두 장)'이 없습니다 — 옆면이 생길 수 있음 (${where})`);
+  return w;
+}
 const norm = p => String(p || '').replace(/\\/g, '/').replace(/^(\.\.\/)+/, '').replace(/^promo\//, '');
 const has = (txt, w) => String(txt).toLowerCase().includes(String(w).toLowerCase());
 
@@ -30,8 +47,14 @@ function checkSpec(spec) {
 
   const fixed = JSON.parse(JSON.stringify(spec));
   // 키트 기본값: 로고·회사 한 줄
-  if (!fixed.logo && kit.logo) fixed.logo = { image: '../../' + kit.logo, pos: 'tr', size: 0.09 };   // 로고가 없는 키트(레비아 출시 전)는 넣지 않음
+  const pre = fixed.preset === false ? {} : (kit.preset || {});
+  if (!fixed.logo && kit.logo) fixed.logo = { image: '../../' + kit.logo, pos: pre.logoPos || 'tr', size: 0.09 };   // 로고가 없는 키트(레비아 출시 전)는 넣지 않음
   if (fixed.footer === undefined && kit.company_footer) fixed.footer = kit.company_footer;
+  // 2.4.0 브랜드 프리셋: 장면 글꼴(Pretendard, 없으면 본고딕) · 글 카드 색 — 기획에 직접 적은 값이 먼저
+  if (pre.font) (fixed.scenes || []).forEach(s => { if (s && typeof s === 'object' && !s.font) s.font = pre.font; });
+  if (pre.card && !fixed.card) fixed.card = { bg: pre.card, bgStyle: 'solid', color: '#FFFFFF' };
+  const priv = localForbidden(kit.brand);
+  const forbidden = [...new Set([...(kit.forbidden || []), ...priv.words])];
 
   const ex = fixed.event && kit.exceptions && kit.exceptions[fixed.event];
   if (fixed.event && !ex) errors.push(`이 브랜드에 없는 예외 행사: '${fixed.event}'`);
@@ -67,7 +90,7 @@ function checkSpec(spec) {
   (up.hashtags || []).forEach(t => texts.push(['upload.hashtags', t]));
   for (const [where, t] of texts) {
     for (const o of others) for (const w of o.terms || []) if (has(t, w)) errors.push(`다른 브랜드(${o.name}) 표현 '${w}' — ${where}: "${String(t).slice(0, 40)}"`);
-    for (const w of kit.forbidden || []) if (has(t, w)) errors.push(`금지 표현 '${w}' — ${where}`);
+    for (const w of forbidden) if (has(t, w)) errors.push(`금지 표현 '${priv.words.includes(w) && !(kit.forbidden || []).includes(w) ? '(비공개 목록)' : w}' — ${where}`);
     // 문맥 금지(정규식): 예) '가방'은 제품 이름으로 쓸 때만 막고 "손님 가방 안에" 같은 일반 명사는 통과 (E-11, 총괄 12/7)
     for (const fp of kit.forbidden_patterns || []) { let re; try { re = new RegExp(fp.re, 'i'); } catch (e) { continue; } const m = String(t).match(re); if (m) errors.push(`금지 표현 '${m[0]}'(${fp.why || fp.re}) — ${where}`); }
   }
@@ -105,9 +128,12 @@ function checkSpec(spec) {
   }
   // 창작편에 AI 장면이 있으면 'AI 생성' 표시가 필요 — ai_use 를 '없음'으로 적으면 멈춤(C-35)
   if ((fixed.scenes || []).some(sc => sc && typeof sc === 'object' && sc.ai) && /^없음/.test(String(fixed.ai_use || ''))) errors.push('AI 장면이 있는데 ai_use 가 "없음"입니다 — "장면"으로 적어 주세요(C-35)');
-  return { kit, errors, fixed };
+  const ai = []; (fixed.scenes || []).forEach((s, i) => { if (s && s.ai && s.ai.prompt) ai.push([`장면${i + 1}.ai`, s.ai.prompt]); });
+  const warnings = pre.flatBag || kit.preset?.flatBag ? sideWarnings(texts, ai) : [];
+  if (!priv.file) warnings.push(`비공개 금지어 파일 없음(${PRIVATE_DIR}/${kit.brand}-금지어.txt) — 키트 목록만 검사`);
+  return { kit, errors, warnings, fixed, privateList: priv.file };
 }
-module.exports = { checkSpec, loadKits };
+module.exports = { checkSpec, loadKits, localForbidden, sideWarnings };
 
 if (require.main === module) {
   const dirs = process.argv.slice(2);
