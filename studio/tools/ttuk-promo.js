@@ -24,6 +24,7 @@ const spec0 = JSON.parse(fs.readFileSync(path.join(dir, 'spec.json'), 'utf8'));
 const { checkSpec } = require('./brand-kit.js');
 const chk = checkSpec(spec0);
 if (chk.errors.length) { console.error(`❌ 브랜드 섞임 검사 실패 — ${chk.kit ? chk.kit.name : spec0.brand}`); chk.errors.forEach(e => console.error('   - ' + e)); process.exit(3); }
+const spec = chk.fixed;
 (chk.warnings || []).forEach(w => console.error('⚠️ ' + w));
 // 2.4.0 출력 전 자동 검사표(만들기 전): 길이·자막 넘침·AI 표시·금지어(키트 + 이 PC 비공개 목록). 실패면 만들지 않음(끝 코드 5)
 const Precheck = require('../www/js/precheck.js');
@@ -48,7 +49,6 @@ if (!args.includes('--caption-only')) {
   console.error('📋 출력 전 검사표\n' + Precheck.table(pc.rows));
   if (!pc.ok) { console.error('❌ 출력 전 검사 실패 — 만들지 않습니다'); process.exit(5); }
 }
-const spec = chk.fixed;
 // 0-1) 휴대폰 영상(HEVC/H.265 '고효율' 등)은 렌더러가 못 여는 경우가 많아 H.264 사본으로 바꿔 씀(원본은 그대로, 사본은 완성 폴더 .media/)
 {
   const OK = new Set(['h264', 'vp8', 'vp9', 'av1']);

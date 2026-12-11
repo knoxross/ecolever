@@ -63,4 +63,15 @@ eq(s1.scenes[0].image, '../../assets/ecolever/product-1color.jpg');
 eq(s1.scenes[1].text, FORMULA.acts[1].text);
 eq(s1.ab, ['축제 전날 가방이 없다면?', '몇 장부터?']);
 fs.rmSync(jd, { recursive: true, force: true }); fs.rmSync(tmpPriv, { recursive: true, force: true });
+
+// ttuk-promo 가 시작부터 멈추지 않는지(2.4.0 첫 push 의 spec 순서 오류 재발 방지): 70초 기획 → 출력 전 검사에서 끝 코드 5
+{
+  const { spawnSync } = require('child_process');
+  const jdir = path.join(__dirname, '..', 'promo', 'jobs', 'zz-precheck-test');
+  fs.mkdirSync(jdir, { recursive: true });
+  fs.writeFileSync(path.join(jdir, 'spec.json'), JSON.stringify({ brand: 'ecolever', scenes: Array.from({ length: 10 }, (_, i) => ({ text: '장면 ' + i, duration: 7 })) }));
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'ttuk-promo.js'), jdir, '-o', os.tmpdir()], { encoding: 'utf8' });
+  fs.rmSync(jdir, { recursive: true, force: true });
+  eq(r.status, 5); ok(/출력 전 검사 실패/.test(r.stderr));
+}
 console.log('통과 ' + n);
