@@ -46,8 +46,9 @@
     // ② 자막 넘침
     const over = [];
     (v.scenes || []).forEach((s, i) => {
-      const o = overflow([s.text, s.sub].filter(Boolean).join('\n'), v.aspect);
-      if (o.wrapped > 3) over.push(`장면${i + 1} ${o.wrapped}줄`);
+      // 보조 글(sub)은 본 자막의 약 절반 크기로 그려지므로 한 줄에 두 배 글자가 들어감 → 줄 수를 절반으로 셈
+      const o = overflow(s.text, v.aspect), os = overflow(s.sub, v.aspect), lines = o.wrapped + Math.ceil(os.wrapped / 2);
+      if (o.wrapped > 3 || lines > 4) over.push(`장면${i + 1} ${o.wrapped}줄${s.sub ? ` + 작은 글 ${os.wrapped}줄` : ''}`);
       const sec = (s.end - s.start) || 0, chars = [...String(s.text || '').replace(/\s/g, '')].length;
       if (sec > 0 && chars / sec > 9) over.push(`장면${i + 1} 1초에 ${(chars / sec).toFixed(0)}자(읽기 빠름)`);
     });
