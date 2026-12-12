@@ -23,6 +23,14 @@ function chk(): void { if (!hash_equals($_SESSION['t'] ?? '', (string)($_POST['t
 function hid(): string { return '<input type="hidden" name="t" value="' . tok() . '">'; }
 // CSV를 엑셀로 열 때 수식으로 실행되지 않게 = + - @ 탭 CR 로 시작하면 앞에 ' 를 붙입니다.
 function csv_safe($v): string { $v = (string)$v; return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v; }
+// 내려받기 시작: 화면용 경고가 파일 안에 섞이지 않게 표시를 끄고, 엑셀 한글이 깨지지 않게 UTF-8 BOM을 먼저 씁니다(12/12 총괄).
+function dl_begin(string $type, string $file, bool $bom): void {
+  ini_set('display_errors', '0'); while (ob_get_level() > 0) ob_end_clean();
+  header('Content-Type: ' . $type); header('Content-Disposition: attachment; filename="' . $file . '"');
+  if ($bom) echo "\xEF\xBB\xBF";
+}
+// CSV 한 줄. PHP 8.4부터 escape 인자를 빼면 줄마다 Deprecated 경고가 나므로 빈 문자열(RFC 4180 방식)로 적어 둡니다.
+function csv_put($o, array $r): void { fputcsv($o, array_map('csv_safe', $r), ',', '"', ''); }
 function page(string $title, string $body): void {
   echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . eco_h($title) . ' · 에코레버 관리</title>'
     . '<style>:root{--g:#2f5d3a;--l:#d9e1da;--bg:#f4f6f1;--t:#1d2a20;--m:#5b665e}*{box-sizing:border-box}body{font-family:Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;margin:0;background:var(--bg);color:var(--t)}'
@@ -139,6 +147,79 @@ function pv_sum(int $n): array {
   for ($i = 0; $i < $n; $i++) { $x = pv_day(date('Y-m-d', strtotime("-$i day"))); $T['uv'] += (int)$x['uv']; $T['nv'] += (int)$x['nv']; $T['pv'] += (int)$x['pv'];
     foreach ($x['dv'] as $k => $v) $T['dv'][$k] = ($T['dv'][$k] ?? 0) + (int)$v; foreach ($x['sc'] as $k => $v) $T['sc'][$k] = ($T['sc'][$k] ?? 0) + (int)$v; }
   return $T;
+}
+// 쉽게 보기 엑셀 3장(한눈에 · 날마다 · 주마다). 총괄 정리본(RNK\공유\에코레버-방문리포트\쉽게보기-만들기.js)과 같은 칸·순서입니다.
+// $today 줄은 하루가 안 끝나 '(진행 중)'으로 흐리게 두고, 모든 합계·평균에서 뺍니다.
+function visits_easy(array $AD, string $today): array {
+  // 날마다 칸: [제목, 값 꺼내기]
+  $C = [['방문한 사람', fn($x) => (int)$x['uv']], ['처음 온 사람', fn($x) => (int)$x['nv']], ['다시 온 사람', fn($x) => max(0, (int)$x['uv'] - (int)$x['nv'])],
+    ['휴대폰', fn($x) => (int)($x['dv']['mobile'] ?? 0)], ['컴퓨터', fn($x) => (int)($x['dv']['pc'] ?? 0)],
+    ['우리 메일 보고', fn($x) => (int)($x['sc']['utm'] ?? 0)], ['검색으로', fn($x) => (int)($x['sc']['search'] ?? 0)], ['SNS·블로그', fn($x) => (int)($x['sc']['sns'] ?? 0)],
+    ['지마당에서', fn($x) => (int)($x['sc']['gmadang'] ?? 0)], ['유튜브에서', fn($x) => (int)($x['sc']['youtube'] ?? 0)], ['주소 직접', fn($x) => (int)($x['sc']['direct'] ?? 0)],
+    ['가격 계산', fn($x) => (int)($x['ev']['calc'] ?? 0)], ['가격표 받기', fn($x) => (int)($x['ev']['pdf'] ?? 0)], ['전화 누름', fn($x) => (int)($x['ev']['tel'] ?? 0)], ['메일 누름', fn($x) => (int)($x['ev']['mail'] ?? 0)]];
+  $WD = ['일', '월', '화', '수', '목', '금', '토'];
+  $days = []; foreach ($AD as $ds) foreach ($ds as $d => $x) $days[$d] = array_map(fn($c) => $c[1]($x), $C);
+  $full = array_filter($days, fn($d) => $d < $today, ARRAY_FILTER_USE_KEY);
+  $sum = function (array $set, int $i): int { $n = 0; foreach ($set as $v) $n += $v[$i]; return $n; };
+  $md = fn(string $d): string => substr($d, 5, 2) . '/' . substr($d, 8, 2);
+  $wd = fn(string $d): int => (int)date('w', strtotime($d));
+  $pct = fn(int $a, int $b): string => $b > 0 ? round($a * 100 / $b) . '%' : '';
+
+  // ── 1. 한눈에
+  $R = []; $M = []; $H = [];
+  $R[] = [['v' => '에코레버 사이트 방문 — 한눈에 보기', 's' => XS_TITLE]];
+  $fk = array_keys($full); $total = $sum($full, 0); $nd = count($full);
+  $R[] = [['v' => $nd ? $fk[0] . ' ~ ' . end($fk) . " (오늘 $today 은 하루가 안 끝나 뺌)" : '아직 다 끝난 날이 없습니다.', 's' => XS_SUB]]; $R[] = [];
+  $sec = function (string $t) use (&$R, &$M) { $R[] = ['cells' => [$t, '', ''], 's' => XS_SEC]; $n = count($R); $M[] = "A$n:C$n"; };
+  $kv = function (string $k, string $v, string $note = '') use (&$R) { $R[] = [['v' => $k, 's' => XS_BASE], ['v' => $v, 's' => XS_VAL], ['v' => $note, 's' => XS_NOTE]]; };
+  $sec('얼마나 왔나');
+  $kv('지금까지 방문한 사람', $total . '명');
+  $kv('하루 평균', $nd ? number_format($total / $nd, 1) . '명' : '-', $nd . '일 기준');
+  if ($nd) { $bd = $fk[0]; foreach ($full as $d => $v) if ($v[0] > $full[$bd][0]) $bd = $d; $kv('가장 많이 온 날', $full[$bd][0] . '명', $bd . ' (' . $WD[$wd($bd)] . ')'); }
+  $l7 = $sum(array_slice($full, -7, null, true), 0); $p7 = $sum(array_slice($full, -14, 7, true), 0);
+  if ($nd < 14) $p7 = 0;
+  $kv('최근 7일', $l7 . '명', $p7 ? '그 전 7일 ' . $p7 . '명 → ' . ($l7 >= $p7 ? '+' : '') . ($l7 - $p7) . '명' : '');
+  $R[] = [];
+  $sec('어디서 왔나 (많은 순)');
+  $src = [['주소를 직접 쳐서·즐겨찾기', 10], ['우리가 보낸 메일을 보고', 5], ['검색으로', 6], ['SNS·블로그에서', 7], ['지마당에서', 8], ['유튜브에서', 9]];
+  $src = array_map(fn($s) => [$s[0], $sum($full, $s[1])], $src); usort($src, fn($a, $b) => $b[1] <=> $a[1]);
+  foreach ($src as [$k, $n]) $kv($k, $n . '명', $pct($n, $total));
+  $R[] = [];
+  $sec('와서 무엇을 했나');
+  $kv('가격 계산해 봄', $sum($full, 11) . '번'); $kv('가격표 받아 감', $sum($full, 12) . '번'); $kv('전화 버튼 누름', $sum($full, 13) . '번'); $kv('메일 버튼 누름', $sum($full, 14) . '번');
+  $R[] = [];
+  $sec('무엇으로 봤나');
+  $kv('휴대폰', $sum($full, 3) . '명', $pct($sum($full, 3), $total)); $kv('컴퓨터', $sum($full, 4) . '명', $pct($sum($full, 4), $total));
+  $R[] = [];
+  $R[] = [['v' => '읽는 법: 방문한 사람 = 그날 들어온 사람 수(같은 사람이 여러 번 봐도 1명). 내부 점검·로봇은 관리 화면에서 이미 뺀 숫자입니다.', 's' => XS_WRAP]];
+  $n = count($R); $M[] = "A$n:C$n"; $H[$n] = 30;
+  $s1 = ['name' => '한눈에', 'cols' => [26, 14, 46], 'rows' => $R, 'merge' => $M, 'heights' => $H, 'nogrid' => true];
+
+  // ── 2. 날마다
+  $nc = count($C); $R = [array_merge([['v' => '날짜', 's' => XS_HEAD], ['v' => '요일', 's' => XS_HEAD]], array_map(fn($c) => ['v' => $c[0], 's' => XS_HEAD], $C))];
+  $num = fn(int $v): array => ['v' => $v, 's' => $v === 0 ? XS_ZERO : XS_C];
+  $tot = function (string $label, array $set, int $ls, int $cs) use ($sum, $nc): array { $r = [['v' => $label, 's' => $ls], ['v' => '', 's' => $ls]]; for ($i = 0; $i < $nc; $i++) $r[] = ['v' => $sum($set, $i), 's' => $cs]; return $r; };
+  $month = null; $mset = [];
+  foreach ($days as $d => $v) {
+    $m = substr($d, 0, 7);
+    if ($month !== null && $m !== $month) { $R[] = $tot((int)substr($month, 5) . '월 합계', array_filter($mset, fn($k) => $k < $today, ARRAY_FILTER_USE_KEY), XS_MTOTL, XS_MTOT); $mset = []; }
+    $month = $m; $mset[$d] = $v; $w = $wd($d);
+    if ($d >= $today) $R[] = array_merge([['v' => $md($d) . ' (진행 중)', 's' => XS_LIVE], ['v' => $WD[$w], 's' => XS_LIVEC]], array_map(fn($x) => ['v' => $x, 's' => XS_LIVEC], $v));
+    else $R[] = array_merge([['v' => $md($d), 's' => XS_L], ['v' => $WD[$w], 's' => ($w === 0 || $w === 6) ? XS_RED : XS_C]], array_map($num, $v));
+  }
+  if ($month !== null) $R[] = $tot((int)substr($month, 5) . '월 합계', array_filter($mset, fn($k) => $k < $today, ARRAY_FILTER_USE_KEY), XS_MTOTL, XS_MTOT);
+  $R[] = $tot('전체 합계', $full, XS_GTOTL, XS_GTOT);
+  $R[] = [];
+  $R[] = [['v' => '칸 묶음: 방문(C~E) · 무엇으로(F~G) · 어디서 왔나(H~M) · 와서 한 일(N~Q). 0은 흐리게, 토·일은 빨강, 오늘은 (진행 중)으로 합계에서 뺍니다.', 's' => XS_NOTE]];
+  $s2 = ['name' => '날마다', 'cols' => array_merge([16, 6], array_map(fn($c) => max(9, (int)preg_match_all('/./u', $c[0]) * 2 + 2), $C)), 'rows' => $R, 'freeze' => [2, 1], 'heights' => [1 => 30]];
+
+  // ── 3. 주마다(월~일, 다 끝난 날만)
+  $R = [[['v' => '주(월~일)', 's' => XS_HEAD], ['v' => '방문한 사람', 's' => XS_HEAD], ['v' => '하루 평균', 's' => XS_HEAD], ['v' => '메일 보고', 's' => XS_HEAD], ['v' => '전화·메일·가격표', 's' => XS_HEAD]]];
+  $W = []; foreach ($full as $d => $v) { $mon = date('Y-m-d', strtotime($d . ' -' . (($wd($d) + 6) % 7) . ' days')); $W[$mon][$d] = $v; }
+  foreach ($W as $mon => $set) { $u = $sum($set, 0);
+    $R[] = [['v' => $md($mon) . ' ~ ' . $md(date('Y-m-d', strtotime($mon . ' +6 days'))), 's' => XS_L], ['v' => $u, 's' => XS_C], ['v' => round($u / count($set), 1), 's' => XS_C], ['v' => $sum($set, 5), 's' => XS_C], ['v' => $sum($set, 12) + $sum($set, 13) + $sum($set, 14), 's' => XS_C]]; }
+  $s3 = ['name' => '주마다', 'cols' => [18, 12, 10, 10, 16], 'rows' => $R, 'freeze' => [0, 1]];
+  return [$s1, $s2, $s3];
 }
 // "모바일 5 · PC 3 · 태블릿 0" 처럼 기기 한 줄, 경로 한 줄
 function pv_dvline(array $dv): string { return '모바일 ' . (int)($dv['mobile'] ?? 0) . ' · PC ' . (int)($dv['pc'] ?? 0) . ' · 태블릿 ' . (int)($dv['tablet'] ?? 0); }
@@ -396,13 +477,19 @@ if ($f === 'visits') {
   $GT += ['uv' => 0, 'nv' => 0, 'pv' => 0, 'dv' => [], 'sc' => [], 'ev' => [], 'days' => 0];
   $csvRow = function (string $k, array $x): array { $r = [$k, (int)$x['uv'], (int)$x['nv'], max(0, (int)$x['uv'] - (int)$x['nv']), (int)$x['pv'], (int)($x['dv']['mobile'] ?? 0), (int)($x['dv']['pc'] ?? 0), (int)($x['dv']['tablet'] ?? 0)]; foreach (array_keys(SRC) as $z) $r[] = (int)($x['sc'][$z] ?? 0); foreach (array_keys(EVN) as $z) $r[] = (int)($x['ev'][$z] ?? 0); return $r; };
   if (in_array($_GET['csv'] ?? '', ['days', 'months'], true)) { $cm = (string)$_GET['csv'];
-    header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="ecolever-visits-' . ($cm === 'days' ? 'daily' : 'monthly') . '-' . date('Ymd') . '.csv"'); echo "\xEF\xBB\xBF"; $o = fopen('php://output', 'w');
-    fputcsv($o, array_merge([$cm === 'days' ? '날짜' : '월', '방문자', '신규', '재방문', '페이지 보기', '모바일', 'PC', '태블릿'], array_values(SRC), array_values(EVN)));
+    dl_begin('text/csv; charset=utf-8', 'ecolever-visits-' . ($cm === 'days' ? 'daily' : 'monthly') . '-' . date('Ymd') . '.csv', true); $o = fopen('php://output', 'w');
+    csv_put($o, array_merge([$cm === 'days' ? '날짜' : '월', '방문자', '신규', '재방문', '페이지 보기', '모바일', 'PC', '태블릿'], array_values(SRC), array_values(EVN)));
     foreach ($AD as $mk => $ds) {
-      if ($cm === 'days') { foreach ($ds as $k => $x) fputcsv($o, array_map('csv_safe', $csvRow($k, $x))); fputcsv($o, array_map('csv_safe', $csvRow($mk . ' 소계', $MT[$mk]))); }
-      else fputcsv($o, array_map('csv_safe', $csvRow($mk, $MT[$mk]))); }
-    fputcsv($o, array_map('csv_safe', $csvRow('누적 합계', $GT)));
+      if ($cm === 'days') { foreach ($ds as $k => $x) csv_put($o, $csvRow($k, $x)); csv_put($o, $csvRow($mk . ' 소계', $MT[$mk])); }
+      else csv_put($o, $csvRow($mk, $MT[$mk])); }
+    csv_put($o, $csvRow('누적 합계', $GT));
     exit; }
+  // 쉽게 보기(엑셀): 한눈에 · 날마다 · 주마다 (12/12 대표님 "알아보기 어렵다, 더 쉽게"). 오늘은 '(진행 중)'으로 두고 합계에서 뺍니다.
+  if (($_GET['xlsx'] ?? '') === 'easy') {
+    require_once __DIR__ . '/_xlsx.php';
+    $bin = xlsx_build(visits_easy($AD, date('Y-m-d')));
+    dl_begin('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'ecolever-visits-easy-' . date('Ymd') . '.xlsx', false);
+    header('Content-Length: ' . strlen($bin)); echo $bin; exit; }
 
   // 문의: 서버에 저장된 홈페이지 문의(data/inquiry.jsonl.php), 날짜별 건수
   $IQ = []; foreach (eco_rows('inquiry') as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if ($k !== '') $IQ[$k] = ($IQ[$k] ?? 0) + 1; }
@@ -552,7 +639,7 @@ if ($f === 'visits') {
     . '@media(max-width:600px){.lab td[data-l]{display:inline-block;width:auto;text-align:left!important;padding:2px 8px 2px 0}.lab td[data-l]::before{content:attr(data-l) " ";color:var(--m);font-size:12px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}.lab td[data-l]:empty{display:none}}</style>';
   $tabsV = nav_tabs('visits');
   $vt = '<nav class="vtabs" aria-label="기간"><a href="?f=visits&v=today"' . ($vw === 'today' ? ' class="on"' : '') . '>오늘</a><a href="?f=visits&v=trend"' . ($vw === 'trend' ? ' class="on"' : '') . '>흐름</a><a href="?f=visits&v=day"' . ($vw === 'day' ? ' class="on"' : '') . '>일별</a><a href="?f=visits&v=month"' . ($vw === 'month' ? ' class="on"' : '') . '>월별</a><a href="?f=visits&v=src"' . ($vw === 'src' ? ' class="on"' : '') . '>경로·시간</a></nav>';
-  $dl = '<p class="note">내려받기: <a href="?f=visits&csv=days">날짜별 전체 CSV</a> · <a href="?f=visits&csv=months">월별 CSV</a></p>';
+  $dl = '<p class="note">내려받기: <a href="?f=visits&xlsx=easy" style="display:inline-block;background:var(--g);color:#fff;border-radius:8px;padding:5px 12px;text-decoration:none;font-weight:700">쉽게 보기 내려받기(엑셀)</a> · <a href="?f=visits&csv=days">날짜별 전체 CSV</a> · <a href="?f=visits&csv=months">월별 CSV</a></p>';
   $head = $css . '<h1>에코레버 관리</h1>' . $tabsV . todo_box($S, $L) . $vt . $since . $terms;
   // ---- 12/2 추가(대표님 "트렌드·방향을 정하는 구조"): 흐름 탭 — 7·30일 평균, 지난주·지난달 대비, 급변 알림, 오르는 것·내리는 것 ----
   if ($vw === 'trend') {
@@ -812,10 +899,9 @@ if ($f === 'decide') {
 if ($f === 'ledger') {
   uasort($L, fn($a, $b) => strcmp((string)($b['made'] ?? ''), (string)($a['made'] ?? '')));
   if (isset($_GET['csv'])) {
-    header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="ecolever-ledger-' . date('Ymd') . '.csv"');
-    echo "\xEF\xBB\xBF"; $o = fopen('php://output', 'w');
-    fputcsv($o, ['번호', '작성일', '업체', '문의 번호', '단계', '색상', '수량', '단가', '공급가', '배송비', '부가세', '합계', '견적 보낸 날', '입금일', '출고일', '세금계산서', '메모']);
-    foreach ($L as $id => $x) fputcsv($o, array_map('csv_safe', [$id, $x['made'] ?? '', $x['company'] ?? '', $x['inq'] ?? '', $x['stage'] ?? '', $x['color'] ?? '', $x['qty'] ?? 0, $x['unit'] ?? 0, $x['supply'] ?? 0, $x['ship'] ?? 0, $x['vat'] ?? 0, $x['total'] ?? 0, $x['sentq'] ?? '', $x['paid'] ?? '', $x['shipped'] ?? '', !empty($x['tax']) ? '발행' : '', $x['note'] ?? '']));
+    dl_begin('text/csv; charset=utf-8', 'ecolever-ledger-' . date('Ymd') . '.csv', true); $o = fopen('php://output', 'w');
+    csv_put($o, ['번호', '작성일', '업체', '문의 번호', '단계', '색상', '수량', '단가', '공급가', '배송비', '부가세', '합계', '견적 보낸 날', '입금일', '출고일', '세금계산서', '메모']);
+    foreach ($L as $id => $x) csv_put($o, [$id, $x['made'] ?? '', $x['company'] ?? '', $x['inq'] ?? '', $x['stage'] ?? '', $x['color'] ?? '', $x['qty'] ?? 0, $x['unit'] ?? 0, $x['supply'] ?? 0, $x['ship'] ?? 0, $x['vat'] ?? 0, $x['total'] ?? 0, $x['sentq'] ?? '', $x['paid'] ?? '', $x['shipped'] ?? '', !empty($x['tax']) ? '발행' : '', $x['note'] ?? '']);
     exit;
   }
   // 월 합계: 매출은 입금일 기준(입금된 것만), 견적은 작성일 기준
@@ -874,11 +960,10 @@ $stOf = fn(array $r): string => (string)($S[$r['id'] ?? '']['st'] ?? '접수');
 
 // ---- CSV (문의함) ----
 if ($f === 'inbox' && isset($_GET['csv'])) {
-  header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="ecolever-inquiries-' . date('Ymd') . '.csv"');
-  echo "\xEF\xBB\xBF"; $o = fopen('php://output', 'w');
-  fputcsv($o, ['번호', '접수 시각', '진행 단계', '메모', '회사·기관', '담당자', '연락처', '이메일', '라인업', '수량', '희망 납기', '용도', '로고 인쇄', '자료 요청', '문의내용', '유입']);
+  dl_begin('text/csv; charset=utf-8', 'ecolever-inquiries-' . date('Ymd') . '.csv', true); $o = fopen('php://output', 'w');
+  csv_put($o, ['번호', '접수 시각', '진행 단계', '메모', '회사·기관', '담당자', '연락처', '이메일', '라인업', '수량', '희망 납기', '용도', '로고 인쇄', '자료 요청', '문의내용', '유입']);
   foreach ($R as $r) { $s = $S[$r['id'] ?? ''] ?? [];
-    fputcsv($o, array_map('csv_safe', [$r['id'] ?? '', $r['at'] ?? '', $s['st'] ?? '접수', $s['note'] ?? '', $r['company'] ?? '', $r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['lineup'] ?? '', $r['qty'] ?? '', $r['due'] ?? '', $r['use'] ?? '', $r['print'] ?? '', !empty($r['sample']) ? '예' : '', $r['msg'] ?? '', $r['src'] ?? ''])); }
+    csv_put($o, [$r['id'] ?? '', $r['at'] ?? '', $s['st'] ?? '접수', $s['note'] ?? '', $r['company'] ?? '', $r['name'] ?? '', $r['phone'] ?? '', $r['email'] ?? '', $r['lineup'] ?? '', $r['qty'] ?? '', $r['due'] ?? '', $r['use'] ?? '', $r['print'] ?? '', !empty($r['sample']) ? '예' : '', $r['msg'] ?? '', $r['src'] ?? '']); }
   exit;
 }
 
