@@ -1,7 +1,7 @@
 /* 에코레버 방문 집계: 페이지가 열릴 때 한 번 /api/pv.php 에 알립니다.
    IP·브라우저 정보는 서버에 저장하지 않고, 하루 단위 익명 값으로만 방문자 수를 셉니다.
    내부 점검: 주소에 ?qa=1 을 붙여 한 번 열면 그 브라우저는 이후 집계에서 빠집니다(?qa=0 으로 해제).
-   버튼 누름(11/29): 가격 계산 · 가격표 PDF · 전화 · 메일 버튼을 누르면 이름만 보냅니다(같은 날 같은 버튼은 1번만 셈). */
+   버튼 누름(11/29): 가격 계산 · 가격표 PDF · 전화 · 메일 버튼(12/12 + 견적 1분 · 기안서 양식)을 누르면 이름만 보냅니다(같은 날 같은 버튼은 1번만 셈). */
 (function(){
   try{
     var q = new URLSearchParams(location.search);
@@ -25,6 +25,8 @@
     var ev = function(name){ if(done[name]) return; done[name] = 1; send(new URLSearchParams({ p: location.pathname, e: name })); };
     document.addEventListener('click', function(e){
       var t = e.target; if(!t || !t.closest) return;
+      if(t.closest('[data-cta="quote1"]')) return ev('q1');   // 12/12 메일로 온 분 첫 화면 '견적 1분'
+      if(t.closest('[data-cta="form"]')) return ev('form');   // 12/12 '구매 기안서 양식 받기'
       var a = t.closest('a');
       if(a){
         var h = a.getAttribute('href') || '';

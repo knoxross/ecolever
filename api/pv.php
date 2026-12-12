@@ -58,7 +58,7 @@ function eco_device(string $ua): string {
 }
 
 // 버튼 누름 기록(11/29): 가격 계산 · 가격표 PDF · 전화 · 메일. 같은 사람이 같은 날 같은 버튼을 여러 번 눌러도 1로 셉니다.
-const ECO_EVENTS = ['calc', 'pdf', 'tel', 'mail'];
+const ECO_EVENTS = ['calc', 'pdf', 'tel', 'mail', 'q1', 'form'];   // 12/12 q1 = 메일로 온 분 '견적 1분', form = '구매 기안서 양식 받기'
 $ev = (string)($_POST['e'] ?? '');
 // 소비자 심리 신호(12/2): q = 가격 계산기 수량 구간, z = 가장 오래 본 구역(+구역별 초), fs = 문의서 쓰기 시작, fa = 그만둔 칸.
 // 정해 둔 값만 받고, 같은 사람은 하루 한 번만 셉니다. 일별 기록의 'sig'에 묶음 숫자로만 쌓습니다.

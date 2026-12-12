@@ -13,8 +13,8 @@
   gtag('js', new Date());
   /(^|\.)ecolever\.co\.kr$/.test(location.hostname)&&!navigator.webdriver&&gtag('config','G-85K19J7B8D');
 </script>
-<script src="/js/ev.js?v=20261209b" defer></script><script src="/js/pv.js?v=20261207c" defer></script>
-<script src="/js/i18n.js?v=20261212a"></script>
+<script src="/js/ev.js?v=20261209b" defer></script><script src="/js/pv.js?v=20261212a" defer></script>
+<script src="/js/i18n.js?v=20261212b"></script>
 <title>ECOLEVER(에코레버) — 단체·기념품 에코백 50개부터 | 판촉물·송년회 기념품 · 여성기업</title>
 <meta name="description" content="목화의 부드러움, 황마의 결. 면 85% 에코백 50개부터, 1칼라·2칼라 고르고 문의하시면 그날 견적. 로고 인쇄는 10,000개부터. FITI 시험성적서·여성기업 확인서.">
 <link rel="canonical" href="https://www.ecolever.co.kr/">
@@ -34,8 +34,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="preload" as="image" href="imgs/jute-hero-800.webp" media="(max-width:760px)" fetchpriority="high">
 <link rel="preload" as="image" href="imgs/jute-hero-1600.webp" media="(min-width:761px)">
-<link rel="stylesheet" href="css/style.css?v=20261209b">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://www.ecolever.co.kr/", "name": "ECOLEVER 에코레버 — 단체·기념품 에코백", "inLanguage": "ko", "dateModified": "2026-12-09"}</script>
+<link rel="stylesheet" href="css/style.css?v=20261212a">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://www.ecolever.co.kr/", "name": "ECOLEVER 에코레버 — 단체·기념품 에코백", "inLanguage": "ko", "dateModified": "2026-12-12"}</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -188,7 +188,19 @@
   <div class="hz-bar">
     <div class="wrap">
       <p class="hz-cap">황마(주트) 밭 · 자료사진</p>
-      <a href="#price" class="h-btn">1칼라·2칼라 고르고 견적 받기</a>
+      <a href="#price" class="h-btn" id="hzBtn">1칼라·2칼라 고르고 견적 받기</a>
+      <!-- 12/12 총괄(방문 분석): 메일 링크(?t=)로 온 분에게만 두 버튼 + 대상별 첫 문장 + 큰 전화번호. 스크립트가 없으면 숨은 채로 둠 -->
+      <div class="hz-dm" id="hzDm" hidden>
+        <p class="hz-dm-lead" data-t="welfare" hidden>복지관·기관 행사 기념품 에코백, 구매 기안서 양식까지 드립니다</p>
+        <p class="hz-dm-lead" data-t="school" hidden>학교 행사·동아리 단체 에코백, 50개부터 견적을 드립니다</p>
+        <p class="hz-dm-lead" data-t="craft" hidden>꾸미기 수업 재료 에코백, 50개부터 견적을 드립니다</p>
+        <p class="hz-dm-lead" data-t="company" hidden>회사 행사 기념품 에코백, 50개부터 견적을 드립니다</p>
+        <div class="hz-dm-btns">
+          <a href="#inquiry" class="h-btn" data-cta="quote1">견적 1분</a>
+          <a href="/guide/year-end-giveaway-purchase-form.html" class="h-btn h-btn-line" data-cta="form">구매 기안서 양식 받기</a>
+        </div>
+        <a href="tel:02-6368-9989" class="hz-dm-tel">전화 02-6368-9989</a>
+      </div>
     </div>
   </div>
 </section>
@@ -506,7 +518,7 @@
 
 <button type="button" id="toTopBtn" class="to-top-btn" aria-label="맨 위로">↑</button>
 
-<script src="js/main.js?v=20261209b"></script>
+<script src="js/main.js?v=20261212a"></script>
 
 </body>
 </html>
