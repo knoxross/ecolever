@@ -150,7 +150,7 @@ function pv_sum(int $n): array {
 }
 // 쉽게 보기 엑셀 3장(한눈에 · 날마다 · 주마다). 총괄 정리본(RNK\공유\에코레버-방문리포트\쉽게보기-만들기.js)과 같은 칸·순서입니다.
 // $today 줄은 하루가 안 끝나 '(진행 중)'으로 흐리게 두고, 모든 합계·평균에서 뺍니다.
-function visits_easy(array $AD, string $today): array {
+function visits_easy(array $AD, string $today, ?array $UB = null): array {
   // 날마다 칸: [제목, 값 꺼내기]
   $C = [['방문한 사람', fn($x) => (int)$x['uv']], ['처음 온 사람', fn($x) => (int)$x['nv']], ['다시 온 사람', fn($x) => max(0, (int)$x['uv'] - (int)$x['nv'])],
     ['휴대폰', fn($x) => (int)($x['dv']['mobile'] ?? 0)], ['컴퓨터', fn($x) => (int)($x['dv']['pc'] ?? 0)],
@@ -221,7 +221,66 @@ function visits_easy(array $AD, string $today): array {
   foreach ($W as $mon => $set) { $u = $sum($set, 0);
     $R[] = [['v' => $md($mon) . ' ~ ' . $md(date('Y-m-d', strtotime($mon . ' +6 days'))), 's' => XS_L], ['v' => $u, 's' => XS_C], ['v' => round($u / count($set), 1), 's' => XS_C], ['v' => $sum($set, 5), 's' => XS_C], ['v' => $sum($set, 12) + $sum($set, 13) + $sum($set, 14), 's' => XS_C]]; }
   $s3 = ['name' => '주마다', 'cols' => [18, 12, 10, 10, 16], 'rows' => $R, 'freeze' => [0, 1]];
-  return [$s1, $s2, $s3];
+  // ── 4. 메일·영상 묶음(12/12 총괄): 지난주·전체, 묶음마다 방문 → 행동 → 견적
+  $s4 = null;
+  if ($UB !== null) {
+    $R = [[['v' => '메일·영상 묶음별 방문 → 행동 → 견적', 's' => XS_TITLE]], [['v' => '방문 = 그 링크로 들어온 사람(하루 1명). 두 버튼 = 견적 1분 + 구매 기안서 양식. 견적 = 같은 링크로 들어와 문의서를 보낸 건수.', 's' => XS_SUB]], []];
+    $hd = ['묶음', '원래 이름', '방문', '두 버튼', '견적 1분', '기안서 양식', '전화 누름', '메일 누름', '견적 들어옴'];
+    foreach ([['지난주 ' . $md($UB['wk'][0]) . ' ~ ' . $md($UB['wk'][1]), 'wk'], ['전체 ' . $md($UB['all'][0]) . ' ~ ' . $md($UB['all'][1]), 'all']] as [$t, $k]) {
+      $R[] = [['v' => $t, 's' => XS_SEC]];
+      $R[] = array_map(fn($h) => ['v' => $h, 's' => XS_HEAD], $hd);
+      foreach ($UB['rows'][$k] as $r) $R[] = array_merge([['v' => $r['name'], 's' => XS_L], ['v' => $r['key'], 's' => XS_NOTE]], array_map($num, [$r['v'], $r['q1'] + $r['form'], $r['q1'], $r['form'], $r['tel'], $r['mail'], $r['iq']]));
+      if (!$UB['rows'][$k]) $R[] = [['v' => '이 기간에 utm 링크로 들어온 방문이 없습니다.', 's' => XS_NOTE]];
+      $R[] = [];
+    }
+    $s4 = ['name' => '메일·영상 묶음', 'cols' => [26, 16, 8, 9, 9, 11, 10, 10, 11], 'rows' => $R, 'heights' => [1 => 24]];
+  }
+  return $s4 ? [$s1, $s2, $s3, $s4] : [$s1, $s2, $s3];
+}
+
+// utm 묶음(utm_campaign) 쉬운 이름(12/12 총괄: dm1212c → '12/12 메일·수업 지도안')
+function utm_name(string $k, string $src): string {
+  $SL = ['youtube' => '유튜브', 'yt' => '유튜브', 'instagram' => '인스타', 'ig' => '인스타', 'tiktok' => '틱톡', 'email' => '메일', 'mail' => '메일', 'naver' => '블로그', 'blog' => '블로그', 'gmadang' => '지마당'];
+  $sl = $SL[$src] ?? $src;
+  if (preg_match('/^dm(1[0-2]|0?[1-9])([0-3]\d)([a-z]?)$/', $k, $m)) {
+    $T = ['b' => '구매 기안서', 'c' => '수업 지도안', 'r' => '재발송'];
+    return (int)$m[1] . '/' . (int)$m[2] . ' 메일' . ($m[3] === '' ? '' : '·' . ($T[$m[3]] ?? strtoupper($m[3]) . ' 묶음'));
+  }
+  if (preg_match('/^dm(\d{1,2})([a-z]?)$/', $k, $m)) return '메일 ' . (int)$m[1] . '차' . ($m[2] !== '' ? ' ' . strtoupper($m[2]) . ' 묶음' : '');
+  if ($k === 'video') return $sl . ' 영상(설명·고정 댓글)';
+  if ($k === 'profile') return $sl . ' 프로필 링크';
+  if ($src === 'gmadang') return '지마당 광고';
+  if (preg_match('/^2w(\d+)/', $k, $m)) return $sl . ' 2주 기획 ' . (int)$m[1] . '편';
+  if (preg_match('/^ai0*(\d+)/', $k, $m)) return $sl . ' AI 영상 ' . (int)$m[1] . '편';
+  if (preg_match('/(1[0-2]|0[1-9])([0-3]\d)/', $k, $m)) return $sl . ' ' . (int)$m[1] . '/' . (int)$m[2];
+  return $sl;
+}
+// 원자료(_ev.php)에서 utm 묶음별 숫자: 지난주(월~일)와 최근 60일. 방문 = 방문자 키(날마다 바뀜) 수, 견적 = 문의서 src 의 캠페인
+function utm_batches(string $today): array {
+  require_once __DIR__ . '/_ev.php';
+  $from = date('Y-m-d', strtotime($today . ' -59 day'));
+  $wkTo = date('Y-m-d', strtotime($today . ' -' . (((int)date('w', strtotime($today)) + 6) % 7 + 1) . ' day')); $wkFrom = date('Y-m-d', strtotime($wkTo . ' -6 day'));
+  $D = [];   // [묶음][날짜] = [v => [키 => 1], q1, form, tel, mail, iq]
+  $SRC = [];
+  $key = function (string $u) use (&$SRC): string { $p = explode('/', $u); $k = $p[2] ?? implode('/', $p); if (!isset($SRC[$k])) $SRC[$k] = $p[0]; return $k; };
+  ev_each($from, $today, function (array $r) use (&$D, $key): void {
+    $u = (string)($r['utm'] ?? ''); if ($u === '') return; $k = $key($u); $d = substr((string)$r['t'], 0, 10);
+    $z = &$D[$k][$d]; $z = $z ?? ['v' => [], 'q1' => 0, 'form' => 0, 'tel' => 0, 'mail' => 0, 'iq' => 0];
+    $e = (string)$r['ev']; $x = (string)($r['x'] ?? '');
+    if ($e === 'view') $z['v'][(string)$r['v']] = 1;
+    elseif ($e === 'cta' && $x === 'quote1') $z['q1']++;
+    elseif ($e === 'cta' && $x === 'form') $z['form']++;
+    elseif ($e === 'tel' || $e === 'mail') $z[$e]++;
+  });
+  foreach (eco_rows('inquiry') as $r) { $u = strtolower((string)($r['src'] ?? '')); $d = substr((string)($r['at'] ?? ''), 0, 10); if ($u === '' || $d < $from || $d > $today) continue;
+    $k = $key($u); $z = &$D[$k][$d]; $z = $z ?? ['v' => [], 'q1' => 0, 'form' => 0, 'tel' => 0, 'mail' => 0, 'iq' => 0]; $z['iq']++; unset($z); }
+  $sumUp = function (string $a, string $b) use ($D, $SRC): array { $o = [];
+    foreach ($D as $k => $days) { $t = ['key' => (string)$k, 'name' => utm_name((string)$k, (string)($SRC[$k] ?? '')), 'v' => 0, 'q1' => 0, 'form' => 0, 'tel' => 0, 'mail' => 0, 'iq' => 0];
+      foreach ($days as $d => $z) { if ($d < $a || $d > $b) continue; $t['v'] += count($z['v']); foreach (['q1', 'form', 'tel', 'mail', 'iq'] as $f) $t[$f] += $z[$f]; }
+      if ($t['v'] + $t['q1'] + $t['form'] + $t['tel'] + $t['mail'] + $t['iq'] > 0) $o[] = $t; }
+    usort($o, fn($x, $y) => [$y['iq'], $y['q1'] + $y['form'], $y['v']] <=> [$x['iq'], $x['q1'] + $x['form'], $x['v']]);
+    return $o; };
+  return ['wk' => [$wkFrom, $wkTo], 'all' => [$from, $today], 'rows' => ['wk' => $sumUp($wkFrom, $wkTo), 'all' => $sumUp($from, $today)]];
 }
 // "모바일 5 · PC 3 · 태블릿 0" 처럼 기기 한 줄, 경로 한 줄
 function pv_dvline(array $dv): string { return '모바일 ' . (int)($dv['mobile'] ?? 0) . ' · PC ' . (int)($dv['pc'] ?? 0) . ' · 태블릿 ' . (int)($dv['tablet'] ?? 0); }
@@ -489,7 +548,7 @@ if ($f === 'visits') {
   // 쉽게 보기(엑셀): 한눈에 · 날마다 · 주마다 (12/12 대표님 "알아보기 어렵다, 더 쉽게"). 오늘은 '(진행 중)'으로 두고 합계에서 뺍니다.
   if (($_GET['xlsx'] ?? '') === 'easy') {
     require_once __DIR__ . '/_xlsx.php';
-    $bin = xlsx_build(visits_easy($AD, date('Y-m-d')));
+    $bin = xlsx_build(visits_easy($AD, date('Y-m-d'), utm_batches(date('Y-m-d'))));
     dl_begin('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'ecolever-visits-easy-' . date('Ymd') . '.xlsx', false);
     header('Content-Length: ' . strlen($bin)); echo $bin; exit; }
 
@@ -750,7 +809,16 @@ if ($f === 'visits') {
     foreach (['07:50' => [7, 8], '12:30' => [12, 13], '18:30' => [18, 19]] as $lb => [$h1, $h2]) { $v = $H14[$h1] + $H14[$h2];
       $slot .= '<tr><td class="dk">' . $lb . ' <span class="note">(' . sprintf('%02d~%02d', $h1, $h2 + 1) . '시)</span></td>' . $c('방문', $v, true) . $c('비율', $pc($v, $hT)) . $c('최근 7일', $H7[$h1] + $H7[$h2]) . '</tr>'; }
     $slot .= '</table></div>';
+    // 12/12 총괄: 메일·영상 묶음별 방문 → 행동 → 견적(원자료). 월요일 보고는 '지난주' 표를 그대로 옮깁니다.
+    $UB = utm_batches(date('Y-m-d')); $ubT = '';
+    foreach ([['지난주 (' . substr($UB['wk'][0], 5) . ' ~ ' . substr($UB['wk'][1], 5) . ', 월~일)', 'wk'], ['전체 (최근 60일, 오늘 포함)', 'all']] as [$t, $k]) {
+      $ubT .= '<h3>' . eco_h($t) . '</h3><div class="wrap lab"><table><tr><th>묶음</th><th>방문</th><th>두 버튼</th><th>견적 1분</th><th>기안서 양식</th><th>전화</th><th>메일</th><th>견적 들어옴</th></tr>';
+      foreach ($UB['rows'][$k] as $r) $ubT .= '<tr><td class="dk">' . eco_h($r['name']) . ' <span class="note">' . eco_h($r['key']) . '</span></td>' . $c('방문', $r['v'], true) . $c('두 버튼', $r['q1'] + $r['form'], true)
+        . $c('견적 1분', $r['q1']) . $c('기안서 양식', $r['form']) . $c('전화', $r['tel']) . $c('메일', $r['mail']) . $c('견적 들어옴', $r['iq'], true) . '</tr>';
+      $ubT .= ($UB['rows'][$k] ? '' : '<tr><td colspan="8">이 기간에 utm 링크로 들어온 방문이 없습니다.</td></tr>') . '</table></div>'; }
     page('방문 리포트 · 경로·시간', $head
+      . '<h2>메일·영상 묶음별 방문 → 행동 → 견적</h2>' . $ubT
+      . '<p class="note">방문 = 그 링크로 들어온 사람(같은 사람은 하루 1명). 두 버튼 = 메일로 온 분 첫 화면의 \'견적 1분\' + \'구매 기안서 양식 받기\'. 전화·메일 = 그 사람들이 누른 수. 견적 들어옴 = 같은 링크로 들어와 문의서를 보낸 건수. 원자료(12/7부터)로 세고, 직원·내부 점검·로봇은 뺐습니다. 견적 많은 순.</p>'
       . '<h2>캠페인별 방문 (utm 주소)</h2><p>' . ($byT ?: '<span class="note">기록 없음</span>') . '</p>' . $cuT
       . '<p class="note">영상 설명·메일 링크에 붙인 utm(예: utm_source=youtube&amp;utm_campaign=1207roll, 메일 dm7)로 들어온 사람을 셉니다. 방문 = 그날 첫 방문 기준(같은 사람이 다른 날 오면 따로 셈), 문의 = 같은 utm으로 들어와 문의서를 보낸 건수. 집계 시작일부터 전체, 많은 순 60줄까지.</p>' . $gmT
       . '<h2>들어온 경로 (utm 없는 방문 포함, 최근 14일)</h2>' . $srcT
