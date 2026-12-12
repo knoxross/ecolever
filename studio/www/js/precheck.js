@@ -63,6 +63,8 @@
     if (v.hasAiVoice && !labels.some(t => /AI\s*목소리|AI\s*음성|AI 사용/.test(t))) need.push('AI 목소리');
     if (v.hasAiScene && !labels.some(t => /AI\s*(제작|생성|사용)/.test(t))) need.push('AI 제작');
     add('AI 표시', need.length ? '실패' : '통과', need.length ? `화면에 '${need.join("'·'")}' 표시 없음` : (v.hasAiVoice || v.hasAiScene ? '표시 있음' : 'AI 쓰지 않음'));
+    // ④-2 2.4.1 자료사진+출처: 출처 칸이 빈 장면이 있으면 멈춤(문구에 출처 줄이 빠지지 않게)
+    if (Array.isArray(v.missingSource)) add('자료사진 출처', v.missingSource.length ? '실패' : '통과', v.missingSource.length ? `${v.missingSource.join('·')}번 장면 출처 칸 비어 있음` : '빈 출처 없음');
     // ⑤ 금지어
     const words = [...new Set((v.forbidden || []).map(String).filter(Boolean))];
     const all = [...(v.scenes || []).flatMap((s, i) => [[`장면${i + 1}`, s.text], [`장면${i + 1}`, s.sub], [`장면${i + 1} 대사`, s.narration]]), ...(v.overlays || []).map((o, i) => [`글자${i + 1}`, o.text])].filter(x => x[1]);
@@ -72,5 +74,17 @@
     return { ok: !rows.some(r => r.result === '실패'), rows };
   }
   const table = rows => rows.map(r => `${r.result === '통과' ? '○' : r.result === '주의' ? '△' : '×'} ${r.name} — ${r.note}`).join('\n');
-  return { check, table, overflow, silenceRule, LEN };
+  // 2.4.1 기획(spec) 장면의 표시 값 맞추기: "label": "없음"|"AI 생성"|"자료사진"|"자료사진+출처" (영문 none·ai·photo·photo-src 도 됨),
+  // 출처는 "source". 예전 "aiLabel": true · "ai": true 는 AI 생성. 돌려주는 값 { label: ''|'ai'|'photo'|'photo-src', src }
+  function sceneLabel(s) {
+    if (!s || typeof s !== 'object') return { label: '', src: '' };
+    const raw = String(s.label == null ? '' : s.label).replace(/\s/g, '').toLowerCase();
+    const src = String(s.source || s.labelSrc || '').trim().slice(0, 60);
+    let label = { '': '', '없음': '', none: '', ai: 'ai', 'ai생성': 'ai', '자료사진': 'photo', photo: 'photo', '자료사진+출처': 'photo-src', 'photo-src': 'photo-src', 'photo+src': 'photo-src' }[raw];
+    if (label === undefined) label = '';
+    if (!label && (s.aiLabel || s.ai)) label = 'ai';
+    if (label === 'photo' && src) label = 'photo-src';   // 출처를 적었으면 출처 줄까지
+    return { label, src };
+  }
+  return { check, table, overflow, silenceRule, LEN, sceneLabel };
 });

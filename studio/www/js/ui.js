@@ -378,6 +378,13 @@ function renderClipPanel() {
       <div class="btn-row"><button class="btn btn-sm" data-cmd="voiceAll">🔊 모든 장면 내레이션 한 번에 만들기</button></div>
     </div></div>
     <hr>
+    <div class="sec-title">장면 표시 <small class="muted">(화면 왼쪽 위에 작게 · 출처는 올릴 문구에 저절로)</small></div>
+    <div class="row2">
+      <div class="field"><label>표시</label><select data-k="label">${opt(SCENE_LABELS, c.label || '')}</select></div>
+      ${c.label === 'photo-src' ? `<div class="field"><label>출처</label><input type="text" data-k="labelSrc" maxlength="60" value="${esc(c.labelSrc || '')}" placeholder="예) 픽사베이 · 사진가 이름"></div>` : '<div class="field"></div>'}
+    </div>
+    ${c.label === 'photo-src' && !String(c.labelSrc || '').trim() ? '<p class="muted small" style="margin-bottom:8px">⚠ 출처를 적어 주세요. 비워 두면 문구에 \'(출처 적기)\'로 남고 출력 전 검사에서 멈춥니다.</p>' : ''}
+    <hr>
     <div class="btn-row">
       <button class="btn btn-sm" data-cmd="left" ${idx === 0 ? 'disabled' : ''}>◀ 앞으로</button>
       <button class="btn btn-sm" data-cmd="right" ${idx === state.clips.length - 1 ? 'disabled' : ''}>뒤로 ▶</button>
@@ -477,7 +484,8 @@ function onClipInput(e) {
     const L = layout().find(l => l.clip === c);
     if (L && (state.time < L.start || state.time >= L.end)) seekTo(L.start + 0.3);
   }
-  if ((k === 'trimStart' || k === 'text') && e.type === 'change') renderClipPanel();
+  if ((k === 'trimStart' || k === 'text' || k === 'label' || k === 'labelSrc') && e.type === 'change') renderClipPanel();
+  if (k === 'label' || k === 'labelSrc') requestRender();
   changed(500);
   requestRender();
 }
@@ -730,8 +738,9 @@ function preExportCheck() {
   return Precheck.check({
     duration: totalDuration(), aspect: S.aspect, platform: S.platform || (S.aspect === '16:9' ? 'youtube' : 'shorts'),
     scenes, overlays: state.overlays.filter(o => o.type === 'text').map(o => ({ text: o.text })),
-    hasAiVoice: voiced, hasAiScene: state.overlays.some(o => o.text === 'AI 제작') || false,
-    aiLabels: state.overlays.filter(o => o.type === 'text').map(o => o.text),
+    hasAiVoice: voiced, hasAiScene: state.overlays.some(o => o.text === 'AI 제작') || state.clips.some(c => c.label === 'ai'),
+    aiLabels: state.overlays.filter(o => o.type === 'text').map(o => o.text).concat(state.clips.filter(c => c.label === 'ai').map(() => 'AI 생성')),
+    missingSource: state.clips.map((c, i) => c.label === 'photo-src' && !String(c.labelSrc || '').trim() ? i + 1 : 0).filter(Boolean),
     forbidden: (window.__brandForbidden || []), hideWords: true,
   });
 }

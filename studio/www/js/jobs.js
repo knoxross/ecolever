@@ -70,6 +70,8 @@ function normalizeJob(raw) {
     if (/^#[0-9a-f]{6}$/i.test(s.color || '')) look.textColor = s.color;
     if (typeof s.sub === 'string') look.sub = s.sub.slice(0, 120);
     if (s.aiLabel) look.aiLabel = true;
+    // 2.4.1 장면 표시(없음/AI 생성/자료사진/자료사진+출처). 예전 aiLabel 은 위 'AI 제작' 글자로 그대로 둠(겹치지 않게 label 은 비움)
+    if (s.label != null && s.label !== '') { const lb = Precheck.sceneLabel(s); if (lb.label && !s.aiLabel) { look.label = lb.label; look.labelSrc = lb.src; } }
     // 2.4.0 낱말 자막: 목소리가 이 장면에서 읽는 구간(장면 시작 기준 초) — 'words' 자막이 목소리를 따라 한 낱말씩 나옴
     if (s.wordSync && isFinite(+s.wordSync.from) && +s.wordSync.to > +s.wordSync.from) { look.wordFrom = clamp(+s.wordSync.from, 0, 60); look.wordTo = clamp(+s.wordSync.to, 0.1, 60); look.textAnim = 'words'; }
     if (s.countUp) look.countUp = true;
