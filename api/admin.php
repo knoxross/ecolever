@@ -126,7 +126,18 @@ function inq_src(array $r): string {
 }
 $L = eco_read_json('ledger');                     // {장부 id: {...}} 견적·주문 장부
 $f = in_array($_GET['f'] ?? 'today', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'today') : 'today';
-const COLORS = ['1칼라' => 1000, '2칼라' => 1200];
+const COLORS = ['1칼라', '2칼라'];
+// 색상 단가는 코드에 두지 않고 서버 data/prices.php(커밋 안 함)에서 읽습니다(12/7 총괄: 공개 저장소에 숫자 0).
+// 파일 모양: <?php return ['1칼라' => 정수, '2칼라' => 정수];  없거나 0이면 그 색은 '단가 설정 필요'.
+function led_prices(): array {
+  $p = eco_dir() . '/prices.php'; $c = is_file($p) ? (require $p) : [];
+  $o = []; foreach (COLORS as $k) { $v = is_array($c) ? (int)($c[$k] ?? 0) : 0; $o[$k] = $v > 0 ? $v : 0; }
+  return $o;
+}
+function led_price_label(): string {
+  $o = []; foreach (led_prices() as $k => $v) $o[] = $k . ' ' . ($v > 0 ? number_format($v) . '원' : '단가 설정 필요');
+  return implode(' · ', $o);
+}
 // 방문 집계 읽기(api/pv.php 가 쌓은 것)
 function pv_day(string $d): array { $m = eco_read_json('pv-' . substr($d, 0, 7)); return ($m[$d] ?? []) + ['pv' => 0, 'uv' => 0, 'nv' => 0, 'p' => [], 'r' => [], 'u' => [], 'sc' => [], 'dv' => [], 'h' => [], 'ev' => [], 'sd' => []]; }
 // 집계를 시작한 날부터 오늘까지 모두 더한 값(누적). 달마다 파일 하나(pv-YYYY-MM)라 파일 수가 적습니다.
@@ -450,9 +461,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $id = (string)($_POST['id'] ?? '');
     if ($id === '') $id = 'L' . date('ymd-His') . '-' . bin2hex(random_bytes(2));
     if (preg_match('/^L\d{6}-\d{6}-[0-9a-f]{4}$/', $id)) {
-      $color = array_key_exists($_POST['color'] ?? '', COLORS) ? (string)$_POST['color'] : '1칼라';
+      $color = in_array($_POST['color'] ?? '', COLORS, true) ? (string)$_POST['color'] : '1칼라';
       $qty = max(0, min(10000000, (int)($_POST['qty'] ?? 0)));
-      $unit = (int)($_POST['unit'] ?? 0); if ($unit <= 0) $unit = COLORS[$color];
+      $unit = (int)($_POST['unit'] ?? 0); if ($unit <= 0) $unit = led_prices()[$color];             // 설정 파일이 없으면 0
       $supply = (int)($_POST['supply'] ?? 0); if ($supply <= 0) $supply = $qty * $unit;      // 비우면 수량×단가
       $ship = max(0, (int)($_POST['ship'] ?? 0));                                             // 배송비(공급가에 더함)
       $base = $supply + $ship; $vat = (int)round($base * 0.1);
@@ -464,6 +475,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         'paid' => led_date($_POST['paid'] ?? ''), 'shipped' => led_date($_POST['shipped'] ?? ''), 'tax' => !empty($_POST['tax']), 'note' => eco_cut($_POST['note'] ?? '', 200), 'at' => date('Y-m-d H:i'),
       ];
       if ($L[$id]['company'] === '') { unset($L[$id]); $_SESSION['msg'] = '업체 이름을 넣어 주세요.'; }
+      elseif ($supply <= 0 && $qty > 0) { unset($L[$id]); $_SESSION['msg'] = '단가 설정 필요: 이 색상 단가가 서버 설정(data/prices.php)에 없습니다. 단가나 공급가를 직접 넣어 주세요.'; }
       else { eco_write_json('ledger', $L); $_SESSION['msg'] = "장부 $id 를 저장했습니다."; }
     }
     header('Location: admin.php?f=ledger'); exit;
@@ -846,7 +858,7 @@ if ($f === 'guide') {
   page('안내', '<style>.gd{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px;margin:0 0 12px}.gd summary{font-weight:700;cursor:pointer}.gd ul{margin:12px 0 0;padding-left:18px}.gd li{margin:0 0 6px;line-height:1.55}</style>'
     . '<h1>에코레버 관리</h1>' . nav_tabs('guide') . $M
     . '<p class="note">일마다 \'하는 법\' 한 쪽입니다. 기준이 바뀌면 이 탭을 같이 고칩니다(마지막 고침 2026-12-03).</p>'
-    . '<details class="gd" open><summary>첫날 읽을 것 — 제품 사실(이 숫자만 씁니다)</summary><ul><li>가격: 로고 인쇄 없는 가방 장당 1칼라 1,000원 · 2칼라 1,200원(부가세 별도). 50개부터 같은 단가, 큰 수량은 따로 협의. 1칼라·2칼라를 합쳐 50개면 됩니다(11/27 결정).</li><li>로고 인쇄는 10,000개부터(시안 확인 뒤 견적). \'인쇄 50개부터\'처럼 두 숫자를 섞어 쓰지 않습니다.</li><li>크기 40×37cm, 손잡이 40cm, 옆면 없는 납작한 가방. 무게 1칼라 약 35g · 2칼라 약 41g(고무줄 감은 채 실측 35.49g · 41.41g).</li><li>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서). 1칼라는 앞면 기본 ECO 디자인, 2칼라(그레이·크림 투톤)는 글자 인쇄 없음.</li><li>새 샘플(앞주머니·길쭉한·넓적한 모양)은 "가격은 미팅 시 협의 가능"으로만 씁니다. 크기·값 숫자는 쓰지 않습니다.</li><li>서류: 견적서·세금계산서, 여성기업 확인서, FITI 시험성적서, 통신판매업 신고증 사본.</li></ul></details>'
+    . '<details class="gd" open><summary>첫날 읽을 것 — 제품 사실(이 숫자만 씁니다)</summary><ul><li>가격: 로고 인쇄 없는 가방 장당 ' . eco_h(led_price_label()) . '(부가세 별도, 서버 설정 data/prices.php). 50개부터 같은 단가, 큰 수량은 따로 협의. 1칼라·2칼라를 합쳐 50개면 됩니다(11/27 결정).</li><li>로고 인쇄는 10,000개부터(시안 확인 뒤 견적). \'인쇄 50개부터\'처럼 두 숫자를 섞어 쓰지 않습니다.</li><li>크기 40×37cm, 손잡이 40cm, 옆면 없는 납작한 가방. 무게 1칼라 약 35g · 2칼라 약 41g(고무줄 감은 채 실측 35.49g · 41.41g).</li><li>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서). 1칼라는 앞면 기본 ECO 디자인, 2칼라(그레이·크림 투톤)는 글자 인쇄 없음.</li><li>새 샘플(앞주머니·길쭉한·넓적한 모양)은 "가격은 미팅 시 협의 가능"으로만 씁니다. 크기·값 숫자는 쓰지 않습니다.</li><li>서류: 견적서·세금계산서, 여성기업 확인서, FITI 시험성적서, 통신판매업 신고증 사본.</li></ul></details>'
     . '<details class="gd"><summary>문의가 오면</summary><ul><li>\'오늘\' 탭 맨 위 \'오늘 할 일\'부터 봅니다. 답 안 한 문의는 24시간 안에 연락합니다.</li><li>문의함에서 단계를 바꾸고 메모를 남깁니다(접수 → 견적 발송 → 주문 확정 → 출고 → 세금계산서 → 종료).</li><li>견적은 \'견적·주문 장부\'에 씁니다. 문의 번호를 같이 적고, 보내면 \'견적 보낸 날\'을 적은 뒤 문의 단계를 \'견적 발송\'으로 바꿉니다.</li><li>계좌번호·비밀번호는 장부와 메모에 적지 않습니다.</li></ul></details>'
     . '<details class="gd"><summary>메일(DM) 보내기</summary><ul><li>받을 곳은 판매 세션이 만든 발송 표의 \'새 draftId\'만 씁니다. 같은 주소의 옛 초안은 지우지 않되 보내지 않습니다.</li><li>보내기 전 보낸편지함에서 같은 주소가 이미 나갔는지 확인합니다.</li><li>본문·서명의 모든 사이트 주소에 차수 utm을 붙입니다: utm_source=email&utm_medium=dm&utm_campaign=dm9(다음 dm10…, 연말은 ny1…). 방문 리포트 \'경로·시간\' 탭에 차수마다 한 줄로 나옵니다.</li><li>제목 앞에 (광고), 끝에 수신 거부 안내를 넣습니다. 답장은 그날 총괄에게 알립니다.</li></ul></details>'
     . '<details class="gd"><summary>영상 올리기</summary><ul><li>첫 1초에 12자 안팎 질문 → 돌돌 말면 손바닥만 → 장바구니·책가방·갑자기 짐 → 무게 순서. 마지막 장면은 첫 장면과 같게(이어지는 끝).</li><li>소리는 CM송 여자 목소리 조각(문장 중간에서 자르지 않음). 설명에 "노래는 AI로 만들었습니다", 유튜브 AI 사용 \'예\'.</li><li>설명 첫 줄 = 사이트 주소+utm(utm_source=youtube&utm_medium=social&utm_campaign=편 이름). 공개 뒤 고정 댓글은 utm_medium=comment.</li><li>만든 뒤 자동 검사(눈: 글·가림·금지어, 귀: 크기·무음·갑자기 커짐·가사 받아쓰기)가 실패 0이어야 올립니다.</li><li>예약한 파일은 덮어쓰지 않습니다. 고치면 -v2, -v3처럼 새 번호를 붙입니다.</li></ul></details>'
@@ -913,12 +925,12 @@ function week_box(): string {
   // 첫 랜딩 실험 제안(총괄 12/2 가설). 한 가지만 바꾸고 7일 뒤 비교. 기준 숫자는 지금 7일.
   $base = $w['dn'] > 0 ? round($w['top'] * 100 / $w['dn']) : null;
   $q = http_build_query(['f' => 'decide', 'why' => '최근 ' . $n . '일 첫 화면에서 나간 비율 ' . ($base === null ? '자료 없음' : $base . '%') . ' · 가격 칸까지 내려온 비율 ' . $pc($w['deep'], $w['dn']) . ' (자료 ' . $n . '일치)',
-    'hyp' => '첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 장당 1,000원)이 바로 안 보인다', 'act' => '첫 화면 제목 아래에 장점 세 가지를 한 줄로(다른 것은 바꾸지 않음)',
+    'hyp' => '첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 그날 견적)이 바로 안 보인다', 'act' => '첫 화면 제목 아래에 장점 세 가지를 한 줄로(다른 것은 바꾸지 않음)',
     'metric' => 'top', 'dir' => 'down', 'target' => $base === null ? '기준 숫자 쌓인 뒤 정함' : max(0, $base - 10) . '% 이하', 'cmp' => date('Y-m-d', strtotime('+7 day'))]);
   return '<h2>이번 주 시사점 <span class="note">(자동 초안 · 어제까지 ' . $n . '일 · 월요일에 총괄이 확정)</span></h2>' . $warn
     . '<ol class="wk"><li>' . eco_h($L1) . '</li><li>' . eco_h($L2) . '</li><li>' . eco_h($L3) . '</li></ol>'
     . '<h2>다음 행동 3개 <span class="note">(초안)</span></h2><ol class="wk">' . implode('', array_map(fn($x) => '<li>' . eco_h($x) . '</li>', $A)) . '</ol>'
-    . '<h2>첫 랜딩 실험 제안</h2><div class="xp"><p><b>가설</b> 첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 장당 1,000원)이 바로 안 보인다.</p>'
+    . '<h2>첫 랜딩 실험 제안</h2><div class="xp"><p><b>가설</b> 첫 화면에서 장점(돌돌 말면 손바닥만 · 약 35g · 50개부터 그날 견적)이 바로 안 보인다.</p>'
     . '<p><b>바꿀 것(하나만)</b> 첫 화면 제목 아래에 장점 세 가지 한 줄. <b>기간</b> 7일. <b>볼 숫자</b> 첫 화면에서 나간 비율(주) · 가격 칸까지 내려온 비율(보조).</p>'
     . '<p><b>기준(지금 7일)</b> 나간 비율 ' . ($base === null ? '아직 없음' : $base . '%') . ' · 가격 칸 도달 ' . $pc($w['deep'], $w['dn']) . ' · 깊이를 남긴 사람 ' . $w['dn'] . '명. 사람이 30명 넘게 쌓인 뒤 바꿉니다.</p>'
     . '<p><a class="btn" href="?' . eco_h($q) . '#new">이 제안을 결정 기록에 옮기기</a> <span class="note">(옮긴 뒤 저장해야 기록됩니다. 화면은 이 결정 전에는 바꾸지 않습니다.)</span></p></div>'
@@ -984,7 +996,7 @@ if ($f === 'ledger') {
   krsort($mon);
   $mrows = ''; foreach ($mon as $m => $v) $mrows .= '<tr><td>' . eco_h($m) . '</td><td style="text-align:right">' . (int)($v['q'] ?? 0) . '건 · ' . number_format((int)($v['qa'] ?? 0)) . '원</td><td style="text-align:right">' . (int)($v['n'] ?? 0) . '건</td><td style="text-align:right"><b>' . number_format((int)($v['s'] ?? 0)) . '원</b></td><td style="text-align:right">' . number_format((int)($v['v'] ?? 0)) . '원</td></tr>';
   $edit = isset($_GET['e'], $L[$_GET['e']]) ? (string)$_GET['e'] : ''; $x = $edit !== '' ? $L[$edit] : ['made' => date('Y-m-d'), 'color' => '1칼라', 'stage' => '견적', 'inq' => eco_cut($_GET['inq'] ?? '', 24), 'company' => eco_cut($_GET['co'] ?? '', 80)];
-  $co = ''; foreach (COLORS as $c => $u) $co .= '<option value="' . eco_h($c) . '"' . (($x['color'] ?? '') === $c ? ' selected' : '') . '>' . eco_h($c) . ' (' . number_format($u) . '원)</option>';
+  $co = ''; foreach (led_prices() as $c => $u) $co .= '<option value="' . eco_h($c) . '"' . (($x['color'] ?? '') === $c ? ' selected' : '') . '>' . eco_h($c) . ' (' . ($u > 0 ? number_format($u) . '원' : '단가 설정 필요') . ')</option>';
   $sg = ''; foreach (['견적', '주문 확정', '취소'] as $s) $sg .= '<option' . (($x['stage'] ?? '') === $s ? ' selected' : '') . '>' . eco_h($s) . '</option>';
   $v = fn(string $k) => eco_h($x[$k] ?? '');
   $form = '<form method="post" class="inl" style="background:#fff;border:1px solid var(--l);border-radius:10px;padding:10px">' . hid() . '<input type="hidden" name="act" value="led_save"><input type="hidden" name="id" value="' . eco_h($edit) . '">'
@@ -993,7 +1005,7 @@ if ($f === 'ledger') {
     . '<label>단가 <input type="number" name="unit" min="0" value="' . (((int)($x['unit'] ?? 0)) ?: '') . '" placeholder="비우면 색상 단가" style="width:100px"></label><label>공급가 <input type="number" name="supply" min="0" value="' . (((int)($x['supply'] ?? 0)) ?: '') . '" placeholder="비우면 수량×단가" style="width:120px"></label>'
     . '<label>배송비 <input type="number" name="ship" min="0" value="' . (int)($x['ship'] ?? 0) . '" style="width:100px"></label><label>견적 보낸 날 <input type="date" name="sentq" value="' . $v('sentq') . '"></label><label>입금일 <input type="date" name="paid" value="' . $v('paid') . '"></label><label>출고일 <input type="date" name="shipped" value="' . $v('shipped') . '"></label>'
     . '<label><input type="checkbox" name="tax" value="1"' . (!empty($x['tax']) ? ' checked' : '') . '> 세금계산서 발행</label><label>메모 <input name="note" value="' . $v('note') . '" maxlength="200"></label>'
-    . '<button>' . ($edit !== '' ? '고쳐 저장' : '장부에 넣기') . '</button>' . ($edit !== '' ? ' <a href="?f=ledger">새로 쓰기</a>' : '') . '</form><p class="note">공급가를 비우면 수량×단가, 단가를 비우면 색상 단가(1칼라 1,000원 · 2칼라 1,200원). 부가세는 (공급가+배송비)의 10%로 계산합니다. 계좌번호는 여기에 적지 않습니다.</p>';
+    . '<button>' . ($edit !== '' ? '고쳐 저장' : '장부에 넣기') . '</button>' . ($edit !== '' ? ' <a href="?f=ledger">새로 쓰기</a>' : '') . '</form><p class="note">공급가를 비우면 수량×단가, 단가를 비우면 색상 단가(' . eco_h(led_price_label()) . '). 부가세는 (공급가+배송비)의 10%로 계산합니다. 계좌번호는 여기에 적지 않습니다.</p>';
   $rows = '';
   foreach ($L as $id => $y) {
     $rows .= '<tr><td>' . eco_h($id) . '<br><span class="note">' . eco_h($y['made'] ?? '') . '</span></td><td><b>' . eco_h($y['company'] ?? '') . '</b>' . (($y['inq'] ?? '') !== '' ? '<br><span class="note">' . eco_h($y['inq']) . '</span>' : '') . '</td>'
