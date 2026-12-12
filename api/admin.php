@@ -156,7 +156,8 @@ function visits_easy(array $AD, string $today): array {
     ['휴대폰', fn($x) => (int)($x['dv']['mobile'] ?? 0)], ['컴퓨터', fn($x) => (int)($x['dv']['pc'] ?? 0)],
     ['우리 메일 보고', fn($x) => (int)($x['sc']['utm'] ?? 0)], ['검색으로', fn($x) => (int)($x['sc']['search'] ?? 0)], ['SNS·블로그', fn($x) => (int)($x['sc']['sns'] ?? 0)],
     ['지마당에서', fn($x) => (int)($x['sc']['gmadang'] ?? 0)], ['유튜브에서', fn($x) => (int)($x['sc']['youtube'] ?? 0)], ['주소 직접', fn($x) => (int)($x['sc']['direct'] ?? 0)],
-    ['가격 계산', fn($x) => (int)($x['ev']['calc'] ?? 0)], ['가격표 받기', fn($x) => (int)($x['ev']['pdf'] ?? 0)], ['전화 누름', fn($x) => (int)($x['ev']['tel'] ?? 0)], ['메일 누름', fn($x) => (int)($x['ev']['mail'] ?? 0)]];
+    ['가격 계산', fn($x) => (int)($x['ev']['calc'] ?? 0)], ['가격표 받기', fn($x) => (int)($x['ev']['pdf'] ?? 0)], ['전화 누름', fn($x) => (int)($x['ev']['tel'] ?? 0)], ['메일 누름', fn($x) => (int)($x['ev']['mail'] ?? 0)],
+    ['견적 1분(메일)', fn($x) => (int)($x['ev']['q1'] ?? 0)], ['기안서 양식(메일)', fn($x) => (int)($x['ev']['form'] ?? 0)]];
   $WD = ['일', '월', '화', '수', '목', '금', '토'];
   $days = []; foreach ($AD as $ds) foreach ($ds as $d => $x) $days[$d] = array_map(fn($c) => $c[1]($x), $C);
   $full = array_filter($days, fn($d) => $d < $today, ARRAY_FILTER_USE_KEY);
@@ -187,6 +188,7 @@ function visits_easy(array $AD, string $today): array {
   $R[] = [];
   $sec('와서 무엇을 했나');
   $kv('가격 계산해 봄', $sum($full, 11) . '번'); $kv('가격표 받아 감', $sum($full, 12) . '번'); $kv('전화 버튼 누름', $sum($full, 13) . '번'); $kv('메일 버튼 누름', $sum($full, 14) . '번');
+  $kv('견적 1분 누름(메일로 온 분)', $sum($full, 15) . '번'); $kv('기안서 양식 받기 누름(메일로 온 분)', $sum($full, 16) . '번');
   $R[] = [];
   $sec('무엇으로 봤나');
   $kv('휴대폰', $sum($full, 3) . '명', $pct($sum($full, 3), $total)); $kv('컴퓨터', $sum($full, 4) . '명', $pct($sum($full, 4), $total));
@@ -210,7 +212,7 @@ function visits_easy(array $AD, string $today): array {
   if ($month !== null) $R[] = $tot((int)substr($month, 5) . '월 합계', array_filter($mset, fn($k) => $k < $today, ARRAY_FILTER_USE_KEY), XS_MTOTL, XS_MTOT);
   $R[] = $tot('전체 합계', $full, XS_GTOTL, XS_GTOT);
   $R[] = [];
-  $R[] = [['v' => '칸 묶음: 방문(C~E) · 무엇으로(F~G) · 어디서 왔나(H~M) · 와서 한 일(N~Q). 0은 흐리게, 토·일은 빨강, 오늘은 (진행 중)으로 합계에서 뺍니다.', 's' => XS_NOTE]];
+  $R[] = [['v' => '칸 묶음: 방문(C~E) · 무엇으로(F~G) · 어디서 왔나(H~M) · 와서 한 일(N~S). 0은 흐리게, 토·일은 빨강, 오늘은 (진행 중)으로 합계에서 뺍니다.', 's' => XS_NOTE]];
   $s2 = ['name' => '날마다', 'cols' => array_merge([16, 6], array_map(fn($c) => max(9, (int)preg_match_all('/./u', $c[0]) * 2 + 2), $C)), 'rows' => $R, 'freeze' => [2, 1], 'heights' => [1 => 30]];
 
   // ── 3. 주마다(월~일, 다 끝난 날만)
@@ -242,7 +244,7 @@ function pv_add(array $T, array $x): array {
   return $T;
 }
 const SRC = ['youtube' => '유튜브', 'gmadang' => '지마당', 'utm' => '메일·캠페인(utm)', 'search' => '검색', 'sns' => 'SNS·블로그', 'mail' => '웹메일', 'site' => '다른 사이트', 'direct' => '직접'];
-const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼'];
+const EVN = ['calc' => '가격 계산', 'pdf' => '가격표 PDF', 'tel' => '전화 버튼', 'mail' => '메일 버튼', 'q1' => '견적 1분(메일)', 'form' => '기안서 양식(메일)'];
 function led_date($v): string { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''; }
 // 관리 화면 탭(12/3): 한 곳에서만 정함. 탭을 더할 때 여기만 고칩니다.
 // 역할(운영체계 12/3): 사람이 늘면 이 표대로 보이는 화면·바꿀 수 있는 것을 나눕니다. 지금은 로그인이 하나라 모두 '대표' 권한입니다.

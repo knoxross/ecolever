@@ -363,3 +363,17 @@ document.addEventListener('click', function(e){
   var b = document.getElementById('customGo'); if(!b) return;
   b.addEventListener('click', function(){ if(window.gtag) gtag('event', 'custom_pick', { from: 'home' }); });
 })();
+
+/* 12/12 총괄(방문 분석): 메일 링크(?t=school|welfare|craft|company)로 온 분에게 첫 화면에 '견적 1분'·'구매 기안서 양식 받기' 두 버튼과
+   대상별 첫 문장, 큰 전화번호를 보여 줌. 안내 글을 거쳐 와도 ev.js 가 이 탭에 기억한 값(eco_t)을 씀. 두 버튼 누른 수는 pv.js 가 셈 */
+(function(){
+  var box = document.getElementById('hzDm'); if(!box) return;
+  var t = '';
+  try{ t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('eco_t') || ''; }catch(_){}
+  if(!/^(school|welfare|craft|company)$/.test(t)) return;
+  var lead = box.querySelector('.hz-dm-lead[data-t="' + t + '"]'); if(lead) lead.hidden = false;
+  var form = box.querySelector('[data-cta="form"]'); if(form) form.setAttribute('href', form.getAttribute('href') + '?t=' + t);
+  var old = document.getElementById('hzBtn'); if(old) old.hidden = true;
+  var top = document.getElementById('top'); if(top) top.classList.add('hz-dmv');   // 사진을 줄여 두 버튼이 첫 화면에 보이게
+  box.hidden = false;
+})();
