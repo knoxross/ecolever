@@ -39,6 +39,7 @@ function specPrecheck(sp, kit, silences, duration) {
     duration: duration || t, aspect: '9:16', platform: 'promo', scenes,
     overlays: (sp.overlays || []).filter(o => o.text).map(o => ({ text: o.text })),
     hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : (typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced ? 'AI 목소리' : '')],
+    missingSource: (sp.scenes || []).map((s, i) => { const lb = Precheck.sceneLabel(s); return lb.label === 'photo-src' && !lb.src ? i + 1 : 0; }).filter(Boolean),
     forbidden: [...((kit && kit.forbidden) || []), ...priv], hideWords: true, silences,
   });
 }
@@ -181,12 +182,20 @@ const linkFor = pf => {
 };
 const tags = (spec.upload && spec.upload.hashtags ? spec.upload.hashtags : brand.hashtags || []).map(t => '#' + String(t).replace(/^#/, ''));
 const adLine = spec.ad ? `[${typeof spec.ad === 'string' ? spec.ad : '광고'}] ` : '';
-const srcLine = spec.upload && spec.upload.source ? `출처: ${spec.upload.source}` : '';
+// 2.4.1 장면 표시: 자료사진·자료사진+출처·AI 생성 장면을 설명 끝에 한 줄씩(같은 표시·출처끼리 장면 번호 묶음)
+const labelLines = (() => {
+  const g = new Map();
+  (spec.scenes || []).forEach((s, i) => { const lb = Precheck.sceneLabel(s); if (!s || typeof s !== 'object' || (s.label == null || s.label === '')) return;
+    const k = lb.label === 'ai' ? 'AI 생성' : lb.label === 'photo' ? '자료사진' : lb.label === 'photo-src' ? '자료사진 출처: ' + (lb.src || '(출처 적기)') : '';
+    if (k) g.set(k, (g.get(k) || []).concat(i + 1)); });
+  return [...g].map(([k, n]) => `${k} (${n.join('·')}번 장면)`);
+})();
+const srcLine = [spec.upload && spec.upload.source ? `출처: ${spec.upload.source}` : '', ...labelLines].filter(Boolean).join('\n');
 // C-35(12/7) AI 표시: 실사를 편집만 했으면 '없음'. AI 실사 장면/사람 → 장면, 사람처럼 들리는 AI 목소리(TTS 내레이션·AI 노래) → 목소리, 실제 하지 않은 말·행동 → 기타
 const aiUse = (() => {
   if (spec.ai_use) return String(spec.ai_use);   // 기획에서 직접 적으면 그대로 (예: "목소리 — AI 노래")
   const k = [];
-  if ((spec.scenes || []).some(s => s && typeof s === 'object' && (s.ai || s.aiLabel))) k.push('장면');
+  if ((spec.scenes || []).some(s => s && typeof s === 'object' && (s.ai || s.aiLabel || Precheck.sceneLabel(s).label === 'ai'))) k.push('장면');
   if ((spec.scenes || []).some(s => s && typeof s === 'object' && String(s.narration || '').trim()) || (spec.voice && spec.voice.ai) || spec.song) k.push('목소리');
   return k.length ? k.join('·') : '없음';
 })();

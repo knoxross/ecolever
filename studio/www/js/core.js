@@ -377,6 +377,7 @@ function newClip(kind, extra = {}) {
     fx: '', fxAmt: 0.6, adj: null, filter: '', filterAmt: 1,
     tfS: 1, tfX: 0, tfY: 0, tfR: 0, tfO: 1, flipX: false, flipY: false, kf: [],
     bgStyle: 'gradient', emoji: '',
+    label: '', labelSrc: '',   // 2.4.1 장면 표시: '' 없음 · ai AI 생성 · photo 자료사진 · photo-src 자료사진+출처
   }, extra);
 }
 function clipFromMedia(m, extra = {}) {
@@ -585,7 +586,7 @@ function drawClipBase(clip, local) {
     else drawText(clip, local);
   }
   if (Array.isArray(clip.list) && clip.list.length) drawChecklist(clip, local);
-  if (clip.credit) drawCredit(clip);
+  { const mk = clip.credit || sceneMark(clip); if (mk) drawCredit(clip, mk); }
   ctx.restore();
 }
 /* ---------- 글자 화면 배경 (사진 없이도 영상 제작) ---------- */
@@ -703,12 +704,25 @@ function drawFormula(clip, local) {
     });
   });
 }
+/* 2.4.1 장면 표시(총괄 12/12): 장면마다 없음 / AI 생성 / 자료사진 / 자료사진+출처.
+   화면 구석에는 짧은 말('AI 생성'·'자료사진')만, 출처는 올릴 문구(설명)에 저절로 한 줄 붙음 */
+const SCENE_LABELS = [{ v: '', label: '없음' }, { v: 'ai', label: 'AI 생성' }, { v: 'photo', label: '자료사진' }, { v: 'photo-src', label: '자료사진+출처' }];
+function sceneMark(c) { return c.label === 'ai' ? 'AI 생성' : c.label === 'photo' || c.label === 'photo-src' ? '자료사진' : ''; }
+// 올릴 문구에 붙일 줄: 같은 표시·같은 출처끼리 장면 번호를 묶음. 자료사진+출처인데 출처가 비면 '(출처 적기)'로 남겨 빠뜨리지 않게
+function sceneLabelLines(clips) {
+  const g = new Map();
+  clips.forEach((c, i) => {
+    const k = c.label === 'ai' ? 'AI 생성' : c.label === 'photo' ? '자료사진' : c.label === 'photo-src' ? '자료사진 출처: ' + (String(c.labelSrc || '').trim() || '(출처 적기)') : '';
+    if (k) g.set(k, (g.get(k) || []).concat(i + 1));
+  });
+  return [...g].map(([k, n]) => `${k} (${n.join('·')}번 장면)`);
+}
 /* 자료사진 표기 (무료 라이선스 사진·AI 장면 출처를 화면 왼쪽 위에 작게) */
-function drawCredit(clip) {
+function drawCredit(clip, text = clip.credit) {
   const W = canvas.width, H = canvas.height, M = Math.min(W, H);
   ctx.save();
   // 휴대폰에서 읽히게(총괄 12/7): 글자 키우고 반투명 검은 띠 위에
-  let fz = Math.round(M * (clip.creditSize || 0.036)); const tx = String(clip.credit).slice(0, 60);
+  let fz = Math.round(M * (clip.creditSize || 0.036)); const tx = String(text).slice(0, 60);
   ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`;
   while (ctx.measureText(tx).width > W * 0.76 && fz > M * 0.02) { fz = Math.round(fz * 0.92); ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`; }   // 오른쪽 위 로고와 겹치지 않게
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
