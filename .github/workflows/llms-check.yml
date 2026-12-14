@@ -2,7 +2,7 @@
 name: llms-check
 on:
   pull_request:
-    paths: ['llms.txt', 'tools/build_guides.py', 'guides-src/**', '.github/workflows/llms-check.yml']
+    paths: ['llms.txt', 'tools/build_guides.py', 'tools/build_guides.mjs', 'guides-src/**', '.github/workflows/llms-check.yml']
 permissions:
   contents: read
 jobs:
@@ -16,3 +16,10 @@ jobs:
           git diff --stat llms.txt
           git diff --exit-code llms.txt
           grep -c '## AI 비서용 주문 순서' llms.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: node 판(build_guides.mjs)이 python 판과 같은 결과인지 — python 없는 PC에서 쓰는 판
+        run: |
+          node tools/build_guides.mjs
+          git diff --stat -- guide sitemap.xml llms.txt
+          git diff --exit-code -- guide sitemap.xml llms.txt
