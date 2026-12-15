@@ -880,3 +880,5 @@ body{background:var(--paper);color:var(--ink);}
 /* 12/15 총괄: 1칼라 재고 한 줄(날짜 약속 없음) */
 .hz-pick-s{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--body);}
 @media (max-width:400px){.hz-pick{align-items:end;}.hz-pick img{grid-row:span 2;}.hz-pick-t{grid-column:2;margin:0;}.hz-pick-s{grid-column:2;margin:0;align-self:start;}}
+/* 12/15 총괄 12:50: 360×740 견적 버튼 y≤600 — 휴대폰 사진 높이를 글자 높이에 맞춤(글자가 잘리지 않게 위치 고정 대신 흐름) */
+@media (max-width:760px){.hz-media{height:auto;min-height:296px;max-height:none;display:flex;flex-direction:column;justify-content:flex-end;}.hz-media picture,.hz-media > img{position:absolute;inset:0;}.hz-text{position:relative;bottom:auto;padding-top:40px;padding-bottom:20px;}.hz-cap{margin:0 0 8px;}.hz-bar{padding-top:12px;}}
