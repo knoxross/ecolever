@@ -71,8 +71,8 @@ HEAD = """<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="64x64" href="/imgs/favicon.png">
 <link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="/css/style.css?v=20261212c">
-<link rel="stylesheet" href="/css/guide.css?v=20261206a">
+<link rel="stylesheet" href="/css/style.css?v=20261215a">
+<link rel="stylesheet" href="/css/guide.css?v=20261215a">
 {ld}
 </head>
 <body>
@@ -90,12 +90,16 @@ HEAD = """<!DOCTYPE html>
       <a href="/#trust">서류</a>
       <a href="/#videos">영상</a>
       <a href="/#inquiry">문의</a>
-      <a href="/guide/what-is-ecolever.html" class="nav-story">에코레버란?</a>
+      <a href="/guide/what-is-ecolever.html" class="nav-story"><span class="ns-long">에코레버란?</span><span class="ns-short">소개</span></a>
     </nav>
   </div>
 </header>
 <main class="wrap g-main">
 """
+# 12/15 대표님 "모바일이면 한눈에": 360×740 첫 화면에 무엇(단체 에코백 50개부터)·제품 사진·견적 버튼
+G_FIRST = """<div class="g-first"><img src="/imgs/real-carry-800.webp" width="640" height="800" alt="에코백을 어깨에 멘 모습"><div><p>단체 에코백 · 50개부터</p><a href="/#inquiry" class="btn btn-moss" data-cta="guide-first">무료 견적 받기</a></div></div>
+"""
+
 FOOT = """
 <aside class="g-box">
   <b>에코레버 — 일회용 봉투 대신 다시 쓰는 에코백</b>
@@ -131,10 +135,11 @@ FOOT = """
       </div>
       <div class="footer-col footer-biz">
         <h5>사업자 정보</h5>
-        <span>(주)알앤케이그린월드 · 대표 김국화</span>
+        <span>(주)알앤케이그린월드</span>
+        <span>대표 김국화</span>
         <span>사업자등록번호 522-87-02135</span>
         <span>통신판매업신고 제2026-서울동작-1021호</span>
-        <span>서울특별시 동작구 성대로25길 11 (상도동 198-47 루나포레)</span>
+        <span>주소 서울특별시 동작구 성대로25길 11 <i>(상도동 198-47 루나포레)</i></span>
       </div>
     </div>
     <div class="footer-bottom">
@@ -188,7 +193,7 @@ def main():
                      "publisher": {"@type": "Organization", "name": "(주)알앤케이그린월드", "logo": {"@type": "ImageObject", "url": f"{SITE}/imgs/logo.png"}}})
         page = HEAD.format(title=html.escape(m["title"]), doctitle=html.escape(m["seotitle"]), desc=html.escape(m["description"]), url=url,
                            ogtype="article", site=SITE, ld=ld)
-        page += f'<p class="g-crumb"><a href="/guide/">구매 가이드</a> · {m["date"]}</p>\n<article class="g-art">\n<h1>{html.escape(m["title"])}</h1>\n<p class="g-lead">{html.escape(m["description"])}</p>\n{md(m["body"])}\n</article>' + FOOT
+        page += f'<p class="g-crumb"><a href="/guide/">구매 가이드</a> · {m["date"]}</p>\n<article class="g-art">\n<h1>{html.escape(m["title"])}</h1>\n<p class="g-lead">{html.escape(m["description"])}</p>\n{G_FIRST}{md(m["body"])}\n</article>' + FOOT
         (OUT / f"{m['slug']}.html").write_text(page, encoding="utf-8")
     items = "\n".join(f'<li><a href="/guide/{u}.html"><b>{html.escape(t)}</b><span>{html.escape(d)}</span></a></li>' for u, t, d in USES) + "\n" + "\n".join(f'<li><a href="/guide/{m["slug"]}.html"><b>{html.escape(m["title"])}</b><span>{html.escape(m["description"])}</span></a></li>' for m in posts)
     static = {u: page_dates(OUT / f"{u}.html") for u in ["faq"] + [u for u, _, _ in USES]}
@@ -205,7 +210,7 @@ def main():
                      "publisher": {"@type": "Organization", "name": "(주)알앤케이그린월드"}})
     idx = HEAD.format(title="에코백 대량 구매 가이드", doctitle="에코백 단체 주문·대량 구매 가이드", desc=idx_desc,
                       url=f"{SITE}/guide/", ogtype="website", site=SITE, ld=idx_ld)
-    idx += f'<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n{items}\n</ul>\n</article>' + FOOT_INDEX
+    idx += f'<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n{G_FIRST}<ul class="g-list">\n{items}\n</ul>\n</article>' + FOOT_INDEX
     (OUT / "index.html").write_text(idx, encoding="utf-8")
 
     # lastmod = 그 쪽을 실제로 고친 날(쪽 안 dateModified 와 같음). 배포 때 다시 만들어도 날짜가 바뀌지 않게 파일에 적힌 날만 씁니다

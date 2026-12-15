@@ -4,7 +4,7 @@
 .g-brand span{font-weight:500;color:var(--muted);font-size:13px;margin-left:4px;}
 .g-nav{margin-left:auto;font-size:14px;color:var(--body);text-decoration:none;}
 .g-cta{padding:9px 14px;}
-.g-main{padding-top:28px;padding-bottom:48px;max-width:760px;}
+.g-main{padding-top:24px;padding-bottom:48px;max-width:760px;}
 .g-crumb{font-size:13px;color:var(--muted);margin-bottom:var(--g1);}
 .g-main h1{font-size:clamp(24px,5vw,32px);line-height:1.35;color:var(--ink);}
 .g-lead{font-size:16.5px;color:var(--body);}
@@ -41,3 +41,9 @@
 
 /* 12/6 가이드 목록(/guide/)의 견적 상자: 사실 한 줄을 뺐으므로(글마다 설명에 이미 있음) 제목 → 단추 사이를 단계표 12로 */
 .g-box-short > b{display:block;margin-bottom:var(--head-gap);}
+/* 12/15 대표님 "모바일이면 한눈에": 제목·요약 바로 아래 제품 사진 + 50개부터 + 견적 버튼 (360×740 첫 화면 안) */
+.g-first{display:flex;align-items:center;gap:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;}
+.g-first img{flex:none;width:120px;height:140px;object-fit:cover;object-position:50% 60%;border-radius:8px;}
+.g-art .g-first p{margin:0 0 8px;font-size:16px;font-weight:700;line-height:1.5;color:var(--ink);}
+.g-first .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-size:15px;}
+@media (max-width:400px){.g-first{display:grid;grid-template-columns:96px 1fr;gap:8px 16px;}.g-first img{width:96px;height:114px;}.g-first > div{display:contents;}.g-art .g-first p{margin:0;}.g-first .btn{grid-column:1 / -1;}}

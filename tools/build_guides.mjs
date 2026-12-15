@@ -20,6 +20,7 @@ const pyBlock = name => {
 // python format 문자열: {{ }} → { }, '\\' → '\'
 const unFormat = s => s.replace(/\{\{/g, '\u0000').replace(/\}\}/g, '\u0001').replace(/\\\\/g, '\\');
 const HEAD = unFormat(pyBlock('HEAD'));
+const G_FIRST = pyBlock('G_FIRST');
 const FOOT = pyBlock('FOOT').replace(/\\\\/g, '\\');
 const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => { if (!(k in v)) throw new Error('틀 칸 ' + k); return v[k]; }).replace(/\u0000/g, '{').replace(/\u0001/g, '}');
 const pyStr = lit => {   // "..." 또는 f"..." 한 개
@@ -90,7 +91,7 @@ for (const m of posts) {
     author: { '@type': 'Organization', name: '(주)알앤케이그린월드' },
     publisher: { '@type': 'Organization', name: '(주)알앤케이그린월드', logo: { '@type': 'ImageObject', url: `${SITE}/imgs/logo.png` } } });
   let page = fill(HEAD, { doctitle: esc(m.seotitle), desc: esc(m.description), url, ogtype: 'article', site: SITE, ld });
-  page += `<p class="g-crumb"><a href="/guide/">구매 가이드</a> · ${m.date}</p>\n<article class="g-art">\n<h1>${esc(m.title)}</h1>\n<p class="g-lead">${esc(m.description)}</p>\n${md(m.body)}\n</article>` + FOOT;
+  page += `<p class="g-crumb"><a href="/guide/">구매 가이드</a> · ${m.date}</p>\n<article class="g-art">\n<h1>${esc(m.title)}</h1>\n<p class="g-lead">${esc(m.description)}</p>\n${G_FIRST}${md(m.body)}\n</article>` + FOOT;
   write(path.join(OUT, `${m.slug}.html`), page);
 }
 const items = USES.map(([u, t, d]) => `<li><a href="/guide/${u}.html"><b>${esc(t)}</b><span>${esc(d)}</span></a></li>`).join('\n') + '\n' + posts.map(m => `<li><a href="/guide/${m.slug}.html"><b>${esc(m.title)}</b><span>${esc(m.description)}</span></a></li>`).join('\n');
@@ -105,7 +106,7 @@ if (!PY.includes(idxDesc)) throw new Error('가이드 목록 설명이 build_gui
 const idxLd = ldjson({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: '에코백 대량 구매 가이드', description: idxDesc,
   url: `${SITE}/guide/`, inLanguage: 'ko', dateModified: idxMod, publisher: { '@type': 'Organization', name: '(주)알앤케이그린월드' } });
 let idx = fill(HEAD, { doctitle: '에코백 단체 주문·대량 구매 가이드', desc: idxDesc, url: `${SITE}/guide/`, ogtype: 'website', site: SITE, ld: idxLd });
-idx += `<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n<ul class="g-list">\n${items}\n</ul>\n</article>` + FOOT_INDEX;
+idx += `<p class="g-crumb"><a href="/">에코레버</a> · 구매 가이드</p>\n<article class="g-art">\n<h1>에코백 대량 구매 가이드</h1>\n<p class="g-lead">발주 담당자가 실제로 묻는 질문에 답합니다.</p>\n${G_FIRST}<ul class="g-list">\n${items}\n</ul>\n</article>` + FOOT_INDEX;
 write(path.join(OUT, 'index.html'), idx);
 
 const urls = [[`${SITE}/`, homeMod, '1.0'], [`${SITE}/custom/`, customMod, '0.9'], [`${SITE}/guide/`, idxMod, '0.8'], [`${SITE}/guide/faq.html`, statik.faq[1], '0.8'],
