@@ -282,7 +282,8 @@ function applyPlan(plan) {
   // ---- 마무리 ----
   const platform = plan.platform || (S.aspect === '16:9' ? 'youtube' : 'shorts');
   if (plan.outro && plan.outro.text) {
-    clips.push(textClip(plan.outro.text, plan.outro.sub, clamp(+plan.outro.duration || Math.max(2.4, mood.titleDur), 1, 8)));
+    // 12/15 총괄: outro.transition 'none' 이면 끝 화면 글자가 앞 장면 위로 비치지 않게(유령 글자) 바로 바뀜
+    clips.push(textClip(plan.outro.text, plan.outro.sub, clamp(+plan.outro.duration || Math.max(2.4, mood.titleDur), 1, 8), plan.outro.transition === 'none' ? { transition: 'none' } : {}));
     S.loopEnd = false;
   } else if (S.algo && shortForm) {
     // 행동 유도 + 처음으로 이어지는 반복 재생 (다시 보기 = 완주율·재시청 ↑)

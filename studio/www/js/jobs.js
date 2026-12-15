@@ -38,6 +38,8 @@ function normalizeJob(raw) {
     aspect: JOB_ASPECTS.includes(raw.aspect) ? raw.aspect : '9:16',
     mood: JOB_MOODS.includes(raw.mood) ? raw.mood : 'clean',
     outro: str(raw.outro, 80), outroSub: str(raw.outro_sub || raw.outroSub, 80),
+    outroDuration: Math.min(8, Math.max(0, +(raw.outro_duration || raw.outroDuration) || 0)),
+    outroTransition: (raw.outro_transition || raw.outroTransition) === 'none' ? 'none' : '',
     platform: ['shorts', 'reels', 'tiktok', 'youtube'].includes(raw.platform) ? raw.platform : (raw.aspect === '16:9' ? 'youtube' : 'shorts'),
     scenes: [], music: null, export: {},
     upload: {},
@@ -201,7 +203,8 @@ async function buildFromJob(job, getFile, onStatus) {
   const plan = {
     aspect: job.aspect, mood: job.mood, platform: job.platform,
     title: job.title ? { text: job.title, sub: job.subtitle } : null,
-    outro: job.outro ? { text: job.outro, sub: job.outroSub } : null,
+    // 12/15: outroDuration(초) — 끝 화면을 소리 로고(약 2.9초) 길이만큼 두려고. 없으면 전과 같음(2.4초 이상 기본값)
+    outro: job.outro ? { text: job.outro, sub: job.outroSub, ...(+job.outroDuration > 0 ? { duration: +job.outroDuration } : {}), ...(job.outroTransition === 'none' ? { transition: 'none' } : {}) } : null,
     clips: job.scenes.map((sc, i) => ({ media: mediaIdx[i], caption: sc.text, narration: sc.narration, duration: sc.duration || undefined, motion: i % 2 ? 'zoomOut' : 'zoomIn' })),
     music: job.music !== false,
     card_style: job.card || undefined,

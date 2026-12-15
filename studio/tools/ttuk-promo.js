@@ -32,16 +32,21 @@ const { localForbidden } = require('./brand-kit.js');
 function specPrecheck(sp, kit, silences, duration) {
   let t = 0;
   const scenes = (sp.scenes || []).filter(s => s && typeof s === 'object').map(s => { const d = +s.duration || 2.6; const r = { text: s.text, sub: s.sub, narration: s.narration, start: t, end: t + d }; t += d; return r; });
-  if (sp.outro) t += 2.5;
+  if (sp.outro) t += +(sp.outroDuration || sp.outro_duration) || 2.5;
   const voiced = !!sp.aiVoice || (sp.scenes || []).some(s => s && String(s.narration || '').trim());
   const priv = kit ? localForbidden(kit.brand).words : [];
-  return Precheck.check({
+  const pc = Precheck.check({
     duration: duration || t, aspect: '9:16', platform: 'promo', scenes,
     overlays: (sp.overlays || []).filter(o => o.text).map(o => ({ text: o.text })),
     hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : (typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced ? 'AI 목소리' : '')],
     missingSource: (sp.scenes || []).map((s, i) => { const lb = Precheck.sceneLabel(s); return lb.label === 'photo-src' && !lb.src ? i + 1 : 0; }).filter(Boolean),
     forbidden: [...((kit && kit.forbidden) || []), ...priv], hideWords: true, silences,
   });
+  // 12/15 대표님: 한 사진은 게시·대기 편 합쳐 최대 2편 + 쓰지 않기 목록(AI·너무 많이 쓴 사진). tools/photo-usage.js
+  const pu = require('./photo-usage.js').checkSpec(sp, dir, path.basename(dir));
+  pc.rows.push({ name: '사진 사용 횟수', result: pu.result, note: pu.note });
+  pc.ok = pc.ok && pu.result !== '실패';
+  return pc;
 }
 // 목소리(내레이션)가 있으면 'AI 목소리' 표시를 저절로 켬(12/7 AI 표시). 끄려면 "aiVoice": false
 if (spec.aiVoice === undefined && (spec.scenes || []).some(s => s && String(s.narration || '').trim())) spec.aiVoice = 'AI 목소리';
