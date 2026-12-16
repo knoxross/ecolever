@@ -463,7 +463,7 @@ html.eco-locked .mobile-cta,html.eco-locked .to-top-btn{display:none !important;
   .header-tel{display:none;}
 }
 
-/* 4칸(사이즈·최소수량·장당 가격·로고 인쇄): 2×2로 가지런히 */
+/* 4칸: 2×2로 가지런히 */
 .split-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
 
 /* 사이즈별 사양 표(라인업 추가 대비) */
@@ -772,7 +772,7 @@ body{background:var(--paper);color:var(--ink);}
 .h-photo figcaption{margin-top:8px;font-size:12px;line-height:1.6;color:var(--muted);}
 @media (max-width:760px){.h-photo,.h-three{margin-left:-24px;margin-right:-24px;}.h-photo figcaption,.h-three figcaption{padding:0 24px;}.h-three{gap:4px;}.h-three figcaption{padding:0 4px;}.h-three figure:first-child figcaption{padding-left:24px;}.h-three figure:last-child figcaption{padding-right:24px;}}
 @media (min-width:761px){.h-photo{max-width:480px;}.h-photo-sq{max-width:720px;}.h-btn{max-width:420px;}}
-/* 12/12 차별성 카드 · 세 가지 가방 카드(새 클래스만, 공용 클래스 덮어쓰기 없음) */
+/* 12/12 차별성 카드 · 세 가지 장바구니 카드(새 클래스만, 공용 클래스 덮어쓰기 없음) */
 .h-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;}
 .h-card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--paper);min-width:0;}
 .h-card>b{display:block;font-size:17px;font-weight:700;color:var(--moss);margin-bottom:6px;}
