@@ -752,6 +752,7 @@ body{background:var(--paper);color:var(--ink);}
 .h-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:720px;}
 .h-pick{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);font-size:13px;line-height:1.6;}
 .h-pick img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;}
+.h-pick .h-ai{margin-top:2px;font-size:11px;line-height:1.4;color:var(--muted);}
 .h-pick b{margin-top:8px;font-size:16px;font-weight:600;}
 .h-pick span{color:var(--muted);}
 .h-pick span:nth-last-of-type(2){margin-bottom:8px;}
