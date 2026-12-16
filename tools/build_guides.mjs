@@ -87,7 +87,7 @@ const posts = fs.readdirSync(SRC).filter(f => f.endsWith('.md')).sort().reverse(
 for (const m of posts) {
   const url = `${SITE}/guide/${m.slug}.html`;
   const ld = ldjson({ '@context': 'https://schema.org', '@type': 'Article', headline: m.title, description: m.description, datePublished: m.date, dateModified: m.modified,
-    inLanguage: 'ko', mainEntityOfPage: url, image: `${SITE}/imgs/product-1color.jpg`,
+    inLanguage: 'ko', mainEntityOfPage: url, image: `${SITE}/imgs/see-carry.jpg`,
     author: { '@type': 'Organization', name: '(주)알앤케이그린월드' },
     publisher: { '@type': 'Organization', name: '(주)알앤케이그린월드', logo: { '@type': 'ImageObject', url: `${SITE}/imgs/logo.png` } } });
   let page = fill(HEAD, { doctitle: esc(m.seotitle), desc: esc(m.description), url, ogtype: 'article', site: SITE, ld });
