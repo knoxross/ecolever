@@ -99,6 +99,8 @@ async function runOne(page, jobPath, outDir) {
     throw new Error('작업 파일이 올바른 JSON 형식이 아닙니다' + (at ? ` (${+at + 1}번째 글자 근처)` : '') + '. 따옴표·쉼표·괄호를 확인해 주세요.');
   }
   const base = path.basename(jobPath).replace(/\.json$/i, '');
+  // 2.5.0 ② 첫 2초 움직임: 세로 영상의 첫 장면이 사진이면 2초 안에 15% 확대(tools/gates.js). "firstMotion": false 로 끔
+  if (raw.firstMotion !== false && raw.aspect !== '16:9') require('./gates.js').forceFirstMotion(raw);
   if (!raw.export || typeof raw.export !== 'object') raw.export = {};
   if (!raw.export.name) raw.export.name = base;
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ttuk-'));

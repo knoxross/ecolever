@@ -3,8 +3,11 @@ const assert = require('assert'); const { wordRules, hits, voiceRule } = require
 const w = t => wordRules([{ where: 'x', text: t }]);
 // E-19(1e7ef26): 공개 영상에는 가격을 쓰지 않음 → 키트 금지어 '1,000원'·'부가세 별도'가 걸려야 함
 assert(w('로고 인쇄 없이 50개부터 1칼라 장당 1,000원 · 부가세 별도').some(x => x.includes("금지어 '1,000원'")));
-assert(w('장당 1,000원').some(x => x.includes('부가세')));
-assert(w('장당 900원 부가세 별도').some(x => x.includes('대조표')));
+assert(w('장당 1,000원').some(x => x.includes('가격 0')));
+// 2.5.0(E-38): '부가세'가 붙어도 가격이면 실패
+assert(w('1칼라 1,000원(부가세 별도)').some(x => x.includes("가격 '1,000원'")));
+assert(w('50개 5만 원 부가세 별도').some(x => x.includes('가격 0')));
+assert(w('장당 900원 부가세 별도').some(x => x.includes('가격 0')));
 assert(w('50개부터 주문')[0].includes('로고 인쇄 없이'));
 assert.deepStrictEqual(w('로고 인쇄는 10,000개부터'), []);
 assert.deepStrictEqual(w('탄소중립포인트 기본 1회 50원'), []);
@@ -24,4 +27,4 @@ side({ lines: [{ scene: 1, text: '다른 글' }] }); assert.strictEqual(voiceRul
 fs.rmSync(d, { recursive: true, force: true });
 assert.deepStrictEqual(w('[샘플] 새로 만든 가방'), []);
 assert(w('실물 샘플을 보내 드려요').some(x => x.includes('금지어')));
-console.log('통과 18');
+console.log('통과 20');
