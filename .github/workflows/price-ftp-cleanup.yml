@@ -1,0 +1,63 @@
+# 가격 글자가 든 파일 3개를 서버에서 한 번 지우기 — 대표님 "사진에서 가격은 제외하자"(E-38), 총괄 12/16 19:5x
+# deploy.yml 은 올리기만 하고 지우지 않아서, #166 으로 저장소에서 지운 3개가 서버에 남아 있습니다.
+# 수동 실행만 됩니다: Actions → "가격 파일 3개 정리(한 번)" → Run workflow → 확인 칸에 DELETE-PRICE-3 입력
+# 지우는 파일은 아래 3개로 고정합니다(와일드카드 없음). 그 밖의 값이면 목록만 출력합니다.
+# 3개 모두 git 이력에 남아 있어 되살릴 수 있습니다: git show 1d5a4e6:files/ecolever-price.pdf (imgs/see-clip15.jpg·.mp4 도 같음)
+name: 가격 파일 3개 정리(한 번)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '지우려면 DELETE-PRICE-3 을 입력하세요 (그 밖의 값이면 목록만 출력)'
+        required: true
+        default: 'LIST-ONLY'
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  cleanup:
+    name: 가격 파일 3개 지우기
+    runs-on: ubuntu-latest
+    steps:
+      - name: 목록 출력 → 3개 삭제 → 목록 출력 → 주소 확인
+        env:
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          set -u
+          if [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then echo "::error::FTP 비밀이 없습니다"; exit 1; fi
+          umask 077
+          printf 'machine 211.47.74.75\nlogin %s\npassword %s\n' "$FTP_USER" "$FTP_PASSWORD" > "$RUNNER_TEMP/netrc"
+          trap 'rm -f "$RUNNER_TEMP/netrc"' EXIT
+          FTP() { curl -sS --disable-epsv --netrc-file "$RUNNER_TEMP/netrc" -m 60 "$@"; }
+          ROOT=$(FTP --list-only "ftp://211.47.74.75/" || true)
+          WEB=""; for c in www public_html html htdocs; do if printf '%s\n' "$ROOT" | sed 's#.*/##' | grep -qx "$c"; then WEB="$c/"; break; fi; done
+          echo "웹 폴더: /$WEB"
+          FILES="
+          files/ecolever-price.pdf
+          imgs/see-clip15.jpg
+          imgs/see-clip15.mp4
+          "
+          N=$(echo $FILES | wc -w); [ "$N" = 3 ] || { echo "::error::대상이 3개가 아닙니다($N)"; exit 1; }
+          show() {
+            for d in files imgs; do
+              echo "--- /${WEB}${d}/ ---"
+              FTP "ftp://211.47.74.75/${WEB}${d}/" || echo "::warning::/${WEB}${d}/ 목록을 읽지 못했습니다"
+            done
+            for f in $FILES; do echo "주소 확인: https://www.ecolever.co.kr/$f → $(curl -s -o /dev/null -w '%{http_code}' -m 20 "https://www.ecolever.co.kr/$f")"; done
+          }
+          echo "===== 지우기 전 목록 (권한·크기·날짜·이름) ====="
+          show
+          if [ "$CONFIRM" != "DELETE-PRICE-3" ]; then echo "확인 값이 DELETE-PRICE-3 이 아니어서 목록만 출력하고 끝냅니다."; exit 0; fi
+          OK=0; FAIL=0
+          for f in $FILES; do
+            if FTP -Q "DELE ${WEB}${f}" "ftp://211.47.74.75/" -o /dev/null; then echo "지움: $f"; OK=$((OK+1)); else echo "::warning::못 지움(없거나 거부): $f"; FAIL=$((FAIL+1)); fi
+          done
+          echo "결과: 지움 $OK / 실패 $FAIL"
+          echo "===== 지운 뒤 목록 ====="
+          show
