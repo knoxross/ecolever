@@ -29,6 +29,9 @@ const spec = chk.fixed;
 // 2.4.0 출력 전 자동 검사표(만들기 전): 길이·자막 넘침·AI 표시·금지어(키트 + 이 PC 비공개 목록). 실패면 만들지 않음(끝 코드 5)
 const Precheck = require('../www/js/precheck.js');
 const { localForbidden } = require('./brand-kit.js');
+const Gates = require('./gates.js');
+// 2.5.0 ② 첫 2초 움직임 강제: 첫 장면이 사진이면 2초 안에 15% 확대되게 움직임을 올림(영상 장면이면 그대로)
+if (!args.includes('--caption-only') && Gates.forceFirstMotion(spec)) { const s1 = spec.scenes.find(s => s && typeof s === 'object'); console.error(`🎥 첫 장면 움직임: ${s1.motion} ${s1.motionAmt}`); }
 function specPrecheck(sp, kit, silences, duration) {
   let t = 0;
   const scenes = (sp.scenes || []).filter(s => s && typeof s === 'object').map(s => { const d = +s.duration || 2.6; const r = { text: s.text, sub: s.sub, narration: s.narration, start: t, end: t + d }; t += d; return r; });
@@ -47,7 +50,10 @@ function specPrecheck(sp, kit, silences, duration) {
   // 12/15 대표님: 한 사진은 게시·대기 편 합쳐 최대 2편 + 쓰지 않기 목록(AI·너무 많이 쓴 사진). tools/photo-usage.js
   const pu = require('./photo-usage.js').checkSpec(sp, dir, path.basename(dir));
   pc.rows.push({ name: '사진 사용 횟수', result: pu.result, note: pu.note });
-  pc.ok = pc.ok && pu.result !== '실패';
+  // 2.5.0 관문(tools/gates.js): 사실 대조(정본 숫자)·가격 0(부가세 붙어도 실패)·날짜·요일·소재 화질·첫 2초 움직임. 레비아는 문구 단계에서
+  const gp = Gates.preRender(sp, dir, { upload: false });
+  pc.rows.push(...gp.rows);
+  pc.ok = pc.ok && pu.result !== '실패' && gp.ok;
   return pc;
 }
 // 목소리(내레이션)가 있으면 'AI 목소리' 표시를 저절로 켬(12/7 AI 표시). 끄려면 "aiVoice": false
@@ -148,6 +154,8 @@ if (!args.includes('--caption-only')) {
     const st = [...sd.stderr.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]), en = [...sd.stderr.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
     const silences = st.map((s, i) => ({ start: s, end: en[i] ?? x.duration }));
     const pc = specPrecheck(spec, chk.kit, silences, x.duration);
+    // 2.5.0 ② 만든 뒤: 0.5초에 첫 화면(검정 아님)·0.5~2초 실제 화면 변화
+    if (x.height > x.width) { const po = Gates.postRender(f); pc.rows.push(...po.rows); pc.ok = pc.ok && po.ok; }
     x.precheck = pc.rows;
     fs.writeFileSync(path.join(outDir, x.file.replace(/\.mp4$/, '.검사표.txt')), Precheck.table(pc.rows) + '\n');
     console.error(`📋 ${x.file}\n` + Precheck.table(pc.rows));
@@ -165,7 +173,11 @@ for (const x of res) {
   ff(['-i', v, '-vf', `fps=1/${step.toFixed(3)},scale=${x.width > x.height ? 320 : 220}:-1,tile=${n}x1`, '-frames:v', '1', '-q:v', '3', path.join(outDir, `sheet-${tag}.jpg`)]);
 }
 
-// 4) 올릴 문구
+// 4) 올릴 문구 — 2.5.0: 레비아(비공개 브랜드)는 여기서 멈춤. 영상은 내부 확인용으로 남고 올릴 문구(caption.md)는 만들지 않음(끝 코드 7)
+{
+  const lv = Gates.leviaRule(spec, spec.brand, Gates.textsOf(spec));
+  if (lv.result === '실패') { console.error(`❌ ${lv.name} — ${lv.note}`); process.exit(7); }
+}
 const up = res[0].upload || {};
 // 성과 측정 링크: 플랫폼마다 따로 (에코레버 utm_source, 지마당 ?src=video-MMDD-플랫폼, 20자 이하)
 const mmdd = (slug.match(/\d{4}-(\d{2})-(\d{2})/) || []).slice(1).join('') || String(spec.track || slug).replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase();   // 날짜 없는 미리 만든 편은 track 값(예: 2w01)

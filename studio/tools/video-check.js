@@ -4,7 +4,8 @@
  *   node tools/video-check.js 목록.json [-o 결과폴더]
  *   목록.json = [{ "id":"2w-25", "date":"12/7", "video":"….mp4", "spec":"…/shorts.json", "caption":"….md(없어도 됨)", "noVoice":"목소리를 일부러 뺀 이유(목소리가 있으면 생략)" }]
  *
- * 보는 것: ①길이 ②첫 1초 글 ③글이 얼굴·가방 글자(ECO)를 가리는지 ④금지어 ⑤값 옆 부가세·50개 옆 '로고 인쇄 없이' ⑥10MB 안쪽 ⑦이어지는 끝 ⑧같은 사진 3편 안 반복·주의 사진
+ * 보는 것: ①길이 ②첫 1초 글 ③글이 얼굴·가방 글자(ECO)를 가리는지 ④금지어 ⑤가격 0(부가세 붙어도 실패, 2.5.0)·50개 옆 '로고 인쇄 없이' ⑥10MB 안쪽 ⑦이어지는 끝 ⑧한 사진 최대 2편(photo-usage)·주의 사진
+ *          ⑨2.5.0 관문(tools/gates.js): 사실 대조·날짜·요일·소재 화질·첫 2초 움직임·레비아
  * 결과: 표(check.md) + 편마다 글 상자를 그린 그림(빨강=영상 글, 파랑=얼굴, 초록=ECO). 실패가 있으면 끝 코드 1.
  * 한계: ECO 글자가 이미 글에 가려져 읽히지 않으면 못 찾습니다. 가방 몸통은 자동으로 찾지 못합니다. 글이 가방 몸통을 가리는지는 그림을 사람이 봅니다. 소리는 '있다/없다'만 봅니다.
  * 윈도우 글자 인식(한국어)과 얼굴 찾기를 쓰므로 윈도우에서만 ②③을 봅니다. 인터넷을 쓰지 않습니다.
@@ -14,12 +15,11 @@ const fs = require('fs'), path = require('path'), os = require('os'), crypto = r
 const { execFileSync, spawnSync } = require('child_process');
 const kit = JSON.parse(fs.readFileSync(path.join(__dirname, '../promo/kits/ecolever.json'), 'utf8'));
 const FORBID = [...new Set([...kit.forbidden, '합성섬유 0', '수의계약', '경품', '배송', '실물', '할인', '100% 천연'])];
-const LEN = { min: 6, good: 15, max: 20 }, MAXB = 10e6, GAP = 3;
-const OK_PRICE = new Set(['1,000', '1,200', '1,100', '1,320', '55,000', '66,000', '110,000', '132,000', '330,000', '396,000']);
+const LEN = { min: 6, good: 15, max: 20 }, MAXB = 10e6;
 // 파일 이름은 달라도 같은 장면인 사진(11/28 사진 비교) · 쓰기 전에 사람이 정해야 하는 사진
 const SAME = { '2color-stripe.jpg': '화분2칼라', 'blog-224397594394-08.jpg': '화분2칼라', 'blog-224427148917-02.jpg': '초록통', 'blog-224427148917-08.jpg': '초록통', 'blog-224466104854-08.png': '초록통', 'blog-224427148917-04.jpg': '야외ECO-a', 'blog-224466104854-09.png': '야외ECO-a', 'blog-224363122105-06.jpg': '꽃병2칼라', 'blog-224397594394-07.jpg': '꽃병2칼라', 'blog-224466104854-10.png': '꽃병2칼라' };
 const OPEN = '물건이 담겨 벌어진 가방(입체처럼 보임)', CUT = '배경을 지운 사진(실제 촬영 확인 못 함)';
-const CARE = { '꽃병2칼라': '2칼라가 갈색으로 보임', 'product-1color.jpg': CUT, 'product-2color.jpg': CUT, 'blog-224446897489-06.jpg': '얼굴이 보임(동의 기록 못 봄)', '야외ECO-a': OPEN, 'blog-224427148917-03.jpg': OPEN, 'blog-224427148917-05.jpg': OPEN, 'blog-224427148917-06.jpg': OPEN, '초록통': OPEN };
+const CARE = { '꽃병2칼라': '2칼라가 갈색으로 보임', 'product-1color.jpg': CUT, 'product-2color.jpg': CUT, 'blog-224446897489-06.jpg': '얼굴이 보임(동의 기록 못 봄)', 'blog-224446897489-03.jpg': '출처: 회사 블로그 10/19, 얼굴 없음, 촬영자 기록 없음(대표님께 확인 중)', '야외ECO-a': OPEN, 'blog-224427148917-03.jpg': OPEN, 'blog-224427148917-05.jpg': OPEN, 'blog-224427148917-06.jpg': OPEN, '초록통': OPEN };
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { maxBuffer: 1 << 28 });
 const probe = v => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration,size', '-of', 'json', v]));
 // a 상자가 b 상자에 덮이는 비율
@@ -33,10 +33,11 @@ function wordRules(units) {
     const t = String(text);
     const tw = t.split('[샘플]').join(''); // 대표님 12/1: 새 샘플 영상의 [샘플] 표시는 허용
     for (const w of FORBID) if (tw.includes(w)) bad.push(`금지어 '${w}' (${where})`);
-    const pr = [...t.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,})\s*원/g)].map(m => m[1]);
-    if (pr.length && !/포인트|탄소중립/.test(t)) {
-      if (!t.includes('부가세')) bad.push(`값 옆에 부가세 표시 없음 (${where})`);
-      for (const p of pr) if (!OK_PRICE.has(p)) bad.push(`값 대조표에 없는 값 ${p}원 (${where})`);
+    // 2.5.0(총괄 12/16, E-38): 공개 영상에는 가격 줄이 아예 없음 — '부가세'가 붙어도 실패(예전 '부가세 있으면 통과' 규칙 없앰)
+    const pr = [...t.matchAll(/(\d[\d,]*)\s*(만\s*)?원(?![단래본료칙인형천자])/g)].map(m => m[0].trim());
+    if (!/포인트|탄소중립/.test(t)) {
+      for (const p of pr) bad.push(`가격 '${p}' — 공개 영상 가격 0 (${where})`);
+      if (t.includes('부가세')) bad.push(`'부가세' — 공개 영상 가격 0 (${where})`);
     }
     if (/(^|[^0-9,])50\s*(개|장)부터/.test(t) && !/로고 인쇄 없/.test(t)) bad.push(`'50개부터'에 '로고 인쇄 없이' 없음 (${where})`);
   }
@@ -133,8 +134,13 @@ function main() {
     R['금지어'] = [f1.length ? '실패' : '통과', f1.join(', ')];
     R['값·부가세'] = [f2.length ? '실패' : '통과', f2.join(', ')];
     const photos = new Set(spec.scenes.filter(s => s.image).map(s => path.basename(s.image)).map(f => SAME[f] || f));
-    const rep = [...photos].flatMap(f => used.slice(-(GAP - 1)).filter(u => u.photos.has(f)).map(u => `${f}(${u.id})`));
-    R['사진 반복'] = [rep.length ? '실패' : '통과', rep.join(', ')];
+    // 2.5.0: 사진 횟수 기준 하나로 — 'ttuk-promo 만들기 전'과 같은 photo-usage(한 사진 게시·대기 합쳐 최대 2편). 예전 '3편 안 반복(GAP)' 없앰
+    { const pu = require('./photo-usage.js').checkSpec({ brand: 'ecolever', ...spec }, path.dirname(at(it.spec)), it.slug || path.basename(path.dirname(at(it.spec))));
+      R['사진 반복'] = [pu.result, pu.note]; }
+    // 2.5.0 관문(tools/gates.js): 사실 대조·날짜·요일·소재 화질·첫 2초 화면 변화·레비아
+    { const G = require('./gates.js'), capT = it.caption ? fs.readFileSync(at(it.caption), 'utf8') : '';
+      const pre = G.preRender({ brand: 'ecolever', ...spec }, path.dirname(at(it.spec)), { caption: capT, date: it.when });
+      for (const r of [...pre.rows, ...G.postRender(v).rows]) if (r.name !== '가격 0') R[r.name] = [r.result, r.result === '통과' ? '' : r.note]; }
     for (const f of photos) if (CARE[f]) look.push(`${f}: ${CARE[f]}`);
     used.push({ id: it.id, photos });
     const bad = Object.values(R).filter(x => x[0] === '실패').length, warn = Object.values(R).filter(x => x[0] === '주의' || x[0] === '확인 못함').length + look.length;
@@ -142,7 +148,7 @@ function main() {
     rows.push({ it, R, look, verdict });
     console.error(`${it.id}: ${verdict}`);
   }
-  const keys = ['길이', '목소리', '첫 1초 글', '가림', '금지어', '값·부가세', '10MB', '이어지는 끝', '사진 반복', '화면·소리', '귀'];
+  const keys = ['길이', '목소리', '첫 1초 글', '가림', '금지어', '값·부가세', '사실 대조', '날짜·요일', '소재 화질', '첫 2초 움직임', '0.5초 첫 화면', '첫 2초 화면 변화', 'AI 꼬리표', '레비아 업로드', '10MB', '이어지는 끝', '사진 반복', '화면·소리', '귀'];
   let md = `| 게시 | 편 | 결과 | ${keys.join(' | ')} | 사람이 정할 것 |\n|---|---|---|${keys.map(() => '---').join('|')}|---|\n`;
   for (const { it, R, look, verdict } of rows) md += `| ${it.date || ''} | ${it.id} | **${verdict}** | ${keys.map(k => R[k][0] + (R[k][1] ? ': ' + R[k][1] : '')).join(' | ')} | ${look.join(' / ') || '-'} |\n`;
   fs.writeFileSync(path.join(OUT, 'check.md'), md);

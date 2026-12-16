@@ -1,0 +1,8 @@
+{
+  "factsFor": "gmadang",
+  "source": "지마당 기사 원문(1차 자료). 뉴스 속 금액·비율은 기사 값이라 숫자 대조는 하지 않고, 날짜·요일만 반드시 봅니다.",
+  "priceBan": false,
+  "dateRequired": true,
+  "banWords": [],
+  "numbers": {}
+}

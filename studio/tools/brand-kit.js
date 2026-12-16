@@ -12,7 +12,8 @@ const KITS = path.join(STUDIO, 'promo', 'kits');
 
 function loadKits() {
   const out = {};
-  for (const f of fs.readdirSync(KITS)) if (f.endsWith('.json')) { const k = JSON.parse(fs.readFileSync(path.join(KITS, f), 'utf8')); out[k.brand] = k; }
+  // facts-*.json = 2.5.0 사실 대조 기준(키트 아님, tools/gates.js 가 읽음)
+  for (const f of fs.readdirSync(KITS)) if (f.endsWith('.json') && !f.startsWith('facts-')) { const k = JSON.parse(fs.readFileSync(path.join(KITS, f), 'utf8')); out[k.brand] = k; }
   return out;
 }
 // 2.4.0 브랜드별 비공개 금지어: 공개 저장소에 목록을 넣지 않고, 이 PC의 파일을 읽음(없으면 키트 목록만).
