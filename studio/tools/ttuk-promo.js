@@ -41,6 +41,8 @@ function specPrecheck(sp, kit, silences, duration) {
     hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : (typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced ? 'AI 목소리' : '')],
     missingSource: (sp.scenes || []).map((s, i) => { const lb = Precheck.sceneLabel(s); return lb.label === 'photo-src' && !lb.src ? i + 1 : 0; }).filter(Boolean),
     forbidden: [...((kit && kit.forbidden) || []), ...priv], hideWords: true, silences,
+    noGabang: sp.brand === 'ecolever',
+    texts: [['제목', (sp.upload || {}).title], ['설명', JSON.stringify(sp.upload || {})], ['주제', sp.topic]].filter(x => x[1]),
   });
   // 12/15 대표님: 한 사진은 게시·대기 편 합쳐 최대 2편 + 쓰지 않기 목록(AI·너무 많이 쓴 사진). tools/photo-usage.js
   const pu = require('./photo-usage.js').checkSpec(sp, dir, path.basename(dir));
@@ -261,4 +263,10 @@ ${adLine}${lines[0] || ''} ${tags.slice(0, 4).join(' ')}
 ${spec.brand === 'ecolever' ? '1칼라·2칼라 고르고 문의하면 그날 견적 · 프로필 링크\n' : ''}`;
 fs.writeFileSync(path.join(dir, 'caption.md'), md);
 fs.writeFileSync(path.join(outDir, 'caption.md'), md);
+// 12/16 총괄(정본 E-11): 게시 전 관문 — 완성 캡션(제목·설명·캡션 전부)에 '가방' 0건이어야 함
+if (spec.brand === 'ecolever') {
+  const bad = md.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => Precheck.hasGabang(l));   // 예외 낱말: Precheck.GABANG_OK
+  if (bad.length) { console.error(`❌ 가방 0건(E-11) 실패 — caption.md ${bad.map(([n]) => n + '줄').join('·')}`); process.exitCode = 5; }
+  else console.error('○ 가방 0건(E-11) — caption.md 통과');
+}
 console.log(JSON.stringify({ ok: true, outDir, files: res.map(x => x.file), qa: res.map(x => x.qa && x.qa.ok), durations: res.map(x => x.duration) }));

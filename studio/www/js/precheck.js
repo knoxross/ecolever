@@ -71,7 +71,21 @@
     const hit = [];
     for (const [where, t] of all) for (const w of words) if (String(t).toLowerCase().includes(w.toLowerCase())) hit.push(`${v.hideWords ? '(비공개 목록)' : `'${w}'`} ${where}`);
     add('금지어', hit.length ? '실패' : '통과', hit.length ? hit.join(' · ') : `${words.length}개 낱말 없음`);
+    // ⑥ 12/16 총괄(정본 E-11): 에코레버는 우리 제품을 '가방'이라 부르지 않음 — 화면 글자·대사·제목·설명·캡션에 '가방' 0건.
+    //    예외(손님이 가진 다른 가방): GABANG_OK 낱말 목록. 그 밖의 '가방'은 실패.
+    if (v.noGabang) {
+      const texts = [...all, ...(v.texts || [])];
+      const g = texts.filter(([, t]) => hasGabang(t)).map(([w]) => w);
+      add('가방 0건(E-11)', g.length ? '실패' : '통과', g.length ? [...new Set(g)].join(' · ') : '화면 글자·대사·제목·설명 0건');
+    }
     return { ok: !rows.some(r => r.result === '실패'), rows };
+  }
+  // 손님 가방 예외 낱말(총괄 12/16): 이 낱말 안의 '가방'은 셈하지 않음
+  const GABANG_OK = ['책가방', '가방 속', '서류 가방'];
+  function hasGabang(t) {
+    let s = String(t || '');
+    for (const w of GABANG_OK) s = s.split(w).join('');
+    return /가방/.test(s);
   }
   const table = rows => rows.map(r => `${r.result === '통과' ? '○' : r.result === '주의' ? '△' : '×'} ${r.name} — ${r.note}`).join('\n');
   // 2.4.1 기획(spec) 장면의 표시 값 맞추기: "label": "없음"|"AI 생성"|"자료사진"|"자료사진+출처" (영문 none·ai·photo·photo-src 도 됨),
@@ -86,5 +100,5 @@
     if (label === 'photo' && src) label = 'photo-src';   // 출처를 적었으면 출처 줄까지
     return { label, src };
   }
-  return { check, table, overflow, silenceRule, LEN, sceneLabel };
+  return { check, table, overflow, silenceRule, LEN, sceneLabel, hasGabang, GABANG_OK };
 });
