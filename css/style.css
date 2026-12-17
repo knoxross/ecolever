@@ -399,7 +399,7 @@ html.eco-locked .mobile-cta,html.eco-locked .to-top-btn{display:none !important;
   .footer-biz span{font-size:13px;}
 }
 
-/* ---- order guide (인쇄 없음 100개 / 로고 인쇄 10,000개) ---- */
+/* ---- order guide (인쇄 없음 / 로고 인쇄) ---- */
 .order-guide{margin-bottom:34px;}
 .order-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--g1);}
 .order-card{position:relative;border:1px solid var(--line);border-radius:14px;padding:24px 22px;background:#fff;display:flex;flex-direction:column;gap:10px;transition:transform .18s ease,box-shadow .18s ease;}

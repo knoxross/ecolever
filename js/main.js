@@ -1,7 +1,7 @@
 // 견적 문의가 도착할 메일 주소
 const INQUIRY_EMAIL = 'knox@ecolever.co.kr';
 const MOQ = 50;           // 로고 인쇄 없는 주문
-const PRINT_MOQ = 10000;  // 로고 인쇄 주문
+const PRINT_MOQ = 100;    // 로고 인쇄 주문 (12/17 대표님 E-41: 100장부터 문의, 금액은 견적으로만)
 
 /* ---- scroll reveal ---- */
 (function(){
@@ -212,7 +212,7 @@ document.addEventListener('click', function(e){
     const n = parseInt(qty.value, 10);
     qtyHint.textContent = minQty() === MOQ
       ? '최소주문수량은 50개입니다. 그래도 문의는 보내실 수 있어요.'
-      : '로고 인쇄는 10,000개부터 가능합니다. 그래도 문의는 보내실 수 있어요.';
+      : '로고 인쇄는 100장부터 가능합니다. 그래도 문의는 보내실 수 있어요.';
     qtyHint.hidden = !(n > 0 && n < minQty());
   }
   qty.addEventListener('input', updateQtyHint);
