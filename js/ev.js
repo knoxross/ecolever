@@ -10,7 +10,7 @@
     // 12/9: 메일 링크로 안내 글에 먼저 들어와도 문의서까지 이어지게, 이 탭에 기관 종류(?t=)와 utm 을 기억(main.js 문의서가 읽음)
     try{
       var ss = window.sessionStorage, tv = q.get('t') || '';
-      if(/^(school|welfare|craft|company)$/.test(tv)) ss.setItem('eco_t', tv);
+      if(/^(school|welfare|craft|company|reseller)$/.test(tv)) ss.setItem('eco_t', tv);
       if(q.get('utm_source')) ss.setItem('eco_src', [q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign'), q.get('utm_content')].filter(Boolean).join('/').slice(0, 120));
     }catch(e){}
     var get = function(k){ try{ return ls.getItem(k) || ''; }catch(e){ return ''; } };
