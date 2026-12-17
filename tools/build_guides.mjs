@@ -37,7 +37,7 @@ const LLMS_HEAD = (() => {
   const m = PY.match(/llms = \[([\s\S]*?)"## 용도별 안내"\]/);
   return [...m[1].matchAll(/f?"(?:[^"\\]|\\.)*"/g)].map(x => pyStr(x[0])).concat(['## 용도별 안내']);
 })();
-const GBOX_FACTS = '  <p>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서) · 최소주문 50개 (로고 인쇄 10,000개부터) · 제품 사진·시험성적서 바로 제공 · 여성기업 확인서 · 견적서·세금계산서 발행</p>\n';
+const GBOX_FACTS = '  <p>원단 면 85.2% · 황마 10.9% · 레이온 3.9%(FITI 시험성적서) · 최소주문 50개 (로고 인쇄도 100장부터 문의) · 제품 사진·시험성적서 바로 제공 · 여성기업 확인서 · 견적서·세금계산서 발행</p>\n';
 if (!FOOT.includes(GBOX_FACTS)) throw new Error('FOOT 에 사실 한 줄이 없습니다');
 const FOOT_INDEX = FOOT.replace(GBOX_FACTS, '').replace('<aside class="g-box">', '<aside class="g-box g-box-short">');
 
