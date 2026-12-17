@@ -246,7 +246,10 @@ function listen(files) {
   const r = spawnSync(CB.py, [py, ...files], { env: Object.assign({}, process.env, { HF_HOME: CB.hf, PYTHONIOENCODING: 'utf-8', HF_HUB_OFFLINE: '1' }), encoding: 'utf8', maxBuffer: 1 << 26 });
   try { return JSON.parse((r.stdout || '').trim().split('\n').pop()); } catch (e) { return null; }
 }
-const bare = s => String(s).replace(/[^가-힣A-Za-z0-9]/g, '');
+// 받아쓰기는 숫자를 아라비아 숫자로 적으므로(50개) 읽는 소리(오십)로 바꿔 대조
+const DG = '영일이삼사오육칠팔구';
+function sino(n) { n = +n; if (!n) return '영'; let o = ''; for (const [v, u] of [[10000, '만'], [1000, '천'], [100, '백'], [10, '십']]) { const q = Math.floor(n / v); n %= v; if (q) o += (q === 1 && u !== '만' ? '' : q >= 10 ? sino(q) : DG[q]) + u; } return o + (n ? DG[n] : ''); }
+const bare = s => String(s).replace(/(\d),(?=\d{3})/g, '$1').replace(/\d+/g, sino).replace(/[^가-힣A-Za-z]/g, '');
 function similar(a, b) { // 글자 단위 일치율(LCS)
   a = bare(a); b = bare(b); if (!a.length) return 0;
   const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
@@ -275,23 +278,24 @@ function main() {
   for (const w of who) {
     const tag = w === 'male' ? '남' : '여', takes = makeVoices(P, w, dir, o, log);
     const pieces = [], lines = [];
+    const cands = P.lines.map((l, i) => takes[i].map((f, k) => Object.assign(placeLine(l, f, P, work, `${tag}-L${i + 1}-${k + 1}`, (song.lyrics[i] || {}).hits), { take: f })));
+    if (o.listen) { // 후보를 모두 받아쓰기 → 가사와 가장 같게 들리는 것을 먼저 고름
+      const all = cands.flat(), L = listen(all.map(c => c.trim));
+      if (L) all.forEach((c, j) => { c.heard = L[j]; c.match = similar(P.lines[cands.findIndex(x => x.includes(c))].say, L[j]); c.score += (1 - c.match) * 30; });
+      else R.warnings.push('받아쓰기를 못 함(faster-whisper)');
+    }
     P.lines.forEach((l, i) => {
-      const hits = (song.lyrics[i] || {}).hits;
-      const cand = takes[i].map((f, k) => Object.assign(placeLine(l, f, P, work, `${tag}-L${i + 1}-${k + 1}`, hits), { take: f }));
-      const best = cand.sort((a, b) => a.score - b.score)[0];
+      const best = cands[i].sort((a, b) => a.score - b.score)[0];
       if (best.warn) R.warnings.push(`${tag} ${i + 1}줄: ${best.warn}`);
+      if (best.match != null && best.match < 0.9) R.warnings.push(`${tag} ${i + 1}줄: 받아쓰기 일치 ${(best.match * 100).toFixed(0)}% ("${best.heard}") → --takes 를 늘려 다시`);
       pieces.push(...best.pieces);
-      lines.push({ text: l.text, say: l.say, at: +l.t.toFixed(2), raw: best.raw, tempo: best.worst.toFixed(2), take: path.basename(best.take), trim: best.trim, parts: best.pieces.map(p => p.at.toFixed(2)) });
+      lines.push({ text: l.text, say: l.say, at: +l.t.toFixed(2), raw: best.raw, tempo: best.worst.toFixed(2), take: path.basename(best.take), parts: best.pieces.map(p => p.at.toFixed(2)), heard: best.heard, match: best.match == null ? undefined : +best.match.toFixed(3) });
     });
     const audio = path.join(dir, `CM-${tag}.wav`); mix(M.wav, pieces, P.total, audio);
     const V = { audio, lines, loud: loudness(audio), quick: !!o.quick };
     const label = (o.quick ? '시험판 · ' : '') + 'AI 목소리';
     const mp4 = path.join(dir, `CM-${tag}.mp4`); makeVideo(song, P, base, work, audio, mp4, label); V.video = mp4; V.videoSec = +dur(mp4).toFixed(2);
     if (o.append) { const ap = path.join(dir, `${path.parse(o.append).name}+CM-${tag}.mp4`); appendTo(path.resolve(o.append), mp4, ap); V.appended = ap; V.appendedSec = +dur(ap).toFixed(2); }
-    if (o.listen) {
-      const L = listen(lines.map(x => x.trim));
-      if (L) lines.forEach((x, i) => { x.heard = L[i]; x.match = +similar(x.say, L[i]).toFixed(3); });
-    }
     R.voices[w] = V;
     log(`${tag}: ${mp4} (${V.videoSec}초, ${V.loud.lufs} LUFS)`);
   }

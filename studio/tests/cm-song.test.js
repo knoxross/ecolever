@@ -43,5 +43,5 @@ const wv = Y.wav16({ L: A.L.slice(0, 100), R: A.R.slice(0, 100) }); ok(wv.length
 
 const f = path.join(os.tmpdir(), 'cm-test.ass'); CM.assFile(P, f, 'AI 목소리');
 const ass = fs.readFileSync(f, 'utf8'); ok((ass.match(/Dialogue: 0/g) || []).length === 4 && ass.includes('로고 인쇄도 100장부터') && ass.includes('AI 목소리'), '자막 파일');
-ok(CM.similar('로고 없이, 오십 개부터!', '로고 없이 오십 개부터') === 1 && CM.similar('에코레버', '에코백') < 0.8, '받아쓰기 일치율');
+ok(CM.similar('로고 없이, 오십 개부터!', '로고 없이 50개부터') === 1 && CM.similar('백 장', '100장') === 1 && CM.similar('에코레버', '에코백') < 0.8, '받아쓰기 일치율');
 console.log('통과 ' + n);
