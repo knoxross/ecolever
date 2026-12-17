@@ -260,6 +260,7 @@ document.addEventListener('click', function(e){
       qty: qty.value.trim(),
       due: $('inqDue').value,
       use: orgValue(),
+      reason: $('inqReason') ? $('inqReason').value : '',
       print: $('inqPrint').value,
       msg: docs ? '서류 필요: 견적서·여성기업 확인서·성적서' : '',
       sample: $('inqSample').checked
@@ -281,6 +282,7 @@ document.addEventListener('click', function(e){
       '색상': d.lineup,
       '수량': qtyText,
       '필요 시기': d.due || '(미입력)',
+      '문의하신 까닭': d.reason || '(미선택)',
       '로고 인쇄': d.print,
       '서류 필요': docs ? '예' : '아니오',
       '제품 사진·성적서 먼저': d.sample ? '예' : '아니오'
