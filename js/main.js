@@ -372,9 +372,13 @@ document.addEventListener('click', function(e){
   var box = document.getElementById('hzDm'); if(!box) return;
   var t = '';
   try{ t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('eco_t') || ''; }catch(_){}
-  if(!/^(school|welfare|craft|company)$/.test(t)) return;
+  if(!/^(school|welfare|craft|company|reseller)$/.test(t)) return;
   var lead = box.querySelector('.hz-dm-lead[data-t="' + t + '"]'); if(lead) lead.hidden = false;
-  var form = box.querySelector('[data-cta="form"]'); if(form) form.setAttribute('href', form.getAttribute('href') + '?t=' + t);
+  var form = box.querySelector('[data-cta="form"]');
+  if(t === 'reseller'){   // 12/17 총괄 A-20: 판촉물·인쇄 업체(다시 파는 쪽)에는 기안서 대신 재판매용 안내
+    if(form) form.hidden = true;
+    var rs = box.querySelector('[data-cta="reseller"]'); if(rs) rs.hidden = false;
+  } else if(form) form.setAttribute('href', form.getAttribute('href') + '?t=' + t);
   var old = document.getElementById('hzBtn'); if(old) old.hidden = true;
   var top = document.getElementById('top'); if(top) top.classList.add('hz-dmv');   // 사진을 줄여 두 버튼이 첫 화면에 보이게
   box.hidden = false;
