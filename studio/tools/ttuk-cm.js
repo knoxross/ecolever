@@ -124,7 +124,7 @@ function makeVoices(P, who, dir, o, log) {
 }
 
 // 앞뒤 무음 자르기 → 쉼(pause) 위치 찾기
-function trimmed(src, out) { ff(['-i', src, '-af', 'silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.02,areverse,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.05,areverse', '-ar', '44100', '-ac', '1', out]); return dur(out); }
+function trimmed(src, out) { ff(['-i', src, '-af', 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.06,areverse,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.05,areverse', '-ar', '44100', '-ac', '1', out]); return dur(out); }
 function pauses(f) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'silencedetect=noise=-32dB:d=0.07', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const st = [...r.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]), en = [...r.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
