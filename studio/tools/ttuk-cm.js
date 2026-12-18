@@ -215,7 +215,7 @@ function endCard(sc, base, work) {
   const chrome = findChrome();
   if (chrome && exists(logo)) {
     const html = path.join(work, 'end.html');
-    fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Malgun Gothic',sans-serif}img{width:640px}p{margin:60px 0 0;font-size:52px;color:#2b4a2f;letter-spacing:2px}</style><img src="${'file:///' + logo.replace(/\\/g, '/')}"><p>${String(sc.line || '').replace(/[<&]/g, '')}</p>`, 'utf8');
+    fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;background:#fff;font-family:'Malgun Gothic',sans-serif}main{position:absolute;left:0;right:0;top:${safeZone().top}px;height:${safeZone().h}px;display:flex;flex-direction:column;align-items:center;justify-content:center}img{max-width:640px;max-height:${safeZone().h - 160}px;object-fit:contain}p{margin:40px 0 0;font-size:52px;color:#2b4a2f;letter-spacing:2px}</style><main><img src="${'file:///' + logo.replace(/\\/g, '/')}"><p>${String(sc.line || '').replace(/[<&]/g, '')}</p></main>`, 'utf8');
     spawnSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, '--screenshot=' + png, 'file:///' + html.replace(/\\/g, '/')], { timeout: 60000 });
     if (exists(png)) return png;
   }
@@ -223,12 +223,17 @@ function endCard(sc, base, work) {
   ff(['-f', 'lavfi', '-i', `color=white:s=${W}x${H}`, '-i', lp, '-filter_complex', '[1]scale=640:-1[l];[0][l]overlay=(W-w)/2:(H-h)/2', '-frames:v', '1', png]);
   return png;
 }
+// 그림을 놓을 칸: 위는 'AI 목소리' 표시 아래부터, 아래는 가사 자막 윗줄 위까지
+function safeZone() {
+  const top = H > W ? 140 : 70, bottom = H - RT.lyricV - Math.round(RT.lyric * 1.5);
+  return { top, bottom, h: bottom - top };
+}
 function sceneStill(sc, base, work, k) {
   if (sc.end) return endCard(sc, base, work);
   const img = path.resolve(base, sc.image), png = path.join(work, `s${k}.png`);
   if (!exists(img)) throw new Error('사진이 없음: ' + img);
-  // 흐린 배경 + 가운데 사진(자르지 않음). 세로는 가로 꽉 채움, 1:1·16:9 는 화면 안에 들어가게(아래 자막 자리 남김)
-  const fg = H > W ? `[0]scale=${W}:-2[fg];[bg][fg]overlay=0:(H-h)/2-120` : `[0]scale=${W}:${Math.round(H * 0.84)}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2-${Math.round(H * 0.06)}`;
+  // 흐린 배경 + 가운데 사진(자르지 않음). 사진은 '위 여백 ~ 자막 윗줄' 칸 안에만 놓아 자막이 사진(특히 화면 캡처의 글자) 위에 겹치지 않게 함
+  const Z = safeZone(), fg = `[0]scale=${W}:${Z.h}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:${Z.top}+(${Z.h}-h)/2`;
   ff(['-i', img, '-filter_complex', `[0]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:2,eq=brightness=-0.08[bg];${fg}`, '-frames:v', '1', png]);
   return png;
 }
@@ -269,7 +274,14 @@ function listen(files) {
 const DG = '영일이삼사오육칠팔구';
 function sino(n) { n = +n; if (!n) return '영'; let o = ''; for (const [v, u] of [[10000, '만'], [1000, '천'], [100, '백'], [10, '십']]) { const q = Math.floor(n / v); n %= v; if (q) o += (q === 1 && u !== '만' ? '' : q >= 10 ? sino(q) : DG[q]) + u; } return o + (n ? DG[n] : ''); }
 const bare = s => String(s).replace(/(\d),(?=\d{3})/g, '$1').replace(/\d+/g, sino).replace(/[^가-힣A-Za-z]/g, '');
-function similar(a, b) { // 글자 단위 일치율(LCS)
+// 고유어 수(하나·둘·셋… / 한·두·세…): '일곱 시', '세 줄', '식빵 하나' 같은 말도 받아쓰기는 숫자로 적음
+const NATIVE = [null, ['하나', '한'], ['둘', '두'], ['셋', '세'], ['넷', '네'], ['다섯', '다섯'], ['여섯', '여섯'], ['일곱', '일곱'], ['여덟', '여덟'], ['아홉', '아홉'], ['열', '열']];
+const nativeOf = (s, k) => String(s).replace(/\d+/g, m => (+m >= 1 && +m <= 10 ? NATIVE[+m][k] : m));
+function similar(a, b) { // 가사와 받아쓰기의 일치율. 숫자는 한자어·고유어(긴·짧은) 읽기 중 가장 맞는 것으로
+  if (/\d/.test(b) && !/\d/.test(a)) return Math.max(lcs(a, b), lcs(a, nativeOf(b, 0)), lcs(a, nativeOf(b, 1)));
+  return lcs(a, b);
+}
+function lcs(a, b) { // 글자 단위 일치율(LCS)
   a = bare(a); b = bare(b); if (!a.length) return 0;
   const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
