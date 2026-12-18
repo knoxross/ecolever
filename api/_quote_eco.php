@@ -7,6 +7,7 @@
 // 돌려줌: ['lines'=>[[칸, 수량, 단가, 금액]…], 'supply'=>공급가, 'cost'=>원가, 'basis'=>[근거 줄…]]  — 틀리면 ['error'=>사유]
 // 엔진이 원가 하한(공급가 < 원가면 견적 안 나옴)·부가세·합계·견적 번호·유효 7일·지문값을 붙입니다.
 
+if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }
 if (!defined('ECO_QUOTE_RATES')) define('ECO_QUOTE_RATES', 'eco-quote-rates');
 
 // 값 표 읽기(없으면 빈 배열 → 계산기가 '값 표 없음' 오류를 돌려줌)

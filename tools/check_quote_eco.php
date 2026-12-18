@@ -41,6 +41,22 @@ ok(array_sum(array_column($r['lines'], 3)) === $r['supply'], '줄 합 = 공급�
 $src = file_get_contents(__DIR__ . '/../api/_quote_eco.php');
 ok(!preg_match('/\b(500|850|1200|1500|35000|4500|30000)\b/', $src), '계산기 코드에 실제 값 없음');
 
+// 공통 엔진(_deal.php, 지마당과 같은 파일)에 꽂아 보기
+require __DIR__ . '/../api/_deal_eco.php';
+ok(DEAL_VER === '2026-12-18.2', '엔진 버전 ' . DEAL_VER);
+$q = eco_deal_quote(['qty' => 12, 'color' => 2, 'sides' => 1, 'inks' => 1], ['now' => '2026-12-18 10:00'], $F);
+ok(($q['ok'] ?? false) && $q['supply'] === 2880 && $q['vat'] === 288 && $q['total'] === 3168 && $q['until'] === '2026-12-24' && strlen($q['hash']) === 64, '엔진 견적 ' . json_encode($q['err'] ?? '', JSON_UNESCAPED_UNICODE));
+$e = eco_deal_quote(['qty' => 4, 'color' => 1], [], $F);
+ok(!($e['ok'] ?? true) && strpos($e['err'], '부터') !== false, '계산기 오류 → 견적 안 나옴');
+$G = $F; $G['sell1'] = 1;   // 값이 원가보다 낮으면 엔진이 막음
+$e = eco_deal_quote(['qty' => 5, 'color' => 1], [], $G);
+ok(!($e['ok'] ?? true) && strpos($e['err'], '원가 하한') !== false, '원가 하한');
+ok(gm_brn_ok('5228702135') && !gm_brn_ok('5228702136'), '사업자번호 검증(우리 회사 522-87-02135)');
+$s = deal_sign('5228702135');
+ok(strpos(json_encode($s, JSON_UNESCAPED_UNICODE), '법인') !== false, '서명 방식: 영리법인 ' . json_encode($s, JSON_UNESCAPED_UNICODE));
+ok(deal_next_no([['no' => 'Q-5228702135-001']], 'Q', '5228702135') === 'Q-5228702135-002', '견적 번호');
+ok(gm_dir() === eco_dir(), 'data 폴더 같음');
+
 // 실제 값 표 대조(있을 때만)
 $R = eco_read_json(ECO_QUOTE_RATES); $E = eco_read_json('eco-quote-expect');
 if ($R && $E) {
