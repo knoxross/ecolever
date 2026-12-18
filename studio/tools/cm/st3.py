@@ -1,4 +1,4 @@
-"""영상뚝딱 음악 칸 — Supertonic 3 기본 목소리(F1~F5, M1~M5, 사람 녹음 아님)로 한 줄을 wav 로.
+"""영상뚝딱 음악 칸 — Supertonic 3 preset voice style(F1~F5, M1~M5)로 한 줄을 wav 로.
   사용: python st3.py 목소리(F1|M1…) "대사" 결과.wav [빠르기]
   모델·예제 코드(helper.py, MIT)는 SUPERTONIC_DIR(기본 C:/Tools/supertonic3). 모델 사용권 OpenRAIL-M: 결과물을 쓸 때 'AI 목소리' 표시.
 """
