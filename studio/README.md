@@ -41,7 +41,7 @@ Copyright © 2026 (주)알앤케이그린월드. All rights reserved. (사용권
 ```bash
 node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더                 # 여·남 두 판 (반주+목소리+자막)
 node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더 --voice female --append 홍보.mp4   # 홍보.mp4 끝에 CM 붙이기
-node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더 --quick          # 이 PC 합성음으로 1분 시험판(공개용 아님)
+node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더 --quick          # Supertonic 3 로 바로 읽는 1분 시험판
 node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더 --takes 2 --listen   # 줄마다 2번 만들어 고르고, 받아쓰기로 가사 대조
 ```
 
