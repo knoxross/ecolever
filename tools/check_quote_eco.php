@@ -54,7 +54,7 @@ if ($RV) {
 
 // 공통 엔진(_deal.php, 지마당과 같은 파일)에 꽂아 보기
 require __DIR__ . '/../api/_deal_eco.php';
-ok(DEAL_VER === '2026-12-18.2', '엔진 버전 ' . DEAL_VER);
+ok(DEAL_VER === '2026-12-18.3', '엔진 버전 ' . DEAL_VER);
 $q = eco_deal_quote(['qty' => 12, 'color' => 2, 'sides' => 1, 'inks' => 1], ['now' => '2026-12-18 10:00'], $F);
 ok(($q['ok'] ?? false) && $q['supply'] === 2880 && $q['vat'] === 288 && $q['total'] === 3168 && $q['until'] === '2026-12-24' && strlen($q['hash']) === 64, '엔진 견적 ' . json_encode($q['err'] ?? '', JSON_UNESCAPED_UNICODE));
 $e = eco_deal_quote(['qty' => 4, 'color' => 1], [], $F);
@@ -67,6 +67,9 @@ $s = deal_sign('5228702135');
 ok(strpos(json_encode($s, JSON_UNESCAPED_UNICODE), '법인') !== false, '서명 방식: 영리법인 ' . json_encode($s, JSON_UNESCAPED_UNICODE));
 ok(deal_next_no([['no' => 'Q-5228702135-001']], 'Q', '5228702135') === 'Q-5228702135-002', '견적 번호');
 ok(gm_dir() === eco_dir(), 'data 폴더 같음');
+// 기간 = 달력 달(총괄 12/18, 정기 납품도 같은 규칙): 엔진 deal_months·deal_add_months 를 그대로 씀
+ok(deal_months('2027-01-01', '2027-03-31') === 3 && deal_months('2027-01-01', '2027-12-31') === 12 && deal_months('2027-02-01', '2027-02-28') === 1 && deal_months('2027-01-01', '2027-04-01') === 4, '달력 달 수');
+ok(deal_add_months(new DateTimeImmutable('2027-01-31'), 1)->format('Y-m-d') === '2027-02-28', '같은 날짜 없는 달 = 그달 마지막 날');
 
 // 실제 값 표 대조(있을 때만)
 $R = eco_read_json(ECO_QUOTE_RATES); $E = eco_read_json('eco-quote-expect');

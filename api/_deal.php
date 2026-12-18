@@ -5,7 +5,7 @@
 // 바꿀 때: 두 저장소의 이 파일을 똑같이 유지(맨 아래 DEAL_VER 올림). 필요한 공용 함수: gm_dir·gm_read_json·gm_write_json·gm_brn_ok(_lib.php)
 declare(strict_types=1);
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }
-const DEAL_VER = '2026-12-18.2';   // .2: 견적(deal_quote·deal_days·deal_next_no)
+const DEAL_VER = '2026-12-18.3';   // .2: 견적(deal_quote·deal_days·deal_next_no) · .3: 달 수 = 달력 달(deal_months, 총괄 12/18)
 
 /* ── 1. 값 계산 틀 ── $C = ['H'=>시간당 인건비, 'I'=>간접비율, 'M'=>목표 이익률, 'S'=>재계약 1번 원가, 'R'=>[3=>,6=>,12=>] 선납 현금 가치, 'periods'=>[...]]
    상품 한 줄: n 이름 · cost 원가(1달 또는 1편) · t 근거 · per 기간 선납 · once 1회 값('1달'|원가|null) · oneshot 1회만 · sum [합칠 상품] · bundle [[상품,'once'|'m'], …] */
@@ -116,6 +116,18 @@ function deal_days(string $from, string $to): ?int {   // 끝날 − 시작날 +
   $a = DateTimeImmutable::createFromFormat('!Y-m-d', $from); $b = DateTimeImmutable::createFromFormat('!Y-m-d', $to);
   if (!$a || !$b || $a->format('Y-m-d') !== $from || $b->format('Y-m-d') !== $to || $b < $a) return null;
   return (int)$a->diff($b)->days + 1;
+}
+// 달 수 = 달력 달(총괄 12/18 설계 ⑥ 고침): 시작날부터 다음 달 같은 날짜 전날까지가 1달, 남는 날이 있으면 1달 더함
+//   1/1~3/31 = 3달 · 1/1~12/31 = 12달 · 2/1~2/28 = 1달 · 28일 이하 = 1달. 같은 날짜가 없는 달(1/31 → 2월)은 그달 마지막 날로 봄
+function deal_add_months(DateTimeImmutable $d, int $m): DateTimeImmutable {
+  $y = (int)$d->format('Y'); $mo = (int)$d->format('n') + $m; $y += intdiv($mo - 1, 12); $mo = ($mo - 1) % 12 + 1;
+  $last = (int)(new DateTimeImmutable(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
+  return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $y, $mo, min((int)$d->format('j'), $last)));
+}
+function deal_months(string $from, string $to): ?int {
+  if (deal_days($from, $to) === null) return null; $a = new DateTimeImmutable($from); $b = new DateTimeImmutable($to);
+  $m = 1; while (deal_add_months($a, $m)->modify('-1 day') < $b) $m++;
+  return $m;
 }
 function deal_quote(callable $calc, array $in, array $opt = []): array {
   $r = $calc($in);
