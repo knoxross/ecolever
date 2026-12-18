@@ -304,13 +304,15 @@ document.addEventListener('click', function(e){
     try{ src = sessionStorage.getItem('eco_src') || ''; }catch(_){}
     let ref = '';
     try{ ref = (sessionStorage.getItem('eco_ref') || '').replace(/^-$/, ''); }catch(_){}
+    let qa = '';   // ?qa=1 로 내부 점검 표시한 브라우저면 문의도 '내부'로 표시(관리 화면 집계에서 뺌)
+    try{ qa = localStorage.getItem('eco-qa') === '1' ? '1' : ''; }catch(_){}
 
     try{
       const w = withTimeout(15000);
       const r = await fetch('/api/inquiry.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(Object.assign({ agree: true, src: src, ref: ref, _honey: form._honey ? form._honey.value : '' }, d)),
+        body: JSON.stringify(Object.assign({ agree: true, src: src, ref: ref, qa: qa, _honey: form._honey ? form._honey.value : '' }, d)),
         signal: w.signal
       });
       w.done();
