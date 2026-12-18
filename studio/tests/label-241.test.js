@@ -36,4 +36,19 @@ eq(ctx.sceneLabelLines([{ label: 'photo-src', labelSrc: '픽사베이' }, { labe
   ['자료사진 출처: 픽사베이 (1·3번 장면)', 'AI 생성 (4번 장면)', '자료사진 (5번 장면)', '자료사진 출처: (출처 적기) (6번 장면)']);
 eq(ctx.sceneLabelLines([{ label: '' }]), []);
 
+// 12/18 AI 목소리 표시 통일(C-38): 모든 도구가 같은 문구
+const C38 = 'AI 목소리 · 실제 사람 아님';
+eq(Precheck.AI_VOICE_LABEL, C38);
+eq(Precheck.aiVoiceLabel(true), C38);
+eq(Precheck.aiVoiceLabel('AI 목소리'), C38);
+eq(Precheck.aiVoiceLabel(' AI 음성 '), C38);
+eq(Precheck.aiVoiceLabel(false), '');
+eq(Precheck.aiVoiceLabel(''), '');
+eq(Precheck.aiVoiceLabel('예시 · AI 목소리 · 실제 사람 아님'), '예시 · AI 목소리 · 실제 사람 아님');
+const aiRow = labels => Precheck.check({ ...base, hasAiVoice: true, aiLabels: labels }).rows.find(r => r.name === 'AI 표시').result;
+eq(aiRow([C38]), '통과');
+eq(aiRow(['AI 목소리']), '실패');   // 옛 문구는 멈춤
+eq(aiRow([]), '실패');
+eq(require('../tools/ttuk-cm.js').AI_LABEL, C38);   // 음악 칸(CM)도 같은 문구
+
 console.log(`label-241: ${n}개 통과`);

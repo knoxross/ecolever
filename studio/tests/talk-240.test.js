@@ -42,7 +42,7 @@ eq(missingWords('협력할 수 있어요', '혐녁할 쑤 있어요').length, 0)
 const spec = { scenes: [{ text: '이 가방 무게는?', duration: 2.4 }, { text: '약 35그램이다', duration: 3.0 }] };
 const voice = { talk: true, lines: [{ who: '여', scene: 1 }, { who: '여', scene: 2 }] };
 eq(before(spec, voice).length, 0);
-eq(spec.aiVoice, 'AI 목소리');
+eq(spec.aiVoice, 'AI 목소리 · 실제 사람 아님');   // C-38 (12/18)
 eq(voice.lines[1].say, '약 35그램이에요');
 eq(before({ scenes: [{ text: '무게', duration: 2 }] }, { lines: [{ who: '여', scene: 1 }] }).length, 1);   // 첫 대사가 질문이 아님
 const off = { aiVoice: false, scenes: [{ text: '왜?' }] }; before(off, { lines: [] }); eq(off.aiVoice, false);

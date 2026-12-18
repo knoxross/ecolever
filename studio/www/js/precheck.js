@@ -60,7 +60,7 @@
     // ④ AI 표시
     const labels = (v.aiLabels || []).map(String);
     const need = [];
-    if (v.hasAiVoice && !labels.some(t => /AI\s*목소리|AI\s*음성|AI 사용/.test(t))) need.push('AI 목소리');
+    if (v.hasAiVoice && !labels.some(t => /AI\s*(목소리|음성)/.test(t) && /실제\s*사람\s*아님/.test(t))) need.push('AI 목소리 · 실제 사람 아님');   // C-38 문구
     if (v.hasAiScene && !labels.some(t => /AI\s*(제작|생성|사용)/.test(t))) need.push('AI 제작');
     add('AI 표시', need.length ? '실패' : '통과', need.length ? `화면에 '${need.join("'·'")}' 표시 없음` : (v.hasAiVoice || v.hasAiScene ? '표시 있음' : 'AI 쓰지 않음'));
     // ④-2 2.4.1 자료사진+출처: 출처 칸이 빈 장면이 있으면 멈춤(문구에 출처 줄이 빠지지 않게)
@@ -86,5 +86,12 @@
     if (label === 'photo' && src) label = 'photo-src';   // 출처를 적었으면 출처 줄까지
     return { label, src };
   }
-  return { check, table, overflow, silenceRule, LEN, sceneLabel };
+  // AI 목소리 화면 표시: 정본 C-38 문구 하나로 통일(총괄 12/18). true·'AI 목소리'·'AI 음성' → C-38 문구, false·빈 값 → 표시 없음
+  const AI_VOICE_LABEL = 'AI 목소리 · 실제 사람 아님';
+  function aiVoiceLabel(v) {
+    if (v === false || v == null || v === '') return '';
+    if (v === true || /^AI\s*(목소리|음성)$/.test(String(v).trim())) return AI_VOICE_LABEL;
+    return String(v);
+  }
+  return { check, table, overflow, silenceRule, LEN, sceneLabel, AI_VOICE_LABEL, aiVoiceLabel };
 });
