@@ -4,7 +4,7 @@
  *   node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더
  *        [--voice female|male|both]   목소리(기본: 악보의 voices, 없으면 both)
  *        [--append 영상.mp4]          만든 CM 을 이 영상 끝에 이어 붙인 파일도 만듦
- *        [--quick]                    Chatterbox 대신 이 PC 내장 합성음(Heami)으로 빠른 시험판(공개용 아님)
+ *        [--quick]                    Chatterbox 대신 Supertonic 3 로 바로 읽는 빠른 시험판
  *        [--takes 2]                  줄마다 Chatterbox 로 몇 번 만들어 박자에 가장 잘 맞는 것을 고를지
  *        [--listen]                   faster-whisper 로 받아쓰기해 가사 일치율을 결과에 적음
  *        [--music-only]               반주만(MIDI + wav)
@@ -75,38 +75,43 @@ function makeMusic(song, P, dir) {
 const CB = {
   py: process.env.TTUK_CB_PY || 'C:/Tools/py311/venv-tts/Scripts/python.exe',
   hf: process.env.HF_HOME || 'C:/Tools/hf',
-  female: process.env.TTUK_CB_PROMPT_F || 'C:/Tools/tts/견본-여자-합성.wav',
+  // 기준 음성: Supertonic 3 기본 목소리(사람 녹음 아님, 모델 OpenRAIL-M). 윈도 내장 목소리(Heami)는 쓰지 않음(총괄 12/18).
+  st: { female: process.env.TTUK_ST_F || 'F1', male: process.env.TTUK_ST_M || 'M1' },
 };
-// 남자 견본: 여자 합성 견본을 낮춤(음높이·울림통 같이 낮춤 → 남자 목소리 결). 한 번 만들어 두고 다시 씀.
-function malePrompt(cache) {
-  if (process.env.TTUK_CB_PROMPT_M) return process.env.TTUK_CB_PROMPT_M;
-  const f = path.join(cache, '견본-남자-합성(낮춤).wav');
-  if (!exists(f)) ff(['-i', CB.female, '-af', 'rubberband=pitch=0.74:formant=shifted,highpass=f=70', '-ar', '24000', '-ac', '1', f]);
+const ST_PY = path.join(__dirname, 'cm', 'st3.py');
+function st3(voice, text, out, speed = 1.0) {
+  run(CB.py, [ST_PY, voice, text, out, String(speed)]);
+}
+// Chatterbox 견본: Supertonic 기본 목소리로 만든 6초 남짓한 문장. 한 번 만들어 두고 다시 씀. 환경변수로 다른 견본 지정 가능.
+function prompt(who, cache) {
+  const env = who === 'male' ? process.env.TTUK_CB_PROMPT_M : process.env.TTUK_CB_PROMPT_F;
+  if (env) return env;
+  const v = CB.st[who], f = path.join(cache, `견본-supertonic-${v}.wav`);
+  if (!exists(f)) st3(v, '오늘은 날씨가 참 좋네요. 천천히 산책을 하면서, 이야기를 나눠 볼까요?', f);
   return f;
 }
 const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);
 
-function ttsQuick(text, out, who) { // 이 PC 내장 합성음(시험용)
-  const tmp = out + '.sapi.wav', ps = `Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.SelectVoice('Microsoft Heami Desktop'); $s.Rate=1; $s.SetOutputToWaveFile('${tmp.replace(/'/g, "''")}'); $s.Speak([IO.File]::ReadAllText('${(out + '.txt').replace(/'/g, "''")}')); $s.Dispose()`;
-  fs.writeFileSync(out + '.txt', text, 'utf8');
-  run('powershell', ['-NoProfile', '-Command', ps]);
-  ff(['-i', tmp, '-af', who === 'male' ? 'rubberband=pitch=0.78:formant=shifted' : 'anull', '-ar', '24000', '-ac', '1', out]);
-  fs.unlinkSync(tmp); fs.unlinkSync(out + '.txt');
+function ttsQuick(text, out, who) { // 빠른 시험판: Supertonic 3 로 바로 읽음(Chatterbox 를 거치지 않음)
+  const tmp = out + '.st.wav';
+  st3(CB.st[who], text, tmp, 1.05);
+  ff(['-i', tmp, '-ar', '24000', '-ac', '1', out]);
+  fs.unlinkSync(tmp);
 }
 
 // 가사 줄 → 줄마다 후보 wav (이미 같은 글·같은 목소리로 만든 것은 다시 만들지 않음)
 function makeVoices(P, who, dir, o, log) {
   const vdir = path.join(dir, '목소리'); fs.mkdirSync(vdir, { recursive: true });
-  const prompt = who === 'male' ? malePrompt(vdir) : CB.female;
+  const pr = o.quick ? 'st-' + CB.st[who] : prompt(who, vdir);
   const want = [], jobs = [];
   P.lines.forEach(l => {
     const takes = [];
     for (let k = 0; k < (o.quick ? 1 : o.takes); k++) {
-      const f = path.join(vdir, `${who}-L${l.i + 1}-${k + 1}-${hash((o.quick ? 'q' : 'cb') + l.say + prompt + k)}.wav`);
+      const f = path.join(vdir, `${who}-L${l.i + 1}-${k + 1}-${hash((o.quick ? 'q' : 'cb') + l.say + pr + k)}.wav`);
       takes.push(f);
       if (exists(f)) continue;
       if (o.quick) ttsQuick(l.say, f, who);
-      else jobs.push({ prompt, text: l.say, out: f, exaggeration: 0.6, cfg_weight: 0.4, temperature: 0.8, seed: 1234 + 101 * k + 7 * l.i });
+      else jobs.push({ prompt: pr, text: l.say, out: f, exaggeration: 0.6, cfg_weight: 0.4, temperature: 0.8, seed: 1234 + 101 * k + 7 * l.i });
     }
     want.push(takes);
   });
@@ -299,7 +304,7 @@ function main() {
     R.voices[w] = V;
     log(`${tag}: ${mp4} (${V.videoSec}초, ${V.loud.lufs} LUFS)`);
   }
-  if (o.quick) R.warnings.push('--quick: 이 PC 내장 합성음 시험판 — 공개용 아님');
+  if (o.quick) R.warnings.push('--quick: Supertonic 3 로 바로 읽은 시험판(박자 맞춤 Chatterbox 판이 아님)');
   fs.writeFileSync(path.join(dir, '결과.json'), JSON.stringify(R, null, 2));
   log('결과: ' + path.join(dir, '결과.json') + (R.warnings.length ? '\n주의:\n - ' + R.warnings.join('\n - ') : ''));
 }
