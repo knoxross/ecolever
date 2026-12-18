@@ -226,7 +226,7 @@ document.addEventListener('click', function(e){
   step2.hidden = true; step3.hidden = true;
   orgs.forEach(function(r){ r.addEventListener('change', openStep2); });
   next.addEventListener('click', function(){ openStep3(); $('inqCompany').focus(); });
-  // 메일 링크 바로 가기: ?t=school|welfare|craft|company (안내 글을 거쳐 와도 ev.js 가 이 탭에 기억해 둠)
+  // 메일 링크 바로 가기: ?t=school|welfare|craft|company|reseller (안내 글을 거쳐 와도 ev.js 가 이 탭에 기억해 둠)
   let t = '';
   try{ t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('eco_t') || ''; }catch(_){}
   orgs.forEach(function(r){ if(t && r.dataset.t === t){ r.checked = true; openStep2(); } });
