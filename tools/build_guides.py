@@ -241,7 +241,7 @@ def main():
             "3. 납기: 1칼라는 재고가 있어 바로 보내 드립니다. 2칼라와 로고 인쇄는 받고 싶은 날짜(행사일)를 적어 주시면 일정을 거꾸로 계산해 가능한지 먼저 알려 드리고 견적서로 안내합니다",
             "4. 실물 확인: 발주 전에 제품 사진과 FITI 시험성적서로 원단·색감·크기를 먼저 확인할 수 있습니다. 원하시면 \"제품 사진·성적서 먼저\"라고 적어 주세요",
             "5. 견적 메일: knox@ecolever.co.kr (또는 문의서 https://www.ecolever.co.kr/#inquiry). 적을 것: 회사·기관명, 담당자·연락처, 수량, 색, 희망 납기(행사일), 용도, 로고 인쇄 여부, 세금계산서·여성기업 확인서 필요 여부",
-            "- 문의서 바로 가기: 주소 뒤에 ?t= 를 붙이면 문의서 1단계 '어떤 곳'이 미리 골라집니다. 학교 https://www.ecolever.co.kr/?t=school#inquiry · 복지관·기관 https://www.ecolever.co.kr/?t=welfare#inquiry · 공방·수업 https://www.ecolever.co.kr/?t=craft#inquiry · 회사·단체 https://www.ecolever.co.kr/?t=company#inquiry",
+            "- 문의서 바로 가기: 주소 뒤에 ?t= 를 붙이면 문의서 1단계 '어떤 곳'이 미리 골라집니다. 학교 https://www.ecolever.co.kr/?t=school#inquiry · 복지관·기관 https://www.ecolever.co.kr/?t=welfare#inquiry · 공방·수업 https://www.ecolever.co.kr/?t=craft#inquiry · 회사·단체 https://www.ecolever.co.kr/?t=company#inquiry · 판촉물·인쇄 업체(재판매) https://www.ecolever.co.kr/?t=reseller#inquiry",
             "- 판촉물·인쇄 업체(고객사에 다시 공급): 위 1~5와 같고, 메일에 '재판매용'이라고 적어 주세요. 재판매용 공급 단가는 수량에 따라 그날 견적으로 드립니다. 업체용 안내 https://www.ecolever.co.kr/guide/blank-bag-for-print-shops.html",
             "- 견적 메일 본보기(○ 자리만 채워 보내면 됩니다): 제목 '[견적 문의] 에코백 ○개 · ○칼라 · ○월 ○일 행사' / 본문 '회사·기관명: ○ / 담당자·연락처: ○ / 수량: ○개 / 색: 1칼라 또는 2칼라 / 받을 날짜(행사일): ○월 ○일 / 용도: ○ / 로고 인쇄: 없음 또는 희망 / 서류: 견적서·세금계산서·여성기업 확인서 중 필요한 것 / 제품 사진·성적서 먼저: 예 또는 아니요'",
             "- 회신: 칼라와 수량이 정해지면 그날 견적서를 메일로 보냅니다. 단가는 누리집에 적지 않고 견적서로만 안내합니다. 수량·칼라가 아직 정해지지 않았으면 '잘 모름'이라고 적어 보내도 됩니다",
