@@ -8,13 +8,14 @@
  *        [--takes 2]                  줄마다 Chatterbox 로 몇 번 만들어 박자에 가장 잘 맞는 것을 고를지
  *        [--listen]                   faster-whisper 로 받아쓰기해 가사 일치율을 결과에 적음
  *        [--music-only]               반주만(MIDI + wav)
+ *        [--ratio 9:16,1:1,16:9]      영상 비율(기본 9:16). 여럿 주면 비율마다 CM-여-1x1.mp4 처럼 따로 만듦
  *
  * 하는 일
  *  1) 반주: 악보(코드·멜로디) → MIDI(반주.mid) → wav.
  *     FluidSynth 와 사운드폰트가 있으면 그것으로(환경변수 TTUK_FLUIDSYNTH, TTUK_SF2 또는 C:\Tools\fluidsynth, C:\Tools\sf),
  *     없으면 내장 합성기(tools/cm/synth.js, 녹음 소리 0)로. 어느 쪽으로 만들었는지 결과에 적음.
  *  2) 목소리: Chatterbox v4(이 PC, CPU)로 가사 한 줄씩 말하듯 부르게 만들고, 쉼표에서 나눠 정해 둔 박(hits)에 맞춰 놓음.
- *     여자 = 윈도 내장 합성음 견본, 남자 = 그 견본을 낮춘 것. 사람 녹음·실존 인물·대표님 목소리는 쓰지 않음.
+ *     여자 = Supertonic 3 F1, 남자 = M1 (모델에 들어 있는 preset voice style, C-38). 실존 인물·대표님 목소리는 쓰지 않음.
  *  3) 섞기: 목소리가 나올 때 반주를 낮추고(더킹), -14 LUFS 로 맞춤.
  *  4) 영상: 9:16 장면(사진·끝 로고 카드) + 가사 자막 + 'AI 목소리' 표시 → CM-여.mp4 / CM-남.mp4
  *  5) --append: 원래 영상 크기에 맞춰 CM 을 끝에 붙임 → <영상이름>+CM-여.mp4
@@ -30,7 +31,18 @@ const ff = (a, o) => run('ffmpeg', ['-v', 'error', '-y', ...a], o);
 const dur = f => +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 const exists = f => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
 const firstFile = list => list.find(exists);
-const W = 1080, H = 1920, FPS = 30;
+// 화면 비율: 9:16(기본, 쇼츠) · 1:1(인스타 피드) · 16:9(가로, 매장 화면). setRatio 로 바꿈.
+const RATIOS = {
+  '9:16': { W: 1080, H: 1920, lyric: 86, lyricV: 430, label: 34, tag: '' },
+  '1:1': { W: 1080, H: 1080, lyric: 72, lyricV: 110, label: 30, tag: '-1x1' },
+  '16:9': { W: 1920, H: 1080, lyric: 72, lyricV: 90, label: 30, tag: '-16x9' },
+};
+let W = 1080, H = 1920, RT = RATIOS['9:16'];
+const FPS = 30;
+function setRatio(r) {
+  if (!RATIOS[r]) throw new Error('비율은 9:16, 1:1, 16:9 중 하나: ' + r);
+  RT = RATIOS[r]; W = RT.W; H = RT.H; return RT;
+}
 
 function args(argv) {
   const o = { voice: null, takes: 1 }; const rest = [];
@@ -43,6 +55,7 @@ function args(argv) {
     else if (a === '--quick') o.quick = true;
     else if (a === '--listen') o.listen = true;
     else if (a === '--music-only') o.musicOnly = true;
+    else if (a === '--ratio') o.ratios = argv[++i].split(',').map(s => s.trim()).filter(Boolean);
     else rest.push(a);
   }
   o.spec = rest[0];
@@ -75,7 +88,7 @@ function makeMusic(song, P, dir) {
 const CB = {
   py: process.env.TTUK_CB_PY || 'C:/Tools/py311/venv-tts/Scripts/python.exe',
   hf: process.env.HF_HOME || 'C:/Tools/hf',
-  // 기준 음성: Supertonic 3 기본 목소리(사람 녹음 아님, 모델 OpenRAIL-M). 윈도 내장 목소리(Heami)는 쓰지 않음(총괄 12/18).
+  // 기준 음성: Supertonic 3 preset voice style F1·M1(모델 OpenRAIL-M, 정본 C-38). 윈도 내장 목소리(Heami)는 쓰지 않음(총괄 12/18).
   st: { female: process.env.TTUK_ST_F || 'F1', male: process.env.TTUK_ST_M || 'M1' },
 };
 const ST_PY = path.join(__dirname, 'cm', 'st3.py');
@@ -184,8 +197,8 @@ function assFile(P, f, label) {
     '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 0', '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    'Style: Lyric,Malgun Gothic,86,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,1,0,0,0,100,100,0,0,1,7,2,2,70,70,430,1',
-    'Style: Label,Malgun Gothic,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,3,10,0,7,40,40,200,1',
+    `Style: Lyric,Malgun Gothic,${RT.lyric},&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,1,0,0,0,100,100,0,0,1,7,2,2,70,70,${RT.lyricV},1`,
+    `Style: Label,Malgun Gothic,${RT.label},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,3,10,0,7,40,40,${H > W ? 200 : 40},1`,
     '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
   ];
   P.lines.forEach((l, i) => {
@@ -202,7 +215,7 @@ function endCard(sc, base, work) {
   const chrome = findChrome();
   if (chrome && exists(logo)) {
     const html = path.join(work, 'end.html');
-    fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Malgun Gothic',sans-serif}img{width:640px}p{margin:60px 0 0;font-size:52px;color:#2b4a2f;letter-spacing:2px}</style><img src="${'file:///' + logo.replace(/\\/g, '/')}"><p>${String(sc.line || '').replace(/[<&]/g, '')}</p>`, 'utf8');
+    fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:${W}px;height:${H}px;background:#fff;font-family:'Malgun Gothic',sans-serif}main{position:absolute;left:0;right:0;top:${safeZone().top}px;height:${safeZone().h}px;display:flex;flex-direction:column;align-items:center;justify-content:center}img{max-width:640px;max-height:${safeZone().h - 160}px;object-fit:contain}p{margin:40px 0 0;font-size:52px;color:#2b4a2f;letter-spacing:2px}</style><main><img src="${'file:///' + logo.replace(/\\/g, '/')}"><p>${String(sc.line || '').replace(/[<&]/g, '')}</p></main>`, 'utf8');
     spawnSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, '--screenshot=' + png, 'file:///' + html.replace(/\\/g, '/')], { timeout: 60000 });
     if (exists(png)) return png;
   }
@@ -210,12 +223,18 @@ function endCard(sc, base, work) {
   ff(['-f', 'lavfi', '-i', `color=white:s=${W}x${H}`, '-i', lp, '-filter_complex', '[1]scale=640:-1[l];[0][l]overlay=(W-w)/2:(H-h)/2', '-frames:v', '1', png]);
   return png;
 }
+// 그림을 놓을 칸: 위는 'AI 목소리' 표시 아래부터, 아래는 가사 자막 윗줄 위까지
+function safeZone() {
+  const top = H > W ? 140 : 70, bottom = H - RT.lyricV - Math.round(RT.lyric * 1.5);
+  return { top, bottom, h: bottom - top };
+}
 function sceneStill(sc, base, work, k) {
   if (sc.end) return endCard(sc, base, work);
   const img = path.resolve(base, sc.image), png = path.join(work, `s${k}.png`);
   if (!exists(img)) throw new Error('사진이 없음: ' + img);
-  // 세로 화면: 흐린 배경 + 가운데 사진(자르지 않음)
-  ff(['-i', img, '-filter_complex', `[0]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:2,eq=brightness=-0.08[bg];[0]scale=${W}:-2[fg];[bg][fg]overlay=0:(H-h)/2-120`, '-frames:v', '1', png]);
+  // 흐린 배경 + 가운데 사진(자르지 않음). 사진은 '위 여백 ~ 자막 윗줄' 칸 안에만 놓아 자막이 사진(특히 화면 캡처의 글자) 위에 겹치지 않게 함
+  const Z = safeZone(), fg = `[0]scale=${W}:${Z.h}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:${Z.top}+(${Z.h}-h)/2`;
+  ff(['-i', img, '-filter_complex', `[0]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=30:2,eq=brightness=-0.08[bg];${fg}`, '-frames:v', '1', png]);
   return png;
 }
 function makeVideo(song, P, base, work, audio, out, label) {
@@ -255,7 +274,14 @@ function listen(files) {
 const DG = '영일이삼사오육칠팔구';
 function sino(n) { n = +n; if (!n) return '영'; let o = ''; for (const [v, u] of [[10000, '만'], [1000, '천'], [100, '백'], [10, '십']]) { const q = Math.floor(n / v); n %= v; if (q) o += (q === 1 && u !== '만' ? '' : q >= 10 ? sino(q) : DG[q]) + u; } return o + (n ? DG[n] : ''); }
 const bare = s => String(s).replace(/(\d),(?=\d{3})/g, '$1').replace(/\d+/g, sino).replace(/[^가-힣A-Za-z]/g, '');
-function similar(a, b) { // 글자 단위 일치율(LCS)
+// 고유어 수(하나·둘·셋… / 한·두·세…): '일곱 시', '세 줄', '식빵 하나' 같은 말도 받아쓰기는 숫자로 적음
+const NATIVE = [null, ['하나', '한'], ['둘', '두'], ['셋', '세'], ['넷', '네'], ['다섯', '다섯'], ['여섯', '여섯'], ['일곱', '일곱'], ['여덟', '여덟'], ['아홉', '아홉'], ['열', '열']];
+const nativeOf = (s, k) => String(s).replace(/\d+/g, m => (+m >= 1 && +m <= 10 ? NATIVE[+m][k] : m));
+function similar(a, b) { // 가사와 받아쓰기의 일치율. 숫자는 한자어·고유어(긴·짧은) 읽기 중 가장 맞는 것으로
+  if (/\d/.test(b) && !/\d/.test(a)) return Math.max(lcs(a, b), lcs(a, nativeOf(b, 0)), lcs(a, nativeOf(b, 1)));
+  return lcs(a, b);
+}
+function lcs(a, b) { // 글자 단위 일치율(LCS)
   a = bare(a); b = bare(b); if (!a.length) return 0;
   const d = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
@@ -265,7 +291,7 @@ function similar(a, b) { // 글자 단위 일치율(LCS)
 /* ---------------------------------------------------------------- 본체 */
 function main() {
   const o = args(process.argv.slice(2));
-  if (!o.spec || !o.out) { console.log('사용: node tools/ttuk-cm.js 악보.json -o 완성폴더 [--voice female|male|both] [--append 영상.mp4] [--quick] [--takes 2] [--listen] [--music-only]'); process.exit(2); }
+  if (!o.spec || !o.out) { console.log('사용: node tools/ttuk-cm.js 악보.json -o 완성폴더 [--voice female|male|both] [--append 영상.mp4] [--quick] [--takes 2] [--listen] [--music-only] [--ratio 9:16,1:1,16:9]'); process.exit(2); }
   const song = JSON.parse(fs.readFileSync(o.spec, 'utf8')), base = path.dirname(path.resolve(o.spec));
   const P = S.plan(song), bad = [...P.bad, ...S.lyricProblems(song)];
   if (bad.length) { console.error('악보 문제:\n - ' + bad.join('\n - ')); process.exit(1); }
@@ -298,8 +324,15 @@ function main() {
     });
     const audio = path.join(dir, `CM-${tag}.wav`); mix(M.wav, pieces, P.total, audio);
     const V = { audio, lines, loud: loudness(audio), quick: !!o.quick };
-    const label = (o.quick ? '시험판 · ' : '') + 'AI 목소리';
-    const mp4 = path.join(dir, `CM-${tag}.mp4`); makeVideo(song, P, base, work, audio, mp4, label); V.video = mp4; V.videoSec = +dur(mp4).toFixed(2);
+    const label = (song.example ? '예시 · ' : '') + (o.quick ? '시험판 · ' : '') + 'AI 목소리'; // example: 가상 광고 예시(실제 가게 아님)
+    V.ratios = {};
+    for (const r of (o.ratios || ['9:16'])) { // 비율마다 따로 그림(작업 폴더도 따로)
+      const rt = setRatio(r), wk = path.join(work, r.replace(':', 'x')); fs.mkdirSync(wk, { recursive: true });
+      const f = path.join(dir, `CM-${tag}${rt.tag}.mp4`); makeVideo(song, P, base, wk, audio, f, label);
+      V.ratios[r] = { video: f, sec: +dur(f).toFixed(2) };
+    }
+    setRatio('9:16');
+    const first = V.ratios[(o.ratios || ['9:16'])[0]], mp4 = first.video; V.video = mp4; V.videoSec = first.sec;
     if (o.append) { const ap = path.join(dir, `${path.parse(o.append).name}+CM-${tag}.mp4`); appendTo(path.resolve(o.append), mp4, ap); V.appended = ap; V.appendedSec = +dur(ap).toFixed(2); }
     R.voices[w] = V;
     log(`${tag}: ${mp4} (${V.videoSec}초, ${V.loud.lufs} LUFS)`);
@@ -310,4 +343,4 @@ function main() {
 }
 
 if (require.main === module) { try { main(); } catch (e) { console.error('실패: ' + e.message); process.exit(1); } }
-module.exports = { assFile, similar, placeLine, findFluid };
+module.exports = { assFile, similar, placeLine, findFluid, setRatio, RATIOS };

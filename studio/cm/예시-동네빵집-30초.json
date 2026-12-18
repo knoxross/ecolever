@@ -1,0 +1,50 @@
+{
+  "id": "example-bakery-30",
+  "title": "동네 가게 가상 광고 예시 30초 (실제 가게 아님)",
+  "brand": "예시",
+  "example": true,
+  "ai": true,
+  "bpm": 128,
+  "meter": "4/4",
+  "maxSec": 30,
+  "chords": ["C", "G", "Am", "F", "C", "G/B", "F", "C", "F", "C", "Dm", "G", "C", "Am", "F", "C"],
+  "melody": [
+    "r/4",
+    "r/2 E5/.5 G5/.5 A5/.5 G5/.5",
+    "r/4",
+    "r/2 E5/.5 D5/.5 C5/.5 D5/.5",
+    "r/4",
+    "r/2 E5/.5 G5/.5 C6/.5 B5/.5",
+    "r/4",
+    "C6/2 r/2",
+    "r/4",
+    "r/2 A5/.5 G5/.5 F5/.5 E5/.5",
+    "r/4",
+    "r/2 F5/.5 E5/.5 D5/.5 B4/.5",
+    "r/4",
+    "r/2 E5/.5 G5/.5 A5/.5 G5/.5",
+    "r/4",
+    "C5/2 r/2"
+  ],
+  "lyrics": [
+    { "bar": 1, "beat": 1, "beats": 6, "text": "아침 일곱 시, 문을 엽니다", "say": "아침 일곱 시, 문을 엽니다!", "hits": [0, 3] },
+    { "bar": 3, "beat": 1, "beats": 6, "text": "갓 구운 빵, 우리동네 빵집", "say": "갓 구운 빵, 우리동네 빵집!", "hits": [0, 2.5] },
+    { "bar": 5, "beat": 1, "beats": 6, "text": "식빵 하나, 크림빵 둘", "say": "식빵 하나, 크림빵 둘!", "hits": [0, 2.5] },
+    { "bar": 7, "beat": 1, "beats": 6, "text": "골라 담는 재미가 있어요", "say": "골라 담는 재미가, 있어요!", "hits": [0, 3] },
+    { "bar": 9, "beat": 1, "beats": 6, "text": "출근길에 들러 가세요", "say": "출근길에, 들러 가세요!", "hits": [0, 2.5] },
+    { "bar": 11, "beat": 1, "beats": 6, "text": "주말에는 케이크도 있어요", "say": "주말에는, 케이크도 있어요!", "hits": [0, 2.5] },
+    { "bar": 13, "beat": 1, "beats": 6, "text": "골목 끝, 초록 간판", "say": "골목 끝, 초록 간판!", "hits": [0, 2.5] },
+    { "bar": 15, "beat": 1, "beats": 7, "text": "우리동네 빵집 (광고 예시)", "say": "우리동네 빵집!", "hits": [0] }
+  ],
+  "voices": ["female", "male"],
+  "visual": {
+    "aspect": "9:16",
+    "scenes": [
+      { "bars": [1, 4], "image": "../promo/assets/example/bakery-1.png" },
+      { "bars": [5, 8], "image": "../promo/assets/example/bakery-2.png" },
+      { "bars": [9, 12], "image": "../promo/assets/example/bakery-3.png" },
+      { "bars": [13, 14], "image": "../promo/assets/example/bakery-4.png" },
+      { "bars": [15, 16], "end": true, "logo": "../promo/assets/example/bakery-end.png", "line": "예시 · 실제 가게가 아닙니다" }
+    ]
+  }
+}

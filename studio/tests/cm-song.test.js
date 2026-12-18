@@ -43,5 +43,15 @@ const wv = Y.wav16({ L: A.L.slice(0, 100), R: A.R.slice(0, 100) }); ok(wv.length
 
 const f = path.join(os.tmpdir(), 'cm-test.ass'); CM.assFile(P, f, 'AI 목소리');
 const ass = fs.readFileSync(f, 'utf8'); ok((ass.match(/Dialogue: 0/g) || []).length === 4 && ass.includes('로고 인쇄도 100장부터') && ass.includes('AI 목소리'), '자막 파일');
+ok(CM.similar('아침 일곱 시, 문을 엽니다!', '아침 7시 문을 엽니다.') === 1 && CM.similar('우리 구 소식을, 세 줄로!', '우리 구소식을 3줄로') === 1 && CM.similar('식빵 하나, 크림빵 둘!', '식빵 1, 크림빵 2') === 1, '고유어 숫자 받아쓰기');
+ok(CM.similar('골목 끝, 초록 간판!', '골목길 초록 간판') < 0.9, '틀린 낱말은 그대로 틀림');
+const isBad = t => S.lyricProblems({ lyrics: [{ text: t, say: t }] }).length > 0;
+ok(isBad('동네 신문 지마당') && isBad('면역에 좋은 빵') && isBad('다이어트 효과') && !isBad('지마당, 같이 사는 동네'), '신문·건강 효능 금지어');
+for (const sf of ['지마당-15초.json', '예시-동네빵집-30초.json']) { const s2 = JSON.parse(fs.readFileSync(path.join(__dirname, '../cm', sf), 'utf8')), P2 = S.plan(s2); ok(!P2.bad.length && !S.lyricProblems(s2).length && P2.total <= s2.maxSec + 0.01, '시범 악보 ' + sf); }
+CM.setRatio('16:9'); CM.assFile(P, f, 'AI 목소리');
+const ass2 = fs.readFileSync(f, 'utf8'); ok(ass2.includes('PlayResX: 1920') && ass2.includes('PlayResY: 1080') && /Style: Lyric,Malgun Gothic,72,/.test(ass2), '16:9 자막 크기');
+CM.setRatio('1:1'); CM.assFile(P, f, ''); ok(fs.readFileSync(f, 'utf8').includes('PlayResY: 1080'), '1:1 자막');
+CM.setRatio('9:16'); ok(ass.includes('PlayResY: 1920') && /Style: Lyric,Malgun Gothic,86,.*,430,1/.test(ass), '9:16 그대로');
+assert.throws(() => CM.setRatio('4:3')); n++;
 ok(CM.similar('로고 없이, 오십 개부터!', '로고 없이 50개부터') === 1 && CM.similar('백 장', '100장') === 1 && CM.similar('에코레버', '에코백') < 0.8, '받아쓰기 일치율');
 console.log('통과 ' + n);
