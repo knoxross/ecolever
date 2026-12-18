@@ -38,13 +38,15 @@ function specPrecheck(sp, kit, silences, duration) {
   return Precheck.check({
     duration: duration || t, aspect: '9:16', platform: 'promo', scenes,
     overlays: (sp.overlays || []).filter(o => o.text).map(o => ({ text: o.text })),
-    hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : (typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced ? 'AI 목소리' : '')],
+    hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : Precheck.aiVoiceLabel(typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced)],
     missingSource: (sp.scenes || []).map((s, i) => { const lb = Precheck.sceneLabel(s); return lb.label === 'photo-src' && !lb.src ? i + 1 : 0; }).filter(Boolean),
     forbidden: [...((kit && kit.forbidden) || []), ...priv], hideWords: true, silences,
   });
 }
-// 목소리(내레이션)가 있으면 'AI 목소리' 표시를 저절로 켬(12/7 AI 표시). 끄려면 "aiVoice": false
-if (spec.aiVoice === undefined && (spec.scenes || []).some(s => s && String(s.narration || '').trim())) spec.aiVoice = 'AI 목소리';
+// 목소리(내레이션)가 있으면 'AI 목소리 · 실제 사람 아님'(C-38) 표시를 저절로 켬. 끄려면 "aiVoice": false
+// 예전 기획의 'AI 목소리'·true 도 C-38 문구로 바꿔 그림(총괄 12/18 통일)
+if (spec.aiVoice === undefined && (spec.scenes || []).some(s => s && String(s.narration || '').trim())) spec.aiVoice = Precheck.AI_VOICE_LABEL;
+else if (spec.aiVoice) spec.aiVoice = Precheck.aiVoiceLabel(spec.aiVoice);
 if (!args.includes('--caption-only')) {
   const pc = specPrecheck(spec, chk.kit);
   console.error('📋 출력 전 검사표\n' + Precheck.table(pc.rows));

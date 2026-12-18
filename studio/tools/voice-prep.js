@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 영상뚝딱 2.4.0 — 목소리 홍보물 준비 단계 (2026-12-11, 총괄 12/7 지시 ①②③)
  *
- *   node tools/voice-prep.js --before 작업폴더      spec.json 에 aiVoice(화면 'AI 목소리' 표시) 켜기,
+ *   node tools/voice-prep.js --before 작업폴더      spec.json 에 aiVoice(화면 'AI 목소리 · 실제 사람 아님' 표시, C-38) 켜기,
  *                                                  voice.json 의 "talk": true 면 읽는 글(say)을 기사체 → 말투로,
  *                                                  첫 대사가 질문인지·hook 이 물음표인지 검사
  *   node tools/voice-prep.js --after-plan 작업폴더  st.json 의 대사 시각으로 장면마다 wordSync(낱말 자막이 목소리를 따라감)
@@ -12,12 +12,13 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const Talk = require('../www/js/talk.js');
+const Precheck = require('../www/js/precheck.js');
 const rd = p => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^﻿/, ''));
 const wr = (p, o) => fs.writeFileSync(p, JSON.stringify(o, null, 1) + '\n');
 
 function before(spec, voice) {
   const problems = [];
-  if (spec.aiVoice !== false) spec.aiVoice = typeof spec.aiVoice === 'string' ? spec.aiVoice : 'AI 목소리';
+  if (spec.aiVoice !== false) spec.aiVoice = Precheck.aiVoiceLabel(typeof spec.aiVoice === 'string' ? spec.aiVoice : true);   // C-38 문구
   const L = voice.lines || [];
   L.forEach((l, i) => {
     const sc = (spec.scenes || [])[(l.scene || i + 1) - 1];

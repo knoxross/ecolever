@@ -36,7 +36,7 @@ eq(sideWarnings([], [['장면1.ai', 'a flat tote bag']]), []);
 ok(checkSpec({ ...f, scenes: [{ ...f.scenes[0], text: '옆면까지 넉넉한 가방?' }, f.scenes[1], f.scenes[2]] }).warnings.some(w => w.startsWith('옆면 경고')));
 
 // 출력 전 검사표
-const good = { duration: 13, aspect: '9:16', platform: 'shorts', scenes: [{ text: '행사 전날, 가방이 모자라면?', start: 0, end: 4 }], hasAiVoice: true, aiLabels: ['AI 목소리'], forbidden: ['금지'], silences: [] };
+const good = { duration: 13, aspect: '9:16', platform: 'shorts', scenes: [{ text: '행사 전날, 가방이 모자라면?', start: 0, end: 4 }], hasAiVoice: true, aiLabels: ['AI 목소리 · 실제 사람 아님'], forbidden: ['금지'], silences: [] };
 eq(Precheck.check(good).ok, true);
 eq(Precheck.check({ ...good, duration: 70 }).rows[0].result, '실패');
 eq(Precheck.check({ ...good, duration: 18 }).rows[0].result, '주의');

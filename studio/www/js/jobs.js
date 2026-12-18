@@ -121,7 +121,8 @@ function normalizeJob(raw) {
   // 광고 표시(표시광고법·신문법): 영상 내내 왼쪽 위에 '광고' 배지
   job.ad = raw.ad ? (typeof raw.ad === 'string' ? str(raw.ad, 12) : '광고') : '';
   // 2.4.0: AI 목소리를 쓰면 화면 표시(voiced-promo 가 자동으로 aiVoice:true) · 첫 1초 질문 자막 틀(hook: "…?")
-  job.aiVoice = raw.aiVoice ? (typeof raw.aiVoice === 'string' ? str(raw.aiVoice, 16) : 'AI 목소리') : '';
+  // 12/18: 표시 문구는 C-38 'AI 목소리 · 실제 사람 아님'(true·'AI 목소리' 도 이 문구로)
+  job.aiVoice = raw.aiVoice ? Precheck.aiVoiceLabel(typeof raw.aiVoice === 'string' ? str(raw.aiVoice, 24) : true) : '';
   job.hook = str(raw.hook, 40);
   if (job.hook && !/[?？]$/.test(job.hook)) throw new Error(`첫 1초 질문(hook)은 물음표로 끝나야 합니다: "${job.hook}"`);
   // 끝 화면 아래 작은 글씨 한 줄 (회사 표기: 다른 브랜드 로고 대신 글자로만)
@@ -270,7 +271,9 @@ async function buildFromJob(job, getFile, onStatus) {
   state.aiVoice = !!job.aiVoice;
   // 'AI 목소리' 배지: 로고와 반대쪽 위(로고가 오른쪽이면 왼쪽), 광고 배지가 왼쪽에 있으면 그 아래
   const aiLeft = !job.logo || /r$/.test(job.logo.pos || 'tr');
-  if (job.aiVoice && lay.length) { const T = lay[lay.length - 1].end; addOverlay({ type: 'text', text: job.aiVoice, start: 0, end: T, w: 0.13, x: aiLeft ? 0.14 : 0.86, y: aiLeft && job.ad ? 0.095 : 0.045, tpl: 'badge', color: '#1d1d1d', hl: '#ffffff', font: "'Noto Sans KR'", anim: 'none' }); }
+  // 배지는 글자 수만큼 넓어지므로(가운데 기준), C-38 처럼 긴 문구는 글씨를 줄이고 화면 안쪽으로 당김
+  const aiLong = job.aiVoice && job.aiVoice.length > 8, aiW = aiLong ? 0.07 : 0.13, aiX = aiLong ? 0.2 : 0.14;
+  if (job.aiVoice && lay.length) { const T = lay[lay.length - 1].end; addOverlay({ type: 'text', text: job.aiVoice, start: 0, end: T, w: aiW, x: aiLeft ? aiX : 1 - aiX, y: aiLeft && job.ad ? 0.095 : 0.045, tpl: 'badge', color: '#1d1d1d', hl: '#ffffff', font: "'Noto Sans KR'", anim: 'none' }); }
   // 첫 1초 질문 틀: 첫 장면 자막과 같은 문장이면 겹쳐 두 번 보이지 않게 첫 장면 자막을 크게·바로 띄우고,
   // 다른 문장이면 위쪽에 두 줄로 나눠 띄움(한 줄이 길면 화면 밖으로 넘침)
   if (job.hook && lay.length) {

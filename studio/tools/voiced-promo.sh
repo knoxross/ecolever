@@ -7,7 +7,7 @@
 #         TTS_ENGINE=supertonic (v3) · TTS_ENGINE=melo (예전)
 #   준비: bash tools/setup-voice.sh (한 번, 새 컨테이너마다)
 #   결과: deliver/promo/<폴더>/<폴더>-voice.mp4 · <폴더>-voice.mp4.rhythm.json(박자 점검) · caption.md
-#   2.4.0: 화면 'AI 목소리' 표시 자동 · voice.json "talk": true 면 기사체 → 말투 · 낱말 자막이 목소리를 따라감 · 끝에 자동 귀 검사
+#   2.4.0: 화면 'AI 목소리 · 실제 사람 아님' 표시 자동(12/18 C-38) · voice.json "talk": true 면 기사체 → 말투 · 낱말 자막이 목소리를 따라감 · 끝에 자동 귀 검사
 #          A/B 두 판: spec.json 에 "ab": ["첫 문장 A?","첫 문장 B?"] 를 적고 bash tools/voiced-promo.sh promo/jobs/<폴더> --ab
 set -e
 cd "$(dirname "$0")/.."
