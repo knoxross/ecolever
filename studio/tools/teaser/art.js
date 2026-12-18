@@ -48,7 +48,7 @@ const ART = [
       </g>`,
   },
   {
-    key: 'cafe', words: ['카페', '커피', '찻집', '음료'], label: '동네 카페',
+    key: 'cafe', words: ['카페', '커피', '찻집', '음료'], label: '동네 카페', ink: '#7A4E2D',
     bg: '#F6EFE9', c1: '#7A4E2D', c2: '#C9A27E',
     svg: (c1, c2) => `
       <ellipse cx="190" cy="320" rx="150" ry="20" fill="#000" opacity=".08"/>
@@ -69,7 +69,7 @@ const ART = [
       <rect x="280" y="40" width="12" height="150" rx="6" fill="${c2}" transform="rotate(26 286 115)"/>`,
   },
   {
-    key: 'flower', words: ['꽃', '플라워', '화원'], label: '동네 꽃집',
+    key: 'flower', words: ['꽃', '플라워', '화원'], label: '동네 꽃집', ink: '#A3285A',
     bg: '#FDEEF4', c1: '#E2558C', c2: '#2F8F55',
     svg: (c1, c2) => `
       <path d="M200 200 L200 340" stroke="${c2}" stroke-width="14" stroke-linecap="round"/>
@@ -78,7 +78,7 @@ const ART = [
       <circle cx="200" cy="190" r="34" fill="#F7C948"/>`,
   },
   {
-    key: 'store', words: [], label: '동네 가게',
+    key: 'store', words: [], label: '동네 가게', ink: '#2E7D5B',
     bg: '#EEF6F2', c1: '#2E7D5B', c2: '#F2B233',
     svg: (c1, c2) => `
       <ellipse cx="200" cy="330" rx="170" ry="18" fill="#000" opacity=".08"/>

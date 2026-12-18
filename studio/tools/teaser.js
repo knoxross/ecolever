@@ -5,7 +5,8 @@
  *   node tools/teaser.js --업종 빵집 --이름 "우리동네 빵집" --주소 "서울 동작구 상도동 123" [--사진 로고.png] [-o 폴더]
  *   (영문 이름도 됨: --industry --name --addr --photo --voice F1|M1 --no-listen)
  *
- * 장면 3개: ① 업종 그림(회사가 직접 그린 SVG) 또는 광고주가 올린 사진 1장 ② 가게 이름·구·동 ③ 끝 화면 '지마당'
+ * 장면 3개: ① 업종 그림(회사가 직접 그린 SVG) ② 업종 그림(광고주 사진이 있으면 그 1장)을 크게 + 가게 이름·구·동 카드
+ *          ③ 끝 화면 지마당 CI 세로형(상표 출원본 11/29) + gmadang.com
  * 목소리: Supertonic 3 preset voice style 한 줄(기본 F1, 정본 C-38). 화면 왼쪽 위에 '예시 시안 · AI 목소리 · 실제 사람 아님'을 처음부터 끝까지.
  * 지킬 것: 받지 않는 업종(G-18)이면 만들지 않음(끝 코드 3) · 주소는 구·동까지만 씀(번지·호수 버림) · 계약 전에는 어디에도 게시하지 않음.
  * 결과: 폴더에 맛보기.mp4 + 결과.json(단계별 걸린 초, 받아쓰기, 표시 문구). 끝 코드 0 = 검사 통과, 4 = 검사 실패(길이·받아쓰기).
@@ -23,7 +24,6 @@ const VOICE_AT = 0.5, VOICE_MAX = TOTAL - VOICE_AT - 0.5;   // 목소리는 0.5�
 const MAX_SPEED = 1.1;   // 빠르기 상한(총괄 12/18)
 const PY = process.env.TTUK_CB_PY || 'C:/Tools/py311/venv-tts/Scripts/python.exe';
 const HF = process.env.HF_HOME || 'C:/Tools/hf';
-const GM_ICON = path.join(__dirname, '..', 'promo', 'assets', 'gmadang', 'icon-512.png');
 
 const run = (c, a, o) => execFileSync(c, a, Object.assign({ maxBuffer: 1 << 26 }, o));
 const ff = (a, o) => run('ffmpeg', ['-v', 'error', '-y', ...a], o);
@@ -90,35 +90,40 @@ function sceneArt(art, industry) {
   h1{margin:0;font-size:96px;letter-spacing:-2px;color:${art.ink || art.c2}}</style>
   <div class="ex">예시</div><main>${artSvg(art, 700)}<h1>${esc(industry)}</h1></main>`;
 }
-function scenePhoto(photo) {
-  const u = fileUrl(photo);
+// 가운데 장면: 업종 그림(또는 광고주 사진)을 크게 + 그 아래 흰 카드에 가게 이름·구·동 (총괄 12/18 '글자만이면 약함')
+function sceneName(name, place, art, photo) {
+  const ink = art.ink || art.c2;
+  const fs1 = name.length <= 6 ? 136 : name.length <= 9 ? 112 : name.length <= 13 ? 90 : 72;
+  const pic = photo
+    ? `<img class="ph" src="${fileUrl(photo)}">`
+    : artSvg(art, 780);
   return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
-  body{background:#222;color:#fff}
-  .bg{position:absolute;inset:-40px;background:url('${u}') center/cover;filter:blur(40px) brightness(.7)}
-  main{position:absolute;left:60px;right:60px;top:230px;height:1100px;display:flex;align-items:center;justify-content:center}
-  img{max-width:100%;max-height:100%;object-fit:contain;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}</style>
-  <div class="bg"></div><div class="ex">예시</div><main><img src="${u}"></main>`;
+  body{background:${art.bg};color:${ink}}
+  .dots{position:absolute;inset:0;background-image:radial-gradient(${art.c1}22 14px,transparent 15px);background-size:120px 120px;background-position:30px 60px}
+  .pic{position:absolute;left:0;right:0;top:170px;height:780px;display:flex;align-items:center;justify-content:center}
+  .ph{max-width:920px;max-height:740px;object-fit:contain;border-radius:28px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .card{position:absolute;left:70px;right:70px;top:950px;background:#fff;border-radius:44px;padding:52px 40px 56px;box-shadow:0 18px 50px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;text-align:center;gap:30px}
+  .chip{font-size:42px;font-weight:700;background:${art.c1};color:#fff;padding:12px 32px;border-radius:999px}
+  h1{margin:0;font-size:${fs1}px;line-height:1.15;letter-spacing:-2px;word-break:keep-all;color:#16211a}
+  .pl{display:flex;align-items:center;gap:16px;font-size:60px;font-weight:700;color:${ink}}</style>
+  <div class="dots"></div><div class="ex">예시</div>
+  <div class="pic">${pic}</div>
+  <div class="card"><div class="chip">우리 동네 광고</div><h1>${esc(name)}</h1>
+  <div class="pl"><svg width="52" height="68" viewBox="0 0 56 72"><path d="M28 2C14 2 3 13 3 27c0 19 25 43 25 43s25-24 25-43C53 13 42 2 28 2z" fill="${art.c1}"/><circle cx="28" cy="27" r="10" fill="#fff"/></svg>${esc(place)}</div></div>`;
 }
-function sceneName(name, place, art) {
-  const fs1 = name.length <= 6 ? 150 : name.length <= 9 ? 120 : name.length <= 13 ? 96 : 76;
-  return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
-  body{background:linear-gradient(160deg,#17583C,#0E3B28);color:#fff}
-  main{position:absolute;left:70px;right:70px;top:300px;height:1000px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:48px}
-  .chip{font-size:44px;font-weight:700;background:#F2C14E;color:#163;padding:14px 34px;border-radius:999px}
-  h1{margin:0;font-size:${fs1}px;line-height:1.15;letter-spacing:-2px;word-break:keep-all}
-  .pl{display:flex;align-items:center;gap:18px;font-size:64px;font-weight:700;opacity:.95}</style>
-  <div class="ex" style="color:#fff">예시</div>
-  <main><div class="chip">우리 동네 광고</div><h1>${esc(name)}</h1>
-  <div class="pl"><svg width="56" height="72" viewBox="0 0 56 72"><path d="M28 2C14 2 3 13 3 27c0 19 25 43 25 43s25-24 25-43C53 13 42 2 28 2z" fill="#F2C14E"/><circle cx="28" cy="27" r="10" fill="#17583C"/></svg>${esc(place)}</div></main>`;
-}
+// 끝 화면: 지마당 CI 세로형(상표 출원본 11/29 — 공유\브랜드-CI-상표\지마당\지마당-CI-표준매뉴얼-출원본-1129.jpg)
+// 심벌은 gmadang 저장소 tools/logo.mjs 와 같은 그림(5×5 칸, 정중앙 빨강, 지마당 그린 #0B6B3A · 지마당 레드 #E53935).
+// 글자 '지마당' 먹색 굵게 + 'GMADANG' 그린 자간 넓게. 색·비율은 바꾸지 않음.
+const CI_G = '#0B6B3A', CI_R = '#E53935';
+const ciMark = s => `<svg viewBox="0 0 120 120" width="${s}" height="${s}" style="display:block">` + [...Array(25)].map((_, i) => `<rect x="${(i % 5) * 25}" y="${Math.floor(i / 5) * 25}" width="20" height="20" rx="4" fill="${i === 12 ? CI_R : CI_G}"/>`).join('') + '</svg>';
 function sceneEnd() {
   return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
-  body{background:#fff;color:#17583C}
-  main{position:absolute;left:0;right:0;top:300px;height:1000px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
-  img{width:360px;height:360px;border-radius:72px}
-  h1{margin:0;font-size:120px;letter-spacing:-2px}
-  p{margin:0;font-size:58px;color:#444}</style>
-  <main><img src="${fileUrl(GM_ICON)}"><h1>지마당</h1><p>gmadang.com</p></main>`;
+  body{background:#fff}
+  main{position:absolute;left:0;right:0;top:260px;height:1100px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .wm{margin:44px 0 0;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-weight:900;font-size:176px;line-height:1;letter-spacing:-4px;color:#111}
+  .en{margin:26px 0 0;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-weight:800;font-size:54px;letter-spacing:22px;padding-left:22px;color:${CI_G}}
+  .url{margin:90px 0 0;font-size:52px;font-weight:700;color:#444}</style>
+  <main>${ciMark(400)}<div class="wm">지마당</div><div class="en">GMADANG</div><div class="url">gmadang.com</div></main>`;
 }
 
 /* ---------------------------------------------------------------- 자막(위 표시 + 아래 한 줄) */
@@ -153,9 +158,21 @@ function args(a) {
   const key = { '--업종': 'industry', '--industry': 'industry', '--이름': 'name', '--name': 'name', '--주소': 'addr', '--addr': 'addr', '--사진': 'photo', '--photo': 'photo', '--목소리': 'voice', '--voice': 'voice', '-o': 'out', '--out': 'out' };
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--no-listen') o.listen = false;
+    else if (a[i] === '--요청' || a[i] === '--request') o.request = a[++i];
     else if (key[a[i]]) o[key[a[i]]] = a[++i];
   }
   return o;
+}
+// 지마당 관리 화면 '맛보기 요청' 한 건(JSON) → 입력. 형식은 README '맛보기 요청 JSON'.
+//   { "id": "T-20261218-001", "업종": "빵집", "이름": "가게 이름", "주소": "서울 동작구 상도동", "사진": "photo.jpg", "목소리": "F1" }
+// 사진은 요청 파일이 있는 폴더 기준 상대 경로(또는 절대 경로). 영문 칸(industry·name·addr·photo·voice)도 받음.
+function fromRequest(j, dir) {
+  const pick = (...k) => { for (const x of k) if (j[x] != null && j[x] !== '') return String(j[x]); return undefined; };
+  const photo = pick('사진', 'photo');
+  return {
+    id: pick('id', '요청번호'), industry: pick('업종', 'industry'), name: pick('이름', 'name'), addr: pick('주소', 'addr'),
+    photo: photo ? path.resolve(dir || '.', photo) : undefined, voice: pick('목소리', 'voice') || 'F1',
+  };
 }
 function make(o) {
   const T0 = Date.now(), step = {}; let t = T0;
@@ -198,8 +215,8 @@ function make(o) {
   // 2) 장면 그림 3장
   const art = pickArt(industry);
   const pngs = [
-    shot(o.photo ? scenePhoto(o.photo) : sceneArt(art, industry), path.join(work, 's0.png'), work),
-    shot(sceneName(name, place, art), path.join(work, 's1.png'), work),
+    shot(sceneArt(art, industry), path.join(work, 's0.png'), work),
+    shot(sceneName(name, place, art, o.photo), path.join(work, 's1.png'), work),
     shot(sceneEnd(), path.join(work, 's2.png'), work),
   ];
   lap('장면 그림');
@@ -225,7 +242,7 @@ function make(o) {
   const checks = { 길이: Math.abs(D - 7) <= 1, 받아쓰기: o.listen ? voice.match >= 1 : null, 표시문구: labelOk, 빠르기: voice.tempo <= MAX_SPEED };
   const ok = Object.values(checks).every(v => v !== false);
   const R = {
-    만든때: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' KST', 입력: { 업종: industry, 이름: name, 구동: place, 사진: o.photo ? path.basename(o.photo) : '' },
+    요청id: o.id || '', 만든때: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') + ' KST', 입력: { 업종: industry, 이름: name, 구동: place, 사진: o.photo ? path.basename(o.photo) : '' },
     그림: o.photo ? '광고주 사진' : `직접 그린 업종 그림(${art.key})`, 목소리: `Supertonic 3 ${o.voice}`, 한줄: line, 표시: LABEL,
     받아쓰기: voice.heard == null ? '안 함' : voice.heard, 일치율: voice.match, 빠르기: voice.tempo, 시도: takes.map(({ file, ...x }) => x),
     길이초: +D.toFixed(2), 검사: checks, 통과: ok, 걸린초: Object.assign(step, { 합계: +((Date.now() - T0) / 1000).toFixed(1) }), 게시: '계약 전에는 어디에도 게시하지 않음(G-20)',
@@ -235,9 +252,16 @@ function make(o) {
 }
 
 if (require.main === module) {
-  const o = args(process.argv.slice(2));
+  let o = args(process.argv.slice(2));
+  if (o.request) {   // 요청 파일 모드: 결과는 -o 폴더(없으면 요청 파일 옆 <id> 폴더)에. 실패해도 결과.json 을 남김
+    let j;
+    try { j = JSON.parse(fs.readFileSync(o.request, 'utf8').replace(/^﻿/, '')); } catch (e) { console.error('실패: 요청 파일을 읽지 못함: ' + e.message); process.exit(2); }
+    const dir = path.dirname(path.resolve(o.request)), r = fromRequest(j, dir);
+    o = Object.assign({}, o, r, { out: o.out || path.join(dir, String(r.id || 'teaser').replace(/[^가-힣A-Za-z0-9_-]/g, '')) });
+  }
   if (!o.industry && !o.name) {
     console.log('사용: node tools/teaser.js --업종 빵집 --이름 "가게 이름" --주소 "서울 동작구 상도동" [--사진 파일] [--목소리 F1|M1] [-o 폴더] [--no-listen]');
+    console.log('   또는: node tools/teaser.js --요청 요청.json [-o 폴더]');
     process.exit(2);
   }
   try {
@@ -245,6 +269,13 @@ if (require.main === module) {
     console.log(`${R.통과 ? '통과' : '검사 실패'} · ${R.길이초}초 · 받아쓰기 ${R.일치율 == null ? '안 함' : Math.round(R.일치율 * 100) + '%'} · ${R.걸린초.합계}초 걸림`);
     console.log(mp4);
     process.exit(R.통과 ? 0 : 4);
-  } catch (e) { console.error('실패: ' + e.message); process.exit(e.code || 1); }
+  } catch (e) {
+    console.error('실패: ' + e.message);
+    if (o.request && o.out) {
+      fs.mkdirSync(o.out, { recursive: true });
+      fs.writeFileSync(path.join(o.out, '결과.json'), JSON.stringify({ 요청id: o.id || '', 통과: false, 끝코드: e.code || 1, 사유: e.message, 게시: '계약 전에는 어디에도 게시하지 않음(G-20)' }, null, 2));
+    }
+    process.exit(e.code || 1);
+  }
 }
-module.exports = { LABEL, checkIndustry, parseAddr, placeText, voiceLine, args, REJECT };
+module.exports = { fromRequest, ciMark, LABEL, checkIndustry, parseAddr, placeText, voiceLine, args, REJECT };
