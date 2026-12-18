@@ -13,3 +13,4 @@ tests/report/*.mp4
 tests/report/jobs_out/
 build/ffmpeg/
 tests/report/jobs_cli/
+out/
