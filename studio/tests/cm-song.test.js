@@ -41,8 +41,9 @@ ok(Math.sqrt(e / A.L.length) > 0.03, '내장 합성: 조용한 파일 아님');
 const A2 = Y.render(T, P.total); ok(A2.L[50000] === A.L[50000], '같은 씨앗 = 같은 소리');
 const wv = Y.wav16({ L: A.L.slice(0, 100), R: A.R.slice(0, 100) }); ok(wv.length === 444 && wv.slice(0, 4).toString() === 'RIFF', 'wav');
 
-const f = path.join(os.tmpdir(), 'cm-test.ass'); CM.assFile(P, f, 'AI 목소리');
-const ass = fs.readFileSync(f, 'utf8'); ok((ass.match(/Dialogue: 0/g) || []).length === 4 && ass.includes('로고 인쇄도 100장부터') && ass.includes('AI 목소리'), '자막 파일');
+ok(CM.AI_LABEL === 'AI 목소리 · 실제 사람 아님' && CM.MAX_TEMPO <= 1.1, 'C-38 표시 문구·빠르기 1.1배 상한');
+const f = path.join(os.tmpdir(), 'cm-test.ass'); CM.assFile(P, f, CM.AI_LABEL);
+const ass = fs.readFileSync(f, 'utf8'); ok((ass.match(/Dialogue: 0/g) || []).length === 4 && ass.includes('로고 인쇄도 100장부터') && ass.includes('AI 목소리 · 실제 사람 아님'), '자막 파일');
 ok(CM.similar('아침 일곱 시, 문을 엽니다!', '아침 7시 문을 엽니다.') === 1 && CM.similar('우리 구 소식을, 세 줄로!', '우리 구소식을 3줄로') === 1 && CM.similar('식빵 하나, 크림빵 둘!', '식빵 1, 크림빵 2') === 1, '고유어 숫자 받아쓰기');
 ok(CM.similar('골목 끝, 초록 간판!', '골목길 초록 간판') < 0.9, '틀린 낱말은 그대로 틀림');
 const isBad = t => S.lyricProblems({ lyrics: [{ text: t, say: t }] }).length > 0;

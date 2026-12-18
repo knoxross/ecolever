@@ -17,7 +17,7 @@
  *  2) 목소리: Chatterbox v4(이 PC, CPU)로 가사 한 줄씩 말하듯 부르게 만들고, 쉼표에서 나눠 정해 둔 박(hits)에 맞춰 놓음.
  *     여자 = Supertonic 3 F1, 남자 = M1 (모델에 들어 있는 preset voice style, C-38). 실존 인물·대표님 목소리는 쓰지 않음.
  *  3) 섞기: 목소리가 나올 때 반주를 낮추고(더킹), -14 LUFS 로 맞춤.
- *  4) 영상: 9:16 장면(사진·끝 로고 카드) + 가사 자막 + 'AI 목소리' 표시 → CM-여.mp4 / CM-남.mp4
+ *  4) 영상: 9:16 장면(사진·끝 로고 카드) + 가사 자막 + 'AI 목소리 · 실제 사람 아님' 표시(C-38) → CM-여.mp4 / CM-남.mp4
  *  5) --append: 원래 영상 크기에 맞춰 CM 을 끝에 붙임 → <영상이름>+CM-여.mp4
  *  결과표: 완성폴더/결과.json (파일·길이·크기·반주 방식·경고)
  */
@@ -149,6 +149,10 @@ function pauses(f) {
   return st.map((s, i) => ({ s, e: en[i] ?? s, len: (en[i] ?? s) - s })).filter(p => p.e > p.s);
 }
 
+// 목소리 빠르기 상한(총괄 12/18): 1.1배 넘게 빨리 돌리지 않음. 넘치면 경고 → 악보의 hits·대사를 고침
+const MAX_TEMPO = 1.1;
+// 화면 왼쪽 위 표시(C-38 문구)
+const AI_LABEL = 'AI 목소리 · 실제 사람 아님';
 // 한 줄을 박에 맞춰 놓기: 쉼표로 나눈 조각을 hits 박에. 반환 { pieces:[{file,at,tempo}], fit, warn }
 function placeLine(l, take, P, work, tag, hitsSpec) {
   const tw = path.join(work, tag + '-trim.wav'), d = trimmed(take, tw);
@@ -165,7 +169,7 @@ function placeLine(l, take, P, work, tag, hitsSpec) {
   seg.forEach(([a, b], k) => {
     const at = k === 0 ? Math.max(0.1, hits[0] + lead) : hits[k] - 0.02, room = (k + 1 < hits.length ? hits[k + 1] - 0.04 : endAt) - at, len = b - a;
     let tempo = Math.max(1, len / room);
-    if (tempo > 1.3) { warn = `${k + 1}조각이 칸보다 김(${len.toFixed(2)}초 > ${room.toFixed(2)}초)`; tempo = 1.3; }
+    if (tempo > MAX_TEMPO) { warn = `${k + 1}조각이 칸보다 김(${len.toFixed(2)}초 > ${room.toFixed(2)}초, ${(len / room).toFixed(2)}배 필요) → 악보의 hits 를 옮기거나 대사를 줄일 것`; tempo = MAX_TEMPO; }
     worst = Math.max(worst, tempo);
     const f = path.join(work, `${tag}-p${k + 1}.wav`);
     ff(['-i', tw, '-af', `atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS${tempo > 1.001 ? ',atempo=' + tempo.toFixed(3) : ''},afade=t=in:d=0.01,areverse,afade=t=in:d=0.04,areverse`, '-ar', '44100', '-ac', '1', f]);
@@ -324,7 +328,7 @@ function main() {
     });
     const audio = path.join(dir, `CM-${tag}.wav`); mix(M.wav, pieces, P.total, audio);
     const V = { audio, lines, loud: loudness(audio), quick: !!o.quick };
-    const label = (song.example ? '예시 · ' : '') + (o.quick ? '시험판 · ' : '') + 'AI 목소리'; // example: 가상 광고 예시(실제 가게 아님)
+    const label = (song.example ? '예시 · ' : '') + (o.quick ? '시험판 · ' : '') + AI_LABEL; // example: 가상 광고 예시(실제 가게 아님)
     V.ratios = {};
     for (const r of (o.ratios || ['9:16'])) { // 비율마다 따로 그림(작업 폴더도 따로)
       const rt = setRatio(r), wk = path.join(work, r.replace(':', 'x')); fs.mkdirSync(wk, { recursive: true });
@@ -343,4 +347,4 @@ function main() {
 }
 
 if (require.main === module) { try { main(); } catch (e) { console.error('실패: ' + e.message); process.exit(1); } }
-module.exports = { assFile, similar, placeLine, findFluid, setRatio, RATIOS };
+module.exports = { assFile, similar, placeLine, findFluid, setRatio, RATIOS, AI_LABEL, MAX_TEMPO };
