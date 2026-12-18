@@ -124,6 +124,29 @@ function inq_src(array $r): string {
   if (preg_match('/(^|\.)(google\.[a-z.]+|naver\.com|daum\.net|bing\.com|zum\.com|nate\.com)$/', $ref)) return '검색';
   return '직접·기타';
 }
+// 시험·내부 문의: 접수 때 관리 화면 로그인 브라우저(staff)·?qa=1 브라우저(inside)로 표시된 것, 또는 회사 이름에 '시험'·'테스트'·test
+function inq_is_test(array $r): bool {
+  return (string)($r['x'] ?? '') !== '' || (bool)preg_match('/시험|테스트|test/iu', (string)($r['company'] ?? ''));
+}
+// 지마당에서 온 문의 수(월별). utm_source=gmadang 또는 처음 들어온 사이트 gmadang.com. 숫자만 — 회사·연락처는 내보내지 않음(G-19 성과 측정, 총괄 12/18)
+function gm_inq_monthly(array $rows): array {
+  $M = []; $skip = 0;
+  foreach ($rows as $r) {
+    if (inq_src($r) !== '지마당 카드') continue;
+    if (inq_is_test($r)) { $skip++; continue; }
+    $m = substr((string)($r['at'] ?? ''), 0, 7); if (!preg_match('/^\d{4}-\d{2}$/', $m)) continue;
+    $M[$m] = ($M[$m] ?? 0) + 1;
+  }
+  krsort($M);
+  return ['m' => $M, 'skip' => $skip, 'n' => array_sum($M)];
+}
+function gm_inq_box(array $rows): string {
+  $g = gm_inq_monthly($rows); $tr = '';
+  foreach ($g['m'] as $m => $n) $tr .= '<tr><td class="dk">' . eco_h($m) . '</td><td data-l="지마당에서 온 문의" style="text-align:right"><b>' . (int)$n . '건</b></td></tr>';
+  if ($tr === '') $tr = '<tr><td class="dk">' . eco_h(date('Y-m')) . '</td><td data-l="지마당에서 온 문의" style="text-align:right"><b>0건</b></td></tr>';
+  return '<h3 id="gm-inq">지마당에서 온 문의</h3><div class="wrap lab"><table><tr><th>월</th><th>지마당에서 온 문의</th></tr>' . $tr . '</table></div>'
+    . '<p class="note">지마당에서 온 문의 = 문의서 utm_source=gmadang 이거나 처음 들어온 사이트가 gmadang.com 인 문의. 시험·내부 문의(관리 화면 로그인 브라우저·?qa=1 브라우저·회사 이름에 \'시험\'·\'테스트\')는 뺌' . ($g['skip'] ? ' — 이번에 뺀 것 ' . (int)$g['skip'] . '건' : '') . '. 숫자만 보여 줍니다.</p>';
+}
 $L = eco_read_json('ledger');                     // {장부 id: {...}} 견적·주문 장부
 $f = in_array($_GET['f'] ?? 'today', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'today') : 'today';
 const COLORS = ['1칼라', '2칼라'];
@@ -682,8 +705,9 @@ if ($f === 'visits') {
   $mrows .= '<tr class="sum"><td class="dk">누계 (' . (int)$GT['days'] . '일)</td>' . $c('방문', $T['uv'], true) . $c('하루 평균', $f1($T['uv'] / max(1, (int)$GT['days'])) . '명') . '<td data-l="전월 대비(하루 평균)"></td><td data-l="합계 차이"></td>' .$c('신규 방문자', $T['nv']) . $c('재방문', max(0, $T['uv'] - $T['nv'])) . $c('문의', $T['iq']) . $c('가격 확인', $T['ck']) . $c('전화', $T['tel']) . $c('견적', $T['q']) . $c('주문', $T['o']) . $c('신규 고객', $T['cn']) . $c('기존 고객', $T['co']) . '</tr>';
   $monthly = '<div class="wrap lab"><table><tr><th>월</th><th>방문</th><th>하루 평균</th><th>전월 대비(하루 평균)</th><th>합계 차이</th><th>신규 방문자</th><th>재방문</th><th>문의</th><th>가격 확인</th><th>전화</th><th>견적</th><th>주문</th><th>신규 고객</th><th>기존 고객</th></tr>' . $mrows . '</table></div>'
     . "<p class=\"note\">한 줄 = 한 달. 월 방문 = 그달 날짜별 방문을 더한 값(같은 사람이 다른 날 오면 따로 셉니다). 하루 평균 = 월 방문 ÷ 그달 센 날 수(괄호 안 날 수, 이번 달은 오늘까지). 전월 대비 ▲▼ = 하루 평균의 차이, 합계 차이 = 참고용(날 수가 다르면 크게 틀어집니다). 견적·주문·고객은 '견적·주문 장부'와 문의함 기준. 누계 = 집계 시작일부터 지금까지.</p>";
+  $monthly .= gm_inq_box(eco_rows('inquiry'));
 
-  $since = '<p class="since">' . eco_h(substr($from, 5)) . '부터 집계 (' . $days . '일째)' . ($days < 7 ? ' · 7일이 지나면 7일·30일 합계가 나타납니다' : '') . ' · 내부 점검 기기(?qa=1)와 검색 로봇은 세지 않음</p>';
+  $since ='<p class="since">' . eco_h(substr($from, 5)) . '부터 집계 (' . $days . '일째)' . ($days < 7 ? ' · 7일이 지나면 7일·30일 합계가 나타납니다' : '') . ' · 내부 점검 기기(?qa=1)와 검색 로봇은 세지 않음</p>';
   $range = '';
   if ($days >= 7) { $s7 = pv_sum(7); $range .= $big('최근 7일 방문', (int)$s7['uv'] . '명', '신규 ' . (int)$s7['nv'] . ' · 재방문 ' . max(0, (int)$s7['uv'] - (int)$s7['nv']), '날짜별 방문을 더한 값'); }
   if ($days >= 30) { $s30 = pv_sum(30); $range .= $big('최근 30일 방문', (int)$s30['uv'] . '명', '신규 ' . (int)$s30['nv'] . ' · 재방문 ' . max(0, (int)$s30['uv'] - (int)$s30['nv']), '날짜별 방문을 더한 값'); }

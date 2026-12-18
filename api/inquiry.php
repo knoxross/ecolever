@@ -54,7 +54,9 @@ if ($r['due'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $r['due'])) $r['due
 if (empty($d['agree'])) out(422, ['ok' => false, 'error' => 'agree']);
 
 $id = 'Q' . date('ymd-His') . '-' . bin2hex(random_bytes(2));
-$row = ['id' => $id, 'at' => date('Y-m-d H:i:s')] + $r + ['vk' => $vk];
+// 시험·내부 문의 표시(관리 화면 집계에서 뺌): 관리 화면 로그인 브라우저 = staff, ?qa=1 브라우저 = inside. 문의 저장·알림은 그대로.
+$x = !empty($_COOKIE['eco_staff']) ? 'staff' : ((($d['qa'] ?? '') === '1' || !empty($_SERVER['HTTP_X_ECO_QA'])) ? 'inside' : '');
+$row = ['id' => $id, 'at' => date('Y-m-d H:i:s')] + $r + ['vk' => $vk] + ($x !== '' ? ['x' => $x] : []);
 try { eco_append('inquiry', $row); } catch (Throwable $e) { out(500, ['ok' => false, 'error' => 'store']); }
 
 // 저장이 끝났으면 먼저 손님에게 "접수됨"을 돌려주고, 그 뒤에 담당자 알림 메일을 보냅니다.
