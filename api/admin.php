@@ -417,6 +417,14 @@ function todo_items(array $S, array $L): array {
     ['결과 볼 결정', dec_due(), '?f=decide', '결과 적기', '결과 볼 날이 지난 결정'],
   ];
 }
+// 메일 설정이 꺼져 있을 때 대시보드 '처리할 일' 안 회색 한 줄(빨간 경고 아님). 켜져 있으면 빈 문자열.
+function mail_note(): string {
+  $c = eco_mail_conf(); if ($c['host'] !== '' && $c['user'] !== '' && $c['pass'] !== '') return '';
+  $last = eco_read_json('mail-last');
+  return '<p class="note mnote">문의 알림 메일(SMTP)은 런칭 뒤에 켭니다 — 그전에는 문의함을 직접 확인합니다.'
+    . ($last ? ' 마지막 서버 기본 메일: ' . ((string)($last['res'] ?? '') === 'ok' ? '보냄(도착 확인 못 함)' : '실패') . ' ' . eco_h(substr((string)($last['at'] ?? ''), 5, 11)) . '.' : '')
+    . ' <a href="?f=mail">메일 설정</a></p>';
+}
 // ---- 메일 경고(12/3 총괄 "들어가자마자 놓친 문의가 보여야"): 메일 설정 꺼짐 / 마지막 메일 실패 / 확인 안 한 문의 ----
 function mail_alert(): string {
   $c = eco_mail_conf(); $on = $c['host'] !== '' && $c['user'] !== '' && $c['pass'] !== ''; $last = eco_read_json('mail-last');
@@ -426,9 +434,10 @@ function mail_alert(): string {
   $lp = eco_dir() . '/mail-log.php';
   if (is_file($lp)) foreach (explode("\n", (string)file_get_contents($lp)) as $l) if (preg_match('/^(\S+ \S+) (\S+) fail/', $l, $m)) { if ((string)($St[$m[2]]['st'] ?? '접수') === '접수') $failIds[$m[2]] = $m[1]; }   // 아직 처리 안 한(접수) 문의만
   $L = [];
-  if (!$on) $L[] = '메일 설정 꺼짐: 서버가 기본 메일로 보내고 있어 knox@에 닿지 않을 수 있습니다(지금까지 서버 메일이 knox@에 온 기록 없음). <a href="?f=mail">메일 설정</a>에서 SMTP(구글 앱 비밀번호)를 대표님이 직접 넣고 \'시험 메일\'을 눌러 주세요.';
-  if ($last && (string)($last['res'] ?? '') !== 'ok') $L[] = '마지막 메일 실패: ' . eco_h((string)$last['res']) . ' (' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')';
-  elseif ($last && ($last['via'] ?? '') === 'mail()') $L[] = '마지막 메일(' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')은 서버 기본 메일로 나가 도착을 확인할 수 없습니다.';
+  // 문의 알림 메일(SMTP)은 런칭 뒤에 켜기로 대표님 결정(총괄 12/19). 꺼져 있는 동안은 빨간 경고로 요청하지 않고,
+  // 메일 설정 꺼짐·서버 기본 메일 결과는 대시보드 '처리할 일' 안 회색 한 줄(mail_note)로만 알립니다.
+  if ($on && $last && (string)($last['res'] ?? '') !== 'ok') $L[] = '마지막 메일 실패: ' . eco_h((string)$last['res']) . ' (' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')';
+  elseif ($on && $last && ($last['via'] ?? '') === 'mail()') $L[] = '마지막 메일(' . eco_h(substr((string)$last['at'], 5, 11)) . ', ' . eco_h((string)($last['kind'] ?? '')) . ')은 서버 기본 메일로 나가 도착을 확인할 수 없습니다.';
   if ($failIds) $L[] = '알림 메일이 실패했고 아직 접수 단계인 문의 ' . count($failIds) . '건: ' . implode(', ', array_map(fn($i) => '<a href="?f=inbox#' . eco_h(rawurlencode((string)$i)) . '">' . eco_h((string)$i) . '</a>', array_slice(array_keys($failIds), -5)));
   if ($new > 0) $L[] = '<b>확인 안 한 문의 ' . $new . '건</b> — ' . ($seen !== '' ? '문의함을 마지막으로 연 ' . eco_h(substr($seen, 5, 11)) . ' 뒤에 들어온 문의' : '아직 처리하지 않은(접수 단계) 문의') . '. <a href="?f=inbox">문의함 열기</a>' . (!$on ? ' (메일 알림이 가지 않았을 수 있습니다)' : '');
   if (!$L) return '';
@@ -1251,7 +1260,7 @@ if ($f === 'dash') {
     . $big('오늘 방문(사람)', $tv . '명', $c3, $t3) . $big('처리할 일', $todoN . '건', $todoN > 0 ? 'dn' : '', $todoN > 0 ? '아래 버튼에서 바로 처리' : '밀린 일 없음', $todoN > 0) . '</div>';
   // 처리할 일 버튼(0건은 숨김)
   $tl = ''; foreach ($TD as [$n, $c, $u, $b, $d]) if ($c > 0) $tl .= '<div class="ti"><span class="rd"></span><div class="tt">' . eco_h($n) . ' <b>' . $c . '건</b><div class="note">' . eco_h($d) . '</div></div><a class="pill" href="' . eco_h($u) . '">' . eco_h($b) . '</a></div>';
-  $todoBox = '<section class="panel"><h2>처리할 일</h2>' . ($tl ?: '<p class="note">지금은 밀린 일이 없습니다.</p>') . '<p class="note">0건인 항목은 숨깁니다.</p></section>';
+  $todoBox = '<section class="panel"><h2>처리할 일</h2>' . ($tl ?: '<p class="note">지금은 밀린 일이 없습니다.</p>') . '<p class="note">0건인 항목은 숨깁니다.</p>' . mail_note() . '</section>';
   // 거래 흐름(최근 90일): 문의 → 견적 → 계약 → 입금·제작·납품 → 연장
   $from = date('Y-m-d', strtotime('-89 day'));
   $q90 = array_filter($Rx, fn($r) => substr((string)($r['at'] ?? ''), 0, 10) >= $from);
@@ -1292,7 +1301,7 @@ if ($f === 'dash') {
   $css = '<style>.hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 16px}.hd h2{margin:0;font-size:22px}'
     . '.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 16px}.kpi,.panel,.tr,.more{background:#fff;border:1px solid var(--l);border-radius:12px;padding:16px;box-shadow:var(--sh)}'
     . '.kl{color:var(--m);font-size:13px}.kv{font-size:28px;font-weight:800;margin:4px 0;line-height:1.2;word-break:keep-all}.kv.red{color:var(--r)}.ks{font-size:13px;color:var(--m)}.ks.up{color:var(--g)}.ks.dn{color:var(--r)}'
-    . '.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}.panel h2{margin:0 0 12px;font-size:16px}'
+    . '.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}.panel h2{margin:0 0 12px;font-size:16px}.mnote{border-top:1px solid var(--l);padding-top:8px;margin:8px 0 0}.mnote a{color:var(--m)}'
     . '.ti{display:flex;align-items:center;gap:12px;border:1px solid var(--l);border-radius:8px;padding:12px;margin:0 0 8px}.ti .tt{flex:1;min-width:0}.rd{width:8px;height:8px;border-radius:4px;background:var(--r);flex:none}'
     . '.fr{display:grid;grid-template-columns:112px 1fr 220px;gap:12px;align-items:center;margin:0 0 12px}.fb{background:#e7ece6;border-radius:6px;height:24px;overflow:hidden}.fb i{display:block;height:100%;background:var(--g);border-radius:6px}'
     . '.fr.drop .fb i{background:var(--r)}.fr.drop .fn{color:var(--r);font-weight:700}.fv{text-align:right}.fv .note{display:block}'
