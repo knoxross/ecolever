@@ -20,6 +20,8 @@ jobs:
         env:
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          BACKUP_TOKEN_SHA256: ${{ secrets.BACKUP_TOKEN_SHA256 }}
+          BACKUP_PUBKEY: ${{ secrets.BACKUP_PUBKEY }}
         run: |
           if [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
             echo "::warning::FTP_USER / FTP_PASSWORD secrets are not set; skipping upload."; exit 0
@@ -41,6 +43,13 @@ jobs:
               echo "::warning::upload failed: $f"; FAILED="$FAILED $f"
             fi
           done
+          # data/ 백업 설정(C-43 9번): 열쇠 sha256·공개키가 Secrets 에 있을 때만 data/backup.json.php 를 만들어 올림(값은 저장소 0)
+          if [ -n "$BACKUP_TOKEN_SHA256" ] && [ -n "$BACKUP_PUBKEY" ]; then
+            php -r '$p=base64_decode(getenv("BACKUP_PUBKEY"),true); if(!$p||!openssl_pkey_get_public($p)||!preg_match("/^[0-9a-f]{64}$/",getenv("BACKUP_TOKEN_SHA256"))){fwrite(STDERR,"bad backup secrets\n");exit(1);} echo "<?php http_response_code(404); exit; ?>\n".json_encode(["token_sha256"=>getenv("BACKUP_TOKEN_SHA256"),"pub"=>$p])."\n";' > "$RUNNER_TEMP/backup.json.php" \
+              && curl -sS --disable-epsv --retry 2 --retry-delay 3 --netrc-file "$RUNNER_TEMP/netrc" -m 60 -T "$RUNNER_TEMP/backup.json.php" "ftp://211.47.74.75/${WEB}data/backup.json.php" && echo "uploaded data/backup.json.php" \
+              || { echo "::warning::backup 설정 못 올림"; FAILED="$FAILED data/backup.json.php"; }
+            rm -f "$RUNNER_TEMP/backup.json.php"
+          fi
           printf "actions %s %s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$GITHUB_SHA" > "$RUNNER_TEMP/deploy-stamp.txt"
           curl -sS --disable-epsv --retry 2 --retry-delay 3 --netrc-file "$RUNNER_TEMP/netrc" -m 30 -T "$RUNNER_TEMP/deploy-stamp.txt" "ftp://211.47.74.75/${WEB}deploy-stamp.txt" || true
           rm -f "$RUNNER_TEMP/netrc"
