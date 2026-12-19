@@ -17,12 +17,12 @@ header('X-Robots-Tag: noindex, nofollow');
 $dir = eco_dir();
 eco_digest_maybe();   // 아침 요약(07시 이후 하루 한 번)
 const STEPS = ['접수', '견적 발송', '주문 확정', '출고', '세금계산서', '종료'];
-const TABS = ['dash' => '대시보드', 'today' => '오늘(자세히)', 'inbox' => '문의함', 'quote' => '견적 만들기', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'team' => '역할·계정', 'guide' => '안내', 'mail' => '메일 설정', 'pw' => '비밀번호 바꾸기'];
+const TABS = ['dash' => '대시보드', 'today' => '오늘(자세히)', 'inbox' => '문의함', 'quote' => '견적 만들기', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'posts' => '영상·게시 기록', 'team' => '역할·계정', 'guide' => '안내', 'mail' => '메일 설정', 'pw' => '비밀번호 바꾸기'];
 // 메뉴 5묶음(관리 화면 = 대시보드 기준, 총괄 12/19). 기존 화면 주소(?f=…)는 그대로 두고 묶기만 합니다. 묶음 안 화면은 탭.
 const GROUPS = [
   'dash' => ['🏠', '대시보드', ['dash', 'today']],
   'sales' => ['💰', '영업·매출', ['inbox', 'quote', 'ledger']],
-  'content' => ['📰', '콘텐츠', ['decide']],
+  'content' => ['📰', '콘텐츠', ['posts', 'decide']],
   'growth' => ['📈', '독자·성장', ['visits']],
   'set' => ['⚙️', '설정', ['pw', 'mail', 'team', 'guide']],
 ];
@@ -389,6 +389,19 @@ function nav_tabs(string $on): string {
     . '<nav class="side"><div class="brand">ECOLEVER<small>관리 화면</small></div>' . $side . '<a href="?out=1" class="out"><span class="ic">↩</span>나가기</a></nav>'
     . (count(GROUPS[$g][2]) > 1 ? '<div class="gtabs">' . $tabs . '</div>' : '') . mail_alert();
 }
+// ---- 영상·게시 기록(콘텐츠 묶음, 총괄 12/19) ----
+const POST_CH = ['유튜브', '인스타그램', '블로그', '지마당', '메일', '기타'];
+const POST_KIND = ['쇼츠·릴스', '긴 영상', '글', '사진', '기타'];
+const POST_ST = ['공개', '예약', '비공개', '내림'];
+// utm_campaign 한 개의 방문(사람, 게시일부터 오늘까지)과 문의(유입 주소에 그 캠페인) 수
+function post_reach(string $camp, string $from): array {
+  if ($camp === '') return [null, null];
+  $v = 0; $today = date('Y-m-d'); $t = strtotime(max($from, pv_total()['from'] ?: $from));
+  for ($n = 0; $t <= strtotime($today) && $n < 400; $n++, $t = strtotime('+1 day', $t))
+    foreach ((array)(pv_day(date('Y-m-d', $t))['u'] ?? []) as $u => $c) if (strtolower((string)substr((string)strrchr('/' . $u, '/'), 1)) === $camp) $v += (int)$c;
+  $q = 0; foreach (eco_rows('inquiry') as $r) { if (inq_is_test($r)) continue; $s = strtolower((string)($r['src'] ?? '')); if ($s !== '' && strtolower((string)substr((string)strrchr('/' . $s, '/'), 1)) === $camp) $q++; }
+  return [$v, $q];
+}
 // 견적 입력 정리(화면·저장 둘 다 같은 함수): 수량·가방 1|2·인쇄 면·색 수·납품지 수·납품 묶음
 function quote_in(array $g): array {
   return ['qty' => max(0, min(1000000, (int)($g['qty'] ?? 0))), 'color' => (int)($g['color'] ?? 1) === 2 ? 2 : 1, 'sides' => max(0, min(2, (int)($g['sides'] ?? 0))),
@@ -613,6 +626,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       else { eco_write_json('ledger', $L); $_SESSION['msg'] = "장부 $id 를 저장했습니다."; }
     }
     header('Location: admin.php?f=ledger'); exit;
+  }
+  // 영상·게시 기록 저장 / 지우기
+  if ($act === 'post_save') {
+    $P = eco_read_json('posts'); $id = (string)($_POST['id'] ?? '');
+    if ($id === '') $id = 'P' . date('ymd-His') . '-' . bin2hex(random_bytes(2));
+    if (preg_match('/^P\d{6}-\d{6}-[0-9a-f]{4}$/', $id)) {
+      $url = eco_cut($_POST['url'] ?? '', 300); if ($url !== '' && !preg_match('~^https://[^\s<>"\']+$~', $url)) $url = '';
+      $P[$id] = ['date' => led_date($_POST['date'] ?? '') ?: date('Y-m-d'), 'ch' => in_array($_POST['ch'] ?? '', POST_CH, true) ? (string)$_POST['ch'] : POST_CH[0],
+        'kind' => in_array($_POST['kind'] ?? '', POST_KIND, true) ? (string)$_POST['kind'] : POST_KIND[0], 'title' => eco_cut($_POST['title'] ?? '', 120), 'url' => $url,
+        'camp' => strtolower(preg_replace('/[^A-Za-z0-9_.-]/', '', (string)($_POST['camp'] ?? ''))), 'st' => in_array($_POST['st'] ?? '', POST_ST, true) ? (string)$_POST['st'] : POST_ST[0],
+        'ai' => in_array($_POST['ai'] ?? '', ['예', '아니오'], true) ? (string)$_POST['ai'] : '아니오', 'news' => max(0, min(99, (int)($_POST['news'] ?? 0))), 'cuts' => max(0, min(99, (int)($_POST['cuts'] ?? 0))),
+        'who' => eco_cut($_POST['who'] ?? '', 30), 'note' => eco_cut($_POST['note'] ?? '', 200), 'at' => date('Y-m-d H:i')];
+      if ($P[$id]['title'] === '') { unset($P[$id]); $_SESSION['msg'] = '제목을 넣어 주세요.'; }
+      elseif ($P[$id]['news'] > $P[$id]['cuts'] && $P[$id]['cuts'] > 0) { unset($P[$id]); $_SESSION['msg'] = '새 장면 수가 전체 장면 수보다 많습니다.'; }
+      else { eco_write_json('posts', $P); sec_audit('post_save', ['id' => $id]); $_SESSION['msg'] = "기록 $id 를 저장했습니다."; }
+    }
+    header('Location: admin.php?f=posts'); exit;
+  }
+  if ($act === 'post_del') {
+    $P = eco_read_json('posts'); $id = (string)($_POST['id'] ?? '');
+    if (isset($P[$id]) && ($_POST['yes'] ?? '') === '1') { unset($P[$id]); eco_write_json('posts', $P); sec_audit('post_del', ['id' => $id]); $_SESSION['msg'] = "기록 $id 를 지웠습니다."; }
+    header('Location: admin.php?f=posts'); exit;
   }
   if ($act === 'dec_save') {
     $D = eco_read_json('decisions'); $id = (string)($_POST['id'] ?? '');
@@ -1022,7 +1057,7 @@ if ($f === 'team') {
     . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
     . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
   $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
-  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장'];
+  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움'];
   foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
@@ -1070,6 +1105,49 @@ function week_box(): string {
     . '<p><b>기준(지금 7일)</b> 나간 비율 ' . ($base === null ? '아직 없음' : $base . '%') . ' · 가격 칸 도달 ' . $pc($w['deep'], $w['dn']) . ' · 깊이를 남긴 사람 ' . $w['dn'] . '명. 사람이 30명 넘게 쌓인 뒤 바꿉니다.</p>'
     . '<p><a class="btn" href="?' . eco_h($q) . '#new">이 제안을 결정 기록에 옮기기</a> <span class="note">(옮긴 뒤 저장해야 기록됩니다. 화면은 이 결정 전에는 바꾸지 않습니다.)</span></p></div>'
     . '<style>.wk{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.wk li{margin:0 0 6px;line-height:1.55}.xp{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}.xp p{margin:0 0 6px}a.btn{display:inline-block;background:var(--g);color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700}</style>';
+}
+
+// ---- 영상·게시 기록 ----
+if ($f === 'posts') {
+  $P = eco_read_json('posts'); uasort($P, fn($a, $b) => strcmp((string)$b['date'] . $b['at'], (string)$a['date'] . $a['at']));
+  $e = (string)($_GET['e'] ?? ''); $x = $P[$e] ?? ['date' => date('Y-m-d'), 'ch' => '유튜브', 'kind' => '쇼츠·릴스', 'st' => '공개', 'ai' => '아니오'];
+  $v = fn(string $k): string => eco_h((string)($x[$k] ?? ''));
+  $op = fn(array $o, string $k): string => implode('', array_map(fn($s) => '<option' . ((string)($x[$k] ?? '') === $s ? ' selected' : '') . '>' . eco_h($s) . '</option>', $o));
+  $form = '<form method="post" class="pf">' . hid() . '<input type="hidden" name="act" value="post_save"><input type="hidden" name="id" value="' . eco_h(isset($P[$e]) ? $e : '') . '">'
+    . '<label>올린 날 <input type="date" name="date" value="' . $v('date') . '"></label><label>채널 <select name="ch">' . $op(POST_CH, 'ch') . '</select></label><label>종류 <select name="kind">' . $op(POST_KIND, 'kind') . '</select></label>'
+    . '<label>상태 <select name="st">' . $op(POST_ST, 'st') . '</select></label><label class="w">제목 <input name="title" maxlength="120" required value="' . $v('title') . '" placeholder="예: 송년회 기념품, 올해도 고민 중?"></label>'
+    . '<label class="w">주소(https) <input name="url" maxlength="300" value="' . $v('url') . '" placeholder="https://youtube.com/shorts/…"></label>'
+    . '<label>utm_campaign <input name="camp" maxlength="40" value="' . $v('camp') . '" placeholder="예: daily1219" style="width:140px"></label>'
+    . '<label>새 장면 <input type="number" name="news" min="0" max="99" value="' . (int)($x['news'] ?? 0) . '" style="width:80px"></label><label>전체 장면 <input type="number" name="cuts" min="0" max="99" value="' . (int)($x['cuts'] ?? 0) . '" style="width:80px"></label>'
+    . '<label>AI 사용 표시 <select name="ai">' . $op(['예', '아니오'], 'ai') . '</select></label><label>올린 사람 <input name="who" maxlength="30" value="' . $v('who') . '" placeholder="예: 총괄" style="width:100px"></label>'
+    . '<label class="w">메모 <input name="note" maxlength="200" value="' . $v('note') . '" placeholder="예: AI 배경 · 제품은 실제 사진"></label>'
+    . '<div class="w acts"><button>' . (isset($P[$e]) ? '고쳐 저장' : '기록하기') . '</button>' . (isset($P[$e]) ? '<a class="pill sub" href="?f=posts">새로 쓰기</a>' : '') . '</div></form>';
+  // 이번 달 요약
+  $m = date('Y-m'); $PM = array_filter($P, fn($p) => substr((string)$p['date'], 0, 7) === $m && ($p['st'] ?? '') !== '내림');
+  $byCh = []; $nw = 0; $ct = 0; $ai = 0; foreach ($PM as $p) { $byCh[$p['ch']] = ($byCh[$p['ch']] ?? 0) + 1; if ((int)$p['cuts'] > 0) { $nw += (int)$p['news']; $ct += (int)$p['cuts']; } if ($p['ai'] === '예') $ai++; }
+  $chs = ''; foreach ($byCh as $c => $n) $chs .= '<span class="badge">' . eco_h($c) . ' ' . $n . '</span> ';
+  $ratio = $ct > 0 ? (int)round($nw * 100 / $ct) : null;
+  $sum = '<div class="cards"><div class="card"><div class="note">이번 달 게시(' . eco_h($m) . ')</div><div class="v">' . count($PM) . '건</div><div class="note">' . ($chs ?: '아직 없음') . '</div></div>'
+    . '<div class="card"><div class="note">새 장면 비율(영상)</div><div class="v' . ($ratio !== null && $ratio < 50 ? ' tdr' : '') . '">' . ($ratio === null ? '-' : $ratio . '%') . '</div><div class="note">새 ' . $nw . ' / 전체 ' . $ct . '컷 · 기준 절반 이상</div></div>'
+    . '<div class="card"><div class="note">AI 사용 표시</div><div class="v">' . $ai . '건</div><div class="note">AI 그림·목소리를 쓴 편은 \'예\'</div></div></div>';
+  // 목록(최근 60건)
+  $rows = '';
+  foreach (array_slice($P, 0, 60, true) as $id => $p) {
+    [$rv, $rq] = post_reach((string)$p['camp'], (string)$p['date']); $low = (int)$p['cuts'] > 0 && (int)$p['news'] * 2 < (int)$p['cuts'];
+    $rows .= '<tr><td class="dk">' . eco_h(substr((string)$p['date'], 5)) . ' <span class="badge">' . eco_h((string)$p['ch']) . '</span><div class="note">' . eco_h((string)$p['kind']) . ' · ' . eco_h((string)$p['st']) . ($p['who'] !== '' ? ' · ' . eco_h((string)$p['who']) : '') . '</div></td>'
+      . '<td data-l="제목"><b>' . eco_h((string)$p['title']) . '</b>' . ($p['note'] !== '' ? '<div class="note">' . eco_h((string)$p['note']) . '</div>' : '') . '</td>'
+      . '<td data-l="새 장면">' . ((int)$p['cuts'] > 0 ? '<span class="' . ($low ? 'tdr' : '') . '">새 ' . (int)$p['news'] . ' / 전체 ' . (int)$p['cuts'] . '</span>' : '-') . '<div class="note">AI ' . eco_h((string)$p['ai']) . '</div></td>'
+      . '<td data-l="반응(utm)">' . ($rv === null ? '<span class="note">utm 없음</span>' : '방문 ' . $rv . '명 · 문의 ' . $rq . '건<div class="note">' . eco_h((string)$p['camp']) . '</div>') . '</td>'
+      . '<td data-l=""><div class="acts">' . ($p['url'] !== '' ? '<a class="pill" href="' . eco_h((string)$p['url']) . '" target="_blank" rel="noopener noreferrer">열기</a>' : '') . '<a class="pill sub" href="?f=posts&e=' . eco_h(rawurlencode($id)) . '#new">고치기</a></div>'
+      . '<details><summary class="note">지우기</summary><form method="post" class="inl">' . hid() . '<input type="hidden" name="act" value="post_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 지우기 확인</label><button style="background:#9a3d10">지우기</button></form></details></td></tr>';
+  }
+  $css = '<style>.pf{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--l);border-radius:12px;padding:16px;box-shadow:var(--sh)}.pf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--m)}.pf .w{flex:1 1 100%}.pf .w input{width:100%}'
+    . '@media(max-width:600px){.lab td[data-l]{display:block;padding:8px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 4px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
+  page('영상·게시 기록', $css . '<h1>에코레버 관리</h1>' . nav_tabs('posts') . $M . $sum
+    . '<h2>기록 <span class="note">(' . count($P) . '건, 최근 60건)</span></h2><div class="wrap lab"><table><tr><th>올린 날·채널</th><th>제목</th><th>새 장면</th><th>반응(utm)</th><th></th></tr>'
+    . ($rows ?: '<tr><td colspan="5">아직 없음 — 영상·글을 올리면 아래에 한 줄 적어 주세요.</td></tr>') . '</table></div>'
+    . '<h2 id="new">' . (isset($P[$e]) ? '기록 고치기' : '새 기록') . '</h2>' . $form
+    . '<p class="note">반응 = 그 utm_campaign 주소로 들어온 방문(사람, 올린 날부터 오늘까지)과 그 주소로 들어와 남긴 문의 수. 시험 문의·내부 점검·로봇은 뺍니다. 새 장면 = 처음 쓰는 장면(AI 그림·새 b-roll·새 실사); 절반 아래면 빨간 글씨. 비밀번호·개인정보는 적지 않습니다.</p>');
 }
 
 // ---- 결정 기록 ----
