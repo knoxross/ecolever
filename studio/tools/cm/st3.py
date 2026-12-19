@@ -23,11 +23,23 @@ def say(t):
     return wav[0, : int(tts.sample_rate * float(dur[0]))].astype(np.float32)
 
 
+def trim(a, lead=0.03, tail=0.08):
+    """조각 앞뒤에 엔진이 붙이는 무음을 잘라 쉼이 정한 길이(쉼초)가 되게 함. 숨 조금(앞 30ms·뒤 80ms)은 남김."""
+    sr = tts.sample_rate
+    n = max(1, int(0.01 * sr))
+    e = np.convolve(np.abs(a), np.ones(n) / n, 'same')
+    idx = np.where(e > 0.02 * (np.abs(a).max() + 1e-9))[0]
+    if not len(idx):
+        return a
+    return a[max(0, idx[0] - int(lead * sr)): idx[-1] + int(tail * sr)]
+
+
 parts = [p.strip() for p in re.split(r'(?<=[,.?!，。])\s*', text) if re.search(r'[가-힣A-Za-z0-9]', p)] if pause > 0 else [text]
 gap = np.zeros(int(tts.sample_rate * pause), dtype=np.float32)
 w = []
 for i, p in enumerate(parts):
-    w.append(say(p))
+    a = say(p)
+    w.append(trim(a) if len(parts) > 1 else a)
     if i < len(parts) - 1:
         w.append(gap)
 w = np.concatenate(w)
