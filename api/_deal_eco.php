@@ -1,7 +1,7 @@
 <?php
 // 에코레버 쪽 연결(정본 E-44): 공통 엔진 _deal.php(지마당과 같은 파일, 고치지 않음)가 부르는 공용 함수 4개를
 // 에코레버 _lib.php 위에 얇게 두고, 에코레버 견적 계산기를 엔진의 deal_quote 에 꽂습니다.
-// 엔진을 바꿀 때는 gmadang release/api/_deal.php 를 그대로 복사하고 DEAL_VER 를 맞춥니다(지금 2026-12-20.7).
+// 엔진을 바꿀 때는 gmadang release/api/_deal.php 를 그대로 복사하고 DEAL_VER 를 맞춥니다(지금 2026-12-20.8).
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }
 require_once __DIR__ . '/_lib.php';
 

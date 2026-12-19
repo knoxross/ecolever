@@ -54,7 +54,7 @@ if ($RV) {
 
 // 공통 엔진(_deal.php, 지마당과 같은 파일)에 꽂아 보기
 require __DIR__ . '/../api/_deal_eco.php';
-ok(DEAL_VER === '2026-12-20.7', '엔진 버전 ' . DEAL_VER);
+ok(DEAL_VER === '2026-12-20.8', '엔진 버전 ' . DEAL_VER);
 $q = eco_deal_quote(['qty' => 12, 'color' => 2, 'sides' => 1, 'inks' => 1], ['now' => '2026-12-18 10:00'], $F);
 ok(($q['ok'] ?? false) && $q['supply'] === 2880 && $q['vat'] === 288 && $q['total'] === 3168 && $q['until'] === '2026-12-24' && strlen($q['hash']) === 64, '엔진 견적 ' . json_encode($q['err'] ?? '', JSON_UNESCAPED_UNICODE));
 $e = eco_deal_quote(['qty' => 4, 'color' => 1], [], $F);
