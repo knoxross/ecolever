@@ -48,6 +48,7 @@ function hid(): string { return '<input type="hidden" name="t" value="' . tok() 
 function csv_safe($v): string { $v = (string)$v; return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v; }
 // 내려받기 시작: 화면용 경고가 파일 안에 섞이지 않게 표시를 끄고, 엑셀 한글이 깨지지 않게 UTF-8 BOM을 먼저 씁니다(12/12 총괄).
 function dl_begin(string $type, string $file, bool $bom): void {
+  sec_audit('export', ['file' => substr($file, 0, 80)]);   // 내보내기 기록(C-43 기본 12줄 6번): 파일 이름만 남김
   ini_set('display_errors', '0'); while (ob_get_level() > 0) ob_end_clean();
   header('Content-Type: ' . $type); header('Content-Disposition: attachment; filename="' . $file . '"');
   if ($bom) echo "\xEF\xBB\xBF";
@@ -188,6 +189,8 @@ function gm_inq_box(array $rows): string {
 }
 $L = eco_read_json('ledger');                     // {장부 id: {...}} 견적·주문 장부
 $f = in_array($_GET['f'] ?? 'dash', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'dash') : 'dash';
+// 열람 기록(C-43 기본 12줄 6번): 손님 연락처가 보이는 화면(문의함·장부)을 연 때를 감사 로그에 남김. 무엇을 봤는지는 화면 이름만(내용·연락처는 안 남김)
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && in_array($f, ['inbox', 'ledger'], true)) sec_audit('view', ['f' => $f]);
 const COLORS = ['1칼라', '2칼라'];
 // 정해진 색상 단가는 없습니다(대표님 12/15 "단가는 수량에 따라 결정"). 장부에 주문마다 수량에 맞는 단가를 입력합니다. 코드에 가격 숫자 0.
 // 방문 집계 읽기(api/pv.php 가 쌓은 것)
@@ -1162,7 +1165,7 @@ if ($f === 'team') {
     . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
     . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
   $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
-  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움', 'rep_save' => '회신 저장', 'rep_ans' => '회신 답함', 'rep_del' => '회신 지움', 'fu_done' => '견적 후속'];
+  $EVN = ['view' => '연락처 화면 열람', 'export' => '내보내기', 'login_ok' => '로그인','logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움', 'rep_save' => '회신 저장', 'rep_ans' => '회신 답함', 'rep_del' => '회신 지움', 'fu_done' => '견적 후속'];
   foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
