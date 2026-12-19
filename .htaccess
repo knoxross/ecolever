@@ -5,6 +5,12 @@ RewriteCond %{HTTPS} off [OR]
 RewriteCond %{HTTP_HOST} !^www\. [NC]
 RewriteRule ^ https://www.ecolever.co.kr%{REQUEST_URI} [L,R=301]
 
+# HSTS(C-43 기본 12줄 4번): 한 번 https 로 온 브라우저는 1년 동안 http 로 가지 않음(브라우저는 http 응답의 이 줄은 무시).
+# includeSubDomains·preload 는 넣지 않음(다른 하위 주소가 https 인지 확인 전). mod_headers 가 없으면 이 줄은 건너뜀.
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
 # 예전 FAQ 주소(/faq/) → guide/faq.html (가비아 FTP가 새 폴더를 못 만들어 guide/ 안으로 옮김, 2026-11-25)
 RewriteRule ^faq/?$ https://www.ecolever.co.kr/guide/faq.html [L,R=301]
 
