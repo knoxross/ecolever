@@ -5,7 +5,7 @@
 // 바꿀 때: 두 저장소의 이 파일을 똑같이 유지(맨 아래 DEAL_VER 올림). 필요한 공용 함수: gm_dir·gm_read_json·gm_write_json·gm_brn_ok(_lib.php)
 declare(strict_types=1);
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }
-const DEAL_VER = '2026-12-20.7';   // .7: 현장·오프라인 판매(바꾼 값·이유)·비용·손익표·현금흐름표(C-44 §8) · Q·PO·C·INV 순번 하나 · .6: 문서 번호 Q→PO→C→INV 이어짐 · 일부 입금·미수 · 매출·입금 장부(덧붙이기만) · 미수 나이 · 월 마감(검산) · CSV(C-42, 공통 규격 2026-12-19) · .2: 견적(deal_quote·deal_days·deal_next_no) · .3: 달 수 = 달력 달(deal_months, 총괄 12/18) · .4: 발주서·계약서(deal_contract·서명 기록, PR3) · .5: 입금·게재·만료 안내·연장 견적·내림(PR4)
+const DEAL_VER = '2026-12-20.8';   // .8: 판 번호(값 바꾸기·옛 판 남김)·손님 링크 서명·카드 승인번호·세금계산서 발행 자료(C-45) · .7: 현장·오프라인 판매(바꾼 값·이유)·비용·손익표·현금흐름표(C-44 §8) · Q·PO·C·INV 순번 하나 · .6: 문서 번호 Q→PO→C→INV 이어짐 · 일부 입금·미수 · 매출·입금 장부(덧붙이기만) · 미수 나이 · 월 마감(검산) · CSV(C-42, 공통 규격 2026-12-19) · .2: 견적(deal_quote·deal_days·deal_next_no) · .3: 달 수 = 달력 달(deal_months, 총괄 12/18) · .4: 발주서·계약서(deal_contract·서명 기록, PR3) · .5: 입금·게재·만료 안내·연장 견적·내림(PR4)
 
 /* ── 1. 값 계산 틀 ── $C = ['H'=>시간당 인건비, 'I'=>간접비율, 'M'=>목표 이익률, 'S'=>재계약 1번 원가, 'R'=>[3=>,6=>,12=>] 선납 현금 가치, 'periods'=>[...]]
    상품 한 줄: n 이름 · cost 원가(1달 또는 1편) · t 근거 · per 기간 선납 · once 1회 값('1달'|원가|null) · oneshot 1회만 · sum [합칠 상품] · bundle [[상품,'once'|'m'], …] */
@@ -172,7 +172,7 @@ function deal_contract(array $q, string $brn, array $party, string $from, string
 }
 function deal_contract_hash(array $c): string { $k = []; foreach (['no', 'po', 'q', 'qhash', 'from', 'to', 'days', 'lines', 'supply', 'vat', 'total', 'party', 'sign', 'clauses', 'cver'] as $x) $k[$x] = $c[$x] ?? null; return hash('sha256', (string)json_encode($k, JSON_UNESCAPED_UNICODE)); }
 // 서명 기록(0원 방식): 이메일 확인 번호 + 동의 기록 + 지문값 / 지류 서명본. 서명 뒤에는 계약 칸을 바꾸지 않음(지문값 다시 셈이 같아야 함)
-const DEAL_SIGNED_HOW = ['email' => '이메일 확인 번호 + 동의 기록', 'paper' => '지류 서명·도장(서명본 보관)'];
+const DEAL_SIGNED_HOW = ['email' => '이메일 확인 번호 + 동의 기록', 'paper' => '지류 서명·도장(서명본 보관)', 'link' => '손님 링크 동의(이름·때·기기) + 지문값'];
 function deal_contract_sign(array $c, string $how, string $who, string $proof, string $now = 'now'): array {
   if (($c['st'] ?? '') !== '서명 대기') return ['ok' => false, 'err' => '서명 대기인 계약만 서명을 기록할 수 있습니다(지금: ' . ($c['st'] ?? '') . ')'];
   if (!isset(DEAL_SIGNED_HOW[$how])) return ['ok' => false, 'err' => '서명 방법을 고르세요'];
@@ -181,6 +181,62 @@ function deal_contract_sign(array $c, string $how, string $who, string $proof, s
   $t = (new DateTimeImmutable($now))->format('Y-m-d H:i'); $c['st'] = '서명됨'; $c['signed'] = ['how' => $how, 'who' => mb_substr(trim($who), 0, 40), 'proof' => mb_substr(trim($proof), 0, 80), 'at' => $t];
   $c['signed']['hash'] = hash('sha256', $c['hash'] . '|' . $how . '|' . $c['signed']['who'] . '|' . $c['signed']['proof'] . '|' . $t); $c['hist'][] = ['at' => $t, 'ev' => '서명 기록(' . DEAL_SIGNED_HOW[$how] . ')']; return ['ok' => true] + $c;
 }
+// ── 판 번호(C-45 §10-1, 12/20 .8): 서명 전 견적·계약을 고치거나 할인하면 같은 번호로 판이 올라감(v1→v2→…), 옛 판은 'old'에 그대로 남김 ──
+//   서명 뒤에는 판을 올리지 않음(새 견적·계약으로). 계약 지문값 칸은 그대로(판 번호는 지문값 밖) → 예전 계약의 지문값이 바뀌지 않음
+function deal_v(array $x): int { return max(1, (int)($x['v'] ?? 1)); }
+function deal_qhash(array $q): string { foreach (['no', 'hash', 'old', 'hist', 'v', 'why'] as $k) unset($q[$k]); return hash('sha256', (string)json_encode($q, JSON_UNESCAPED_UNICODE)); }
+function deal_quote_revise(array $old, array $new, string $why, string $now = 'now'): array {
+  if (empty($new['ok'])) return ['ok' => false, 'err' => (string)($new['err'] ?? '새 견적이 없습니다')];
+  $why = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $why) ?? ''); if (mb_strlen($why) < 2) return ['ok' => false, 'err' => '고친 이유를 적으세요(판 기록에 남고 손님 화면에도 보임)'];
+  if (preg_match('/\d{6,}/', preg_replace('/[\s-]/', '', $why) ?? '')) return ['ok' => false, 'err' => '이유에 계좌번호 같은 긴 숫자는 적지 마세요'];
+  $o = $old; unset($o['old']); unset($new['ok']); $t = new DateTimeImmutable($now);
+  $new['no'] = (string)($old['no'] ?? ''); $new['v'] = deal_v($old) + 1; $new['why'] = mb_substr($why, 0, 60); $new['at'] = $t->format('Y-m-d H:i');
+  if ((string)($new['until'] ?? '') < $t->format('Y-m-d')) $new['until'] = $t->modify('+6 days')->format('Y-m-d');
+  $new['old'] = array_merge((array)($old['old'] ?? []), [$o]); $new['hash'] = deal_qhash($new);
+  return ['ok' => true] + $new; }
+// 값 바꾸기(할인·추가): 새 공급가와 이유 → '조정' 줄 하나(품목 코드 없음 → 장부 품목 나눔은 코드 있는 줄 비율로 새 공급가를 나눔). 원가 아래로는 막음
+function deal_quote_adjust(array $q, int $newSupply, string $why, string $now = 'now'): array {
+  $old = (int)$q['supply']; $d = $newSupply - $old;
+  if (mb_strlen(trim($why)) < 2) return ['ok' => false, 'err' => '바꾼 이유를 적으세요(판 기록에 남고 손님 화면에도 보임)'];
+  if ($newSupply <= 0) return ['ok' => false, 'err' => '새 공급가를 넣으세요'];
+  if ($d === 0) return ['ok' => false, 'err' => '공급가가 그대로입니다'];
+  if ($newSupply < (int)($q['cost'] ?? 0)) return ['ok' => false, 'err' => '원가 하한에 걸렸습니다(새 공급가 ' . number_format($newSupply) . '원 < 원가 ' . number_format((int)$q['cost']) . '원) — 더 깎으려면 대표님 확인'];
+  $w = mb_substr(trim($why), 0, 30); $n = $q; unset($n['old']);
+  $n['lines'][] = [($d < 0 ? '할인' : '추가') . ' — ' . $w, 1, $d, $d, '']; $n['supply'] = $newSupply; $n['vat'] = intdiv($newSupply, 10); $n['total'] = $newSupply + $n['vat'];
+  $n['rows'][] = [$d < 0 ? '할인' : '추가', number_format(abs($d)) . '원(' . $w . ') → 공급가 ' . number_format($old) . '원 → ' . number_format($newSupply) . '원'];
+  $n['basis'][] = '값 바꿈 ' . ($d < 0 ? '−' : '+') . number_format(abs($d)) . '원 · 이유 ' . $w . ' · 원가 하한 ' . number_format((int)($q['cost'] ?? 0)) . '원 확인';
+  return deal_quote_revise($q, ['ok' => true] + $n, ($d < 0 ? '할인 ' : '추가 ') . number_format(abs($d)) . '원 — ' . $why, $now); }
+function deal_contract_revise(array $c, array $q, string $now = 'now'): array {
+  if (($c['st'] ?? '') !== '서명 대기') return ['ok' => false, 'err' => '서명 전 계약만 판을 올립니다(서명 뒤에는 새 견적·계약으로)'];
+  if ((string)($c['q'] ?? '') !== (string)($q['no'] ?? '-')) return ['ok' => false, 'err' => '이 계약의 견적서가 아닙니다'];
+  $o = $c; unset($o['old']); $t = (new DateTimeImmutable($now))->format('Y-m-d H:i');
+  foreach (['lines', 'rows', 'supply', 'vat', 'total'] as $k) $c[$k] = $q[$k];
+  $c['qhash'] = (string)$q['hash']; $c['v'] = deal_v($q); $c['why'] = (string)($q['why'] ?? ''); $c['old'] = array_merge((array)($c['old'] ?? []), [$o]);
+  $c['hist'][] = ['at' => $t, 'ev' => '판 v' . $c['v'] . '(' . $c['why'] . ') — 합계 ' . number_format((int)$o['total']) . '원 → ' . number_format((int)$c['total']) . '원 · 손님 링크도 새 판'];
+  $c['hash'] = deal_contract_hash($c); return ['ok' => true] + $c; }
+// ── 손님 링크(C-45 §10-2): 추측 못 하는 주소(24바이트 무작위) · 30일 · 열람 기록. 손님은 이 화면에서 최신판을 보고 이름 + 동의로 서명 ──
+function deal_link_new(string $now = 'now', int $days = 30): array { $t = new DateTimeImmutable($now);
+  return ['k' => rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '='), 'at' => $t->format('Y-m-d H:i'), 'exp' => $t->modify('+' . ($days - 1) . ' days')->format('Y-m-d'), 'n' => 0]; }
+function deal_link_live(array $c, string $k, string $today): bool { $l = (array)($c['link'] ?? []);
+  return $k !== '' && isset($l['k']) && strlen($k) === strlen((string)$l['k']) && hash_equals((string)$l['k'], $k) && (string)$l['exp'] >= $today && ($c['st'] ?? '') !== '취소'; }
+function deal_link_seen(array $c, string $dev, string $now = 'now'): array { $at = (new DateTimeImmutable($now))->format('Y-m-d H:i');
+  $c['link']['n'] = (int)($c['link']['n'] ?? 0) + 1; $c['link']['last'] = $at; $c['link']['log'] = array_slice(array_merge((array)($c['link']['log'] ?? []), [[$at, mb_substr($dev, 0, 20)]]), -20); return $c; }
+// 손님이 링크에서 서명: 보고 있던 판(지문값)이 지금 판과 같아야 함(그 사이 판이 올라가면 다시 보게 함)
+function deal_link_sign(array $c, string $seenHash, string $who, bool $agree, bool $agreePi, string $dev, string $now = 'now'): array {
+  if (!hash_equals((string)$c['hash'], $seenHash)) return ['ok' => false, 'err' => '그 사이 계약서가 새 판으로 바뀌었습니다 — 화면을 새로 보고 다시 동의해 주세요'];
+  if (!$agree || !$agreePi) return ['ok' => false, 'err' => '계약 조항과 개인정보 수집·이용에 모두 동의해야 서명됩니다'];
+  $who = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $who) ?? ''); if (mb_strlen($who) < 2) return ['ok' => false, 'err' => '서명하시는 분의 직함·이름을 적어 주세요'];
+  return deal_contract_sign($c, 'link', $who, '손님 링크 동의 · 판 v' . deal_v($c) . ' · ' . mb_substr($dev, 0, 20), $now); }
+// ── 세금계산서 발행 자료(C-45 §10-2 단계 0): 홈택스 입력 칸 순서대로. 발행은 사람이 홈택스에서(인증서·비밀번호는 시스템에 넣지 않음), 뒤에 승인번호만 적음 ──
+const DEAL_HOMETAX = 'https://www.hometax.go.kr';
+function deal_tax_data(array $c, array $seller, string $date = ''): array {
+  $p = (array)($c['party'] ?? []); $f = fn(string $b) => deal_brn_fmt($b); $date = $date !== '' ? $date : (string)($c['pay']['date'] ?? substr((string)($c['signed']['at'] ?? $c['at']), 0, 10));
+  $items = []; foreach ((array)$c['lines'] as $l) $items[] = [mb_substr((string)$l[0], 0, 40), (int)$l[1], (int)$l[2], (int)$l[3], intdiv((int)$l[3], 10)];
+  $iv = array_sum(array_map(fn($x) => $x[4], $items)); if ($items) $items[count($items) - 1][4] += (int)$c['vat'] - $iv;   // 줄 세액 합 = 계약 세액(끝 원은 마지막 줄)
+  return ['date' => $date, 'kind' => ($c['st'] ?? '') === '입금 확인' || ($c['st'] ?? '') === '종료' ? '영수' : '청구',
+    'seller' => ['brn' => $f((string)$seller['brn']), 'co' => (string)$seller['co'], 'ceo' => (string)$seller['ceo']],
+    'buyer' => ['brn' => $f((string)($p['brn'] ?? '')), 'co' => (string)($p['co'] ?? ''), 'name' => (string)($p['name'] ?? ''), 'addr' => (string)($p['addr'] ?? '')],
+    'items' => $items, 'supply' => (int)$c['supply'], 'vat' => (int)$c['vat'], 'total' => (int)$c['total'], 'memo' => '계약 ' . (string)$c['no'] . ' · 청구 ' . (string)($c['inv'] ?? '')]; }
 // ── 입금 → 게재 → 만료·연장(PR4, 12/19) ── 계약 칸(지문값)은 그대로 두고 pay·run·notice·renewQ·end 를 덧붙임
 function deal_signed(array $c): bool { return isset($c['signed']) && ($c['st'] ?? '') !== '취소'; }
 function deal_ymd(string $v): bool { return (bool)preg_match('/^20\d\d-\d\d-\d\d$/', $v) && ($d = DateTimeImmutable::createFromFormat('!Y-m-d', $v)) && $d->format('Y-m-d') === $v; }
@@ -189,7 +245,7 @@ function deal_ymd(string $v): bool { return (bool)preg_match('/^20\d\d-\d\d-\d\d
 const DEAL_PAY_HOW = ['bank' => '계좌 이체', 'card' => '카드', 'cash' => '현금', 'etc' => '기타'];
 function deal_paid(array $c): int { $s = 0; foreach ((array)($c['pays'] ?? []) as $p) $s += (int)($p['amt'] ?? 0); if (!isset($c['pays']) && isset($c['pay'])) $s = (int)$c['pay']['amt']; return $s; }
 function deal_due(array $c): int { return deal_signed($c) ? max(0, (int)$c['total'] - deal_paid($c)) : 0; }
-function deal_contract_pay(array $c, string $date, int $amt, string $who, string $memo = '', string $now = 'now', string $how = 'bank', string $bank = '', string $last4 = ''): array {
+function deal_contract_pay(array $c, string $date, int $amt, string $who, string $memo = '', string $now = 'now', string $how = 'bank', string $bank = '', string $last4 = '', string $apv = ''): array {
   if (($c['st'] ?? '') !== '서명됨') return ['ok' => false, 'err' => (($c['st'] ?? '') === '입금 확인' || ($c['st'] ?? '') === '종료' ? '이미 다 받은 계약입니다(받을 돈 0원)' : '서명된 계약만 입금을 기록할 수 있습니다(지금: ' . ($c['st'] ?? '') . ')')];
   if (!hash_equals((string)$c['hash'], deal_contract_hash($c))) return ['ok' => false, 'err' => '계약서 지문값이 맞지 않습니다 — 입금을 기록하지 않음'];
   $t = new DateTimeImmutable($now); $today = $t->format('Y-m-d');
@@ -205,10 +261,13 @@ function deal_contract_pay(array $c, string $date, int $amt, string $who, string
   if (preg_match('/\d{5,}/', preg_replace('/[\s-]/', '', $bank) ?? '')) return ['ok' => false, 'err' => '은행 칸에는 은행 이름만 적으세요(번호 저장 안 함)'];
   if (mb_strlen(trim($who)) < 2) return ['ok' => false, 'err' => '입금을 확인한 사람을 적으세요'];
   if (preg_match('/\d{6,}/', preg_replace('/[\s-]/', '', $memo) ?? '')) return ['ok' => false, 'err' => '메모에 계좌번호 같은 긴 숫자는 적지 마세요'];
+  $apv = trim($apv);   // 카드(C-45 현장 수납): 단말기 결제 뒤 승인번호만 적음 — 카드 번호는 받지도 저장하지도 않음
+  if ($how === 'card' && !preg_match('/^\d{6,12}$/', $apv)) return ['ok' => false, 'err' => '카드는 단말기 영수증의 승인번호(숫자 6~12자리)를 적으세요(카드 번호는 적지 않음)'];
+  if ($how !== 'card' && $apv !== '') return ['ok' => false, 'err' => '승인번호는 카드 결제일 때만 적습니다'];
   $at = $t->format('Y-m-d H:i'); $left = $due - $amt;
-  $p = ['date' => $date, 'amt' => $amt, 'how' => $how, 'bank' => mb_substr(trim($bank), 0, 20), 'last4' => $last4, 'who' => mb_substr(trim($who), 0, 40), 'memo' => mb_substr(trim($memo), 0, 60), 'at' => $at, 'left' => $left];
+  $p = ['date' => $date, 'amt' => $amt, 'how' => $how, 'bank' => mb_substr(trim($bank), 0, 20), 'last4' => $last4, 'who' => mb_substr(trim($who), 0, 40), 'memo' => mb_substr(trim($memo), 0, 60), 'at' => $at, 'left' => $left] + ($apv !== '' ? ['apv' => $apv] : []);
   $c['pays'] = array_merge($pays, [$p]);
-  $c['hist'][] = ['at' => $at, 'ev' => '입금 ' . number_format($amt) . '원(' . $date . ', ' . DEAL_PAY_HOW[$how] . ')' . ($left > 0 ? ' — 남은 돈 ' . number_format($left) . '원' : ' — 다 받음(정산 완료)')];
+  $c['hist'][] = ['at' => $at, 'ev' => '입금 ' . number_format($amt) . '원(' . $date . ', ' . DEAL_PAY_HOW[$how] . ($apv !== '' ? ' 승인 ' . $apv : '') . ')' . ($left > 0 ? ' — 남은 돈 ' . number_format($left) . '원' : ' — 다 받음(정산 완료)')];
   if ($left > 0) return ['ok' => true, 'done' => false] + $c;
   $from = max((string)$c['from'], $date); $moved = $from !== (string)$c['from'];
   $to = $moved ? (new DateTimeImmutable($from))->modify('+' . ((int)$c['days'] - 1) . ' days')->format('Y-m-d') : (string)$c['to'];
