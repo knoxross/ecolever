@@ -4,8 +4,9 @@
  *   node tools/ttuk-cm.js cm/에코레버-15초.json -o 완성폴더
  *        [--voice female|male|both]   목소리(기본: 악보의 voices, 없으면 both)
  *        [--append 영상.mp4]          만든 CM 을 이 영상 끝에 이어 붙인 파일도 만듦
- *        [--quick]                    Chatterbox 대신 Supertonic 3 로 바로 읽는 빠른 시험판
- *        [--takes 2]                  줄마다 Chatterbox 로 몇 번 만들어 박자에 가장 잘 맞는 것을 고를지
+ *        [--engine chatterbox]        (예전 방식) Chatterbox 로 말하듯 부르기. 기본은 C-41 Supertonic 3
+ *        [--quick]                    줄마다 한 번만 만드는 빠른 시험판(화면에 '시험판' 표시)
+ *        [--takes 2]                  줄마다 몇 번 만들어 박자·받아쓰기에 가장 잘 맞는 것을 고를지
  *        [--listen]                   faster-whisper 로 받아쓰기해 가사 일치율을 결과에 적음
  *        [--music-only]               반주만(MIDI + wav)
  *        [--ratio 9:16,1:1,16:9]      영상 비율(기본 9:16). 여럿 주면 비율마다 CM-여-1x1.mp4 처럼 따로 만듦
@@ -14,8 +15,9 @@
  *  1) 반주: 악보(코드·멜로디) → MIDI(반주.mid) → wav.
  *     FluidSynth 와 사운드폰트가 있으면 그것으로(환경변수 TTUK_FLUIDSYNTH, TTUK_SF2 또는 C:\Tools\fluidsynth, C:\Tools\sf),
  *     없으면 내장 합성기(tools/cm/synth.js, 녹음 소리 0)로. 어느 쪽으로 만들었는지 결과에 적음.
- *  2) 목소리: Chatterbox v4(이 PC, CPU)로 가사 한 줄씩 말하듯 부르게 만들고, 쉼표에서 나눠 정해 둔 박(hits)에 맞춰 놓음.
- *     여자 = Supertonic 3 F1, 남자 = M1 (모델에 들어 있는 preset voice style, C-38). 실존 인물·대표님 목소리는 쓰지 않음.
+ *  2) 목소리(정본 C-41, 대표님 귀 판정 12/19): 여 = Supertonic 3 F1 조정판(빠르기 0.92·쉼 0.35초·말끝 내림·숫자 한글),
+ *     남 = M1 기본(빠르기 1.0). 설정은 tools/cm/voice.js 한 곳. 가사 한 줄씩 만들고, 쉼표에서 나눠 정해 둔 박(hits)에 맞춰 놓음.
+ *     preset voice style(모델에 들어 있는 목소리)만 씀. 실존 인물·대표님 목소리는 쓰지 않음.
  *  3) 섞기: 목소리가 나올 때 반주를 낮추고(더킹), -14 LUFS 로 맞춤.
  *  4) 영상: 9:16 장면(사진·끝 로고 카드) + 가사 자막 + 'AI 목소리 · 실제 사람 아님' 표시(C-38) → CM-여.mp4 / CM-남.mp4
  *  5) --append: 원래 영상 크기에 맞춰 CM 을 끝에 붙임 → <영상이름>+CM-여.mp4
@@ -24,7 +26,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync, spawnSync } = require('child_process');
-const S = require('./cm/song.js'), Y = require('./cm/synth.js');
+const S = require('./cm/song.js'), Y = require('./cm/synth.js'), VC = require('./cm/voice.js');
 
 const run = (c, a, o) => execFileSync(c, a, Object.assign({ maxBuffer: 1 << 26 }, o));
 const ff = (a, o) => run('ffmpeg', ['-v', 'error', '-y', ...a], o);
@@ -53,6 +55,7 @@ function args(argv) {
     else if (a === '--append') o.append = argv[++i];
     else if (a === '--takes') o.takes = Math.max(1, Math.min(4, +argv[++i] || 1));
     else if (a === '--quick') o.quick = true;
+    else if (a === '--engine') o.engine = String(argv[++i] || '').toLowerCase();
     else if (a === '--listen') o.listen = true;
     else if (a === '--music-only') o.musicOnly = true;
     else if (a === '--ratio') o.ratios = argv[++i].split(',').map(s => s.trim()).filter(Boolean);
@@ -88,10 +91,10 @@ function makeMusic(song, P, dir) {
 const CB = {
   py: process.env.TTUK_CB_PY || 'C:/Tools/py311/venv-tts/Scripts/python.exe',
   hf: process.env.HF_HOME || 'C:/Tools/hf',
-  // 기준 음성: Supertonic 3 preset voice style F1·M1(모델 OpenRAIL-M, 정본 C-38). 윈도 내장 목소리(Heami)는 쓰지 않음(총괄 12/18).
-  st: { female: process.env.TTUK_ST_F || 'F1', male: process.env.TTUK_ST_M || 'M1' },
+  // 기준 음성: Supertonic 3 preset voice style(모델 OpenRAIL-M). 기본 F1·M1 = 정본 C-41. 윈도 내장 목소리(Heami)는 쓰지 않음(총괄 12/18).
+  st: { female: process.env.TTUK_ST_F || VC.DEFAULT.female, male: process.env.TTUK_ST_M || VC.DEFAULT.male },
 };
-const ST_PY = path.join(__dirname, 'cm', 'st3.py');
+const ST_PY = VC.ST_PY;
 function st3(voice, text, out, speed = 1.0) {
   run(CB.py, [ST_PY, voice, text, out, String(speed)]);
 }
@@ -105,31 +108,30 @@ function prompt(who, cache) {
 }
 const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);
 
-function ttsQuick(text, out, who) { // 빠른 시험판: Supertonic 3 로 바로 읽음(Chatterbox 를 거치지 않음)
-  const tmp = out + '.st.wav';
-  st3(CB.st[who], text, tmp, 1.05);
-  ff(['-i', tmp, '-ar', '24000', '-ac', '1', out]);
-  fs.unlinkSync(tmp);
+// 기본(C-41): Supertonic 3 로 바로 읽음. 여 F1 = 0.92·쉼 0.35초·말끝 내림·숫자 한글, 남 M1 = 기본 1.0 (tools/cm/voice.js)
+function ttsSt(text, out, who) {
+  VC.speak(CB.py, CB.st[who], text, out);
 }
+const isCB = o => o.engine === 'chatterbox';
 
-// 가사 줄 → 줄마다 후보 wav (이미 같은 글·같은 목소리로 만든 것은 다시 만들지 않음)
+// 가사 줄 → 줄마다 후보 wav (이미 같은 글·같은 목소리·같은 설정으로 만든 것은 다시 만들지 않음)
 function makeVoices(P, who, dir, o, log) {
   const vdir = path.join(dir, '목소리'); fs.mkdirSync(vdir, { recursive: true });
-  const pr = o.quick ? 'st-' + CB.st[who] : prompt(who, vdir);
+  const cb = isCB(o), pr = cb ? prompt(who, vdir) : 'st-' + CB.st[who] + JSON.stringify(VC.preset(CB.st[who]));
   const want = [], jobs = [];
   P.lines.forEach(l => {
     const takes = [];
     for (let k = 0; k < (o.quick ? 1 : o.takes); k++) {
-      const f = path.join(vdir, `${who}-L${l.i + 1}-${k + 1}-${hash((o.quick ? 'q' : 'cb') + l.say + pr + k)}.wav`);
+      const f = path.join(vdir, `${who}-L${l.i + 1}-${k + 1}-${hash((cb ? 'cb' : 'st41') + l.say + pr + k)}.wav`);
       takes.push(f);
       if (exists(f)) continue;
-      if (o.quick) ttsQuick(l.say, f, who);
+      if (!cb) ttsSt(l.say, f, who);
       else jobs.push({ prompt: pr, text: l.say, out: f, exaggeration: 0.6, cfg_weight: 0.4, temperature: 0.8, seed: 1234 + 101 * k + 7 * l.i });
     }
     want.push(takes);
   });
   if (jobs.length) {
-    if (!exists(CB.py)) throw new Error('Chatterbox 가 이 PC에 없음(' + CB.py + '). --quick 으로 시험판만 만들 수 있음');
+    if (!exists(CB.py)) throw new Error('Chatterbox 가 이 PC에 없음(' + CB.py + '). --engine 을 빼면 기본(Supertonic 3)으로 만듦');
     const busy = spawnSync('tasklist', ['/FI', 'IMAGENAME eq python.exe', '/V', '/FO', 'CSV'], { encoding: 'utf8' }).stdout || '';
     if (/python\.exe/i.test(busy) && !process.env.TTUK_CM_FORCE) throw new Error('다른 파이썬 작업(지마당 목소리 등)이 돌고 있음 → 겹치지 않게 나중에 다시. 꼭 지금이면 TTUK_CM_FORCE=1');
     const jf = path.join(vdir, `jobs-${who}.json`); fs.writeFileSync(jf, JSON.stringify(jobs, null, 1));
@@ -295,7 +297,7 @@ function lcs(a, b) { // 글자 단위 일치율(LCS)
 /* ---------------------------------------------------------------- 본체 */
 function main() {
   const o = args(process.argv.slice(2));
-  if (!o.spec || !o.out) { console.log('사용: node tools/ttuk-cm.js 악보.json -o 완성폴더 [--voice female|male|both] [--append 영상.mp4] [--quick] [--takes 2] [--listen] [--music-only] [--ratio 9:16,1:1,16:9]'); process.exit(2); }
+  if (!o.spec || !o.out) { console.log('사용: node tools/ttuk-cm.js 악보.json -o 완성폴더 [--voice female|male|both] [--append 영상.mp4] [--engine chatterbox] [--quick] [--takes 2] [--listen] [--music-only] [--ratio 9:16,1:1,16:9]'); process.exit(2); }
   const song = JSON.parse(fs.readFileSync(o.spec, 'utf8')), base = path.dirname(path.resolve(o.spec));
   const P = S.plan(song), bad = [...P.bad, ...S.lyricProblems(song)];
   if (bad.length) { console.error('악보 문제:\n - ' + bad.join('\n - ')); process.exit(1); }
@@ -327,7 +329,7 @@ function main() {
       lines.push({ text: l.text, say: l.say, at: +l.t.toFixed(2), raw: best.raw, tempo: best.worst.toFixed(2), take: path.basename(best.take), parts: best.pieces.map(p => p.at.toFixed(2)), heard: best.heard, match: best.match == null ? undefined : +best.match.toFixed(3) });
     });
     const audio = path.join(dir, `CM-${tag}.wav`); mix(M.wav, pieces, P.total, audio);
-    const V = { audio, lines, loud: loudness(audio), quick: !!o.quick };
+    const V = { audio, lines, loud: loudness(audio), quick: !!o.quick, engine: isCB(o) ? "Chatterbox(예전 방식)" : VC.preset(CB.st[w]).name };
     const label = (song.example ? '예시 · ' : '') + (o.quick ? '시험판 · ' : '') + AI_LABEL; // example: 가상 광고 예시(실제 가게 아님)
     V.ratios = {};
     for (const r of (o.ratios || ['9:16'])) { // 비율마다 따로 그림(작업 폴더도 따로)
@@ -341,7 +343,8 @@ function main() {
     R.voices[w] = V;
     log(`${tag}: ${mp4} (${V.videoSec}초, ${V.loud.lufs} LUFS)`);
   }
-  if (o.quick) R.warnings.push('--quick: Supertonic 3 로 바로 읽은 시험판(박자 맞춤 Chatterbox 판이 아님)');
+  if (o.quick) R.warnings.push('--quick: 줄마다 한 번만 만든 시험판');
+  if (isCB(o)) R.warnings.push('--engine chatterbox: 예전 방식. 정본 C-41 기본 목소리는 Supertonic 3(여 F1 조정판·남 M1 기본)');
   fs.writeFileSync(path.join(dir, '결과.json'), JSON.stringify(R, null, 2));
   log('결과: ' + path.join(dir, '결과.json') + (R.warnings.length ? '\n주의:\n - ' + R.warnings.join('\n - ') : ''));
 }

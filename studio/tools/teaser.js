@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync, spawnSync } = require('child_process');
 const { pickArt, artSvg } = require('./teaser/art.js');
-const S = require('./cm/song.js');
+const S = require('./cm/song.js'), VC = require('./cm/voice.js');
 const { similar } = require('./ttuk-cm.js');
 
 const LABEL = '예시 시안 · AI 목소리 · 실제 사람 아님';
@@ -140,8 +140,9 @@ function assFile(f, line, vEnd) {
 }
 
 /* ---------------------------------------------------------------- 목소리·받아쓰기 */
+// 목소리 설정은 tools/cm/voice.js(정본 C-41): F1 = 0.92·쉼 0.35초·말끝 내림·숫자 한글, M1 = 기본. speed 는 그 빠르기에 곱하는 값(1.0·0.95·1.05)
 function speak(voice, text, out, speed) {
-  run(PY, [path.join(__dirname, 'cm', 'st3.py'), voice, text, out, String(speed)], { env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) });
+  VC.speak(PY, voice, text, out, { scale: speed });
   // 앞뒤 무음 자르기
   const t = out.replace(/\.wav$/, '-t.wav');
   ff(['-i', out, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse', t]);
