@@ -407,6 +407,23 @@ function quote_in(array $g): array {
   return ['qty' => max(0, min(1000000, (int)($g['qty'] ?? 0))), 'color' => (int)($g['color'] ?? 1) === 2 ? 2 : 1, 'sides' => max(0, min(2, (int)($g['sides'] ?? 0))),
     'inks' => max(0, min(2, (int)($g['inks'] ?? 0))), 'places' => max(1, min(1000, (int)($g['places'] ?? 1))), 'pack' => eco_cut($g['pack'] ?? '', 30)];
 }
+// ---- 회신 장부 · 처리 시간(SLA) (총괄 12/19 매출 분석: 병목은 유입이 아니라 '관심 뒤 처리') ----
+const REP_KIND = ['관심', '보류', '거절'];
+const REP_IND = ['판매·유통·플랫폼', '공방·클래스·키트', '판촉물·인쇄', '복지관·공공·청소년', '협회·단체·재단', '기업', '학교·교육', '기타'];
+// 'YYYY-MM-DDTHH:MM' 또는 'YYYY-MM-DD HH:MM' → 'YYYY-MM-DD HH:MM' (아니면 '')
+function rep_dt($s): string { $s = str_replace('T', ' ', trim((string)$s)); return preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $s) && strtotime($s) ? $s : ''; }
+// 회신 = 답한 시각이 비어 있고 회신 온 뒤 24시간이 지나면 빨강(거절도 한 줄로 닫습니다).
+// 견적 후속 = 장부 단계 '견적' + 견적 보낸 날이 있고 입금 전인 것. 보낸 날 +3일 · +7일이 지났는데 후속 기록(quote-fu: 장부 번호 → f3·f7 날짜)이 없으면 빨강.
+function sla_state(array $L): array {
+  $now = time(); $today = date('Y-m-d'); $o = ['rLate' => 0, 'rWait' => 0, 'f3' => 0, 'f7' => 0];
+  foreach (eco_read_json('dm-replies') as $r) { if ((string)($r['ans'] ?? '') !== '') continue; $t = strtotime((string)($r['at'] ?? '')) ?: $now; if ($now - $t > 86400) $o['rLate']++; else $o['rWait']++; }
+  $FU = eco_read_json('quote-fu');
+  foreach ($L as $id => $x) { if (($x['stage'] ?? '') !== '견적' || (string)($x['sentq'] ?? '') === '' || (string)($x['paid'] ?? '') !== '') continue;
+    $s = (string)$x['sentq']; $fu = (array)($FU[$id] ?? []);
+    if ((string)($fu['f3'] ?? '') === '' && $today >= date('Y-m-d', strtotime($s . ' +3 day'))) $o['f3']++;
+    if ((string)($fu['f7'] ?? '') === '' && $today >= date('Y-m-d', strtotime($s . ' +7 day'))) $o['f7']++; }
+  return $o;
+}
 // 처리할 일 수(대시보드 빨간 점): 답 안 한 문의 + 보낼 견적 + 결과 볼 결정
 function todo_count(): int { static $n = null; if ($n === null) { $t = todo_items(eco_read_json('inq-status'), eco_read_json('ledger')); $n = array_sum(array_column($t, 1)); } return $n; }
 // 처리할 일 목록 [이름, 수, 주소, 버튼 글자, 설명] — 0건은 화면에서 숨김
@@ -422,7 +439,11 @@ function todo_items(array $S, array $L): array {
     $ans++; if ((string)($r['at'] ?? '') < $cut) $old++;
     $sentLog = false; foreach ((array)($cur['log'] ?? []) as $l) if (($l['st'] ?? '') === '견적 발송') $sentLog = true;
     if (!$sentLog && !isset($linked[$id])) $a++; }
+  $sl = sla_state($L);
   return [
+    ['회신 답 24시간 넘음', $sl['rLate'], '?f=ledger#rep', '답 적기', '메일 회신이 온 뒤 24시간 안에 답하지 않은 곳' . ($sl['rWait'] > 0 ? ' · 24시간 안 대기 ' . $sl['rWait'] : '')],
+    ['견적 3일 후속', $sl['f3'], '?f=ledger#fu', '후속 적기', '견적 보낸 뒤 3일이 지났는데 후속 기록이 없음'],
+    ['견적 7일 후속', $sl['f7'], '?f=ledger#fu', '후속 적기', '견적 보낸 뒤 7일이 지났는데 두 번째 후속 기록이 없음'],
     ['답 안 한 문의', $ans, '?f=inbox&st=' . rawurlencode('접수'), '답하기', $old > 0 ? '24시간 넘음 ' . $old . '건' : '24시간 안'],
     ['보낼 견적', $a + $b, '?f=ledger', '견적 보내기', '문의에 견적 안 보냄 ' . $a . ' · 장부 \'보냄\' 표시 없음 ' . $b],
     ['입금 확인 대기', $unpaid, '?f=ledger', '입금 확인', '주문 확정했지만 입금일이 비어 있음'],
@@ -515,14 +536,15 @@ function todo_box(array $S, array $L): string {
     $ans++; if ((string)($r['at'] ?? '') < $cut) $old++;
     $sentLog = false; foreach ((array)($cur['log'] ?? []) as $l) if (($l['st'] ?? '') === '견적 발송') $sentLog = true;
     if (!$sentLog && !isset($linked[$id])) $a++; }
-  $send = $a + $b;
+  $send = $a + $b; $sl = sla_state($L); $late = $sl['rLate'] + $sl['f3'] + $sl['f7'];
   $n = fn(int $v, string $u): string => '<b class="' . ($v > 0 ? 'tdr' : 'tdz') . '">' . $v . $u . '</b>';
   $due = 0;
-  return '<div class="todo' . ($ans + $send + dec_due() > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
+  return '<div class="todo' . ($ans + $send + dec_due() + $late > 0 ? ' hot' : '') . '"><b>오늘 할 일</b> '
+    . ($late > 0 ? '<a href="?f=ledger#rep">처리 시간 넘음 ' . $n($late, '건') . '</a> <span class="note">(회신 24시간 ' . $sl['rLate'] . ' · 견적 3일 ' . $sl['f3'] . ' · 7일 ' . $sl['f7'] . ')</span> · ' : '')
     . '<a href="?f=inbox&st=' . rawurlencode('접수') . '">답 안 한 문의 ' . $n($ans, '건') . '</a>' . ($old > 0 ? ' <span class="tdr">(24시간 넘음 ' . $old . ')</span>' : '')
     . ' · <a href="?f=ledger">보낼 견적 ' . $n($send, '건') . '</a> <span class="note">(① 문의에 견적 안 보냄 ' . $a . ' · ② 장부 견적 \'보냄\' 표시 없음 ' . $b . ')</span>'
     . (($due = dec_due()) > 0 ? ' · <a href="?f=decide">결과 볼 결정 ' . $n($due, '건') . '</a>' : '')
-    . ($ans + $send + $due === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
+    . ($ans + $send + $due + $late === 0 ? ' <span class="note">— 지금은 밀린 일이 없습니다.</span>' : '')
     . '<div class="note">답 안 한 문의 = 문의함 단계 \'접수\'. 보낼 견적 = ① 접수된 문의 중 견적 발송 기록도, 장부 견적도 없는 것 + ② 장부에 적은 견적 중 \'견적 보낸 날\'이 비어 있는 것. 견적을 보내면 장부에 보낸 날을 적고 문의 단계를 \'견적 발송\'으로 바꿔 주세요.</div></div>';
 }
 $M = isset($_SESSION['msg']) ? '<p class="msg">' . eco_h($_SESSION['msg']) . '</p>' : ''; unset($_SESSION['msg']);
@@ -678,6 +700,36 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (isset($D[$id])) { $D[$id]['res'] = eco_cut($_POST['res'] ?? '', 300); $D[$id]['verdict'] = in_array($_POST['verdict'] ?? '', DEC_VERDICT, true) ? (string)$_POST['verdict'] : '';
       $D[$id]['at'] = date('Y-m-d H:i'); eco_write_json('decisions', $D); sec_audit('dec_result', ['id' => $id, 'verdict' => $D[$id]['verdict']]); $_SESSION['msg'] = "결정 $id 결과를 저장했습니다."; }
     header('Location: admin.php?f=decide'); exit;
+  }
+  // 회신 장부(총괄 12/19): 업체·업종·DM 보낸 날·회신 시각·종류·우리가 답한 시각
+  if ($act === 'rep_save') {
+    $R = eco_read_json('dm-replies'); $id = (string)($_POST['id'] ?? '');
+    if ($id === '' || !isset($R[$id])) $id = 'R' . date('ymd-His') . '-' . bin2hex(random_bytes(2));
+    if (preg_match('/^R\d{6}-\d{6}-[0-9a-f]{4}$/', $id)) {
+      $R[$id] = ['co' => eco_cut($_POST['co'] ?? '', 80), 'ind' => in_array($_POST['ind'] ?? '', REP_IND, true) ? (string)$_POST['ind'] : '기타',
+        'sent' => led_date($_POST['sent'] ?? ''), 'at' => rep_dt($_POST['at'] ?? '') ?: date('Y-m-d H:i'), 'kind' => in_array($_POST['kind'] ?? '', REP_KIND, true) ? (string)$_POST['kind'] : '관심',
+        'ans' => rep_dt($_POST['ans'] ?? ''), 'lid' => preg_match('/^L\d{6}-\d{6}-[0-9a-f]{4}$/', (string)($_POST['lid'] ?? '')) ? (string)$_POST['lid'] : '', 'note' => eco_cut($_POST['note'] ?? '', 200), 'saved' => date('Y-m-d H:i')];
+      if ($R[$id]['co'] === '') { $_SESSION['msg'] = '업체 이름을 넣어 주세요.'; }
+      else { eco_write_json('dm-replies', $R); sec_audit('rep_save', ['id' => $id, 'kind' => $R[$id]['kind']]); $_SESSION['msg'] = "회신 $id 를 저장했습니다."; }
+    }
+    header('Location: admin.php?f=ledger#rep'); exit;
+  }
+  if ($act === 'rep_ans') {
+    $R = eco_read_json('dm-replies'); $id = (string)($_POST['id'] ?? '');
+    if (isset($R[$id])) { $R[$id]['ans'] = date('Y-m-d H:i'); eco_write_json('dm-replies', $R); sec_audit('rep_ans', ['id' => $id]); $_SESSION['msg'] = "회신 $id — 지금 답했다고 적었습니다."; }
+    header('Location: admin.php?f=ledger#rep'); exit;
+  }
+  if ($act === 'rep_del') {
+    $R = eco_read_json('dm-replies'); $id = (string)($_POST['id'] ?? '');
+    if (isset($R[$id]) && ($_POST['yes'] ?? '') === '1') { unset($R[$id]); eco_write_json('dm-replies', $R); sec_audit('rep_del', ['id' => $id]); $_SESSION['msg'] = "회신 $id 를 지웠습니다."; }
+    header('Location: admin.php?f=ledger#rep'); exit;
+  }
+  // 견적 후속 했음(3일·7일). 되돌리기는 같은 단추로(했음 → 비움)
+  if ($act === 'fu_done') {
+    $id = (string)($_POST['id'] ?? ''); $k = ($_POST['k'] ?? '') === 'f7' ? 'f7' : 'f3';
+    if (isset($L[$id])) { $FU = eco_read_json('quote-fu'); $cur = (string)($FU[$id][$k] ?? ''); $FU[$id][$k] = $cur === '' ? date('Y-m-d') : '';
+      eco_write_json('quote-fu', $FU); sec_audit('fu_done', ['id' => $id, 'k' => $k, 'on' => $cur === '' ? 1 : 0]); $_SESSION['msg'] = "장부 $id — " . ($k === 'f3' ? '3일' : '7일') . ' 후속을 ' . ($cur === '' ? '했음으로 적었습니다.' : '비웠습니다.'); }
+    header('Location: admin.php?f=ledger#fu'); exit;
   }
   if ($act === 'led_del') {
     $id = (string)($_POST['id'] ?? '');
@@ -1057,7 +1109,7 @@ if ($f === 'team') {
     . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
     . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
   $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
-  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움'];
+  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움', 'rep_save' => '회신 저장', 'rep_ans' => '회신 답함', 'rep_del' => '회신 지움', 'fu_done' => '견적 후속'];
   foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
@@ -1227,8 +1279,44 @@ if ($f === 'ledger') {
       . '<td class="note">견적 ' . ((string)($y['sentq'] ?? '') !== '' ? '보냄 ' . eco_h(substr((string)$y['sentq'], 5)) : (($y['stage'] ?? '') === '견적' ? '<b class="tdr">안 보냄</b>' : '-')) . '<br>입금 ' . eco_h(($y['paid'] ?? '') ?: '-') . '<br>출고 ' . eco_h(($y['shipped'] ?? '') ?: '-') . '<br>계산서 ' . (!empty($y['tax']) ? '발행' : '-') . '</td>'
       . '<td><a href="?f=ledger&e=' . eco_h(rawurlencode($id)) . '">고치기</a><form method="post" class="inl" style="margin-top:4px">' . hid() . '<input type="hidden" name="act" value="led_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 지우기 확인</label><button style="background:#9a3d10">지우기</button></form></td></tr>';
   }
+  // ---- 견적 후속(3일·7일) · 회신 장부 (총괄 12/19) ----
+  $now = time(); $today = date('Y-m-d'); $FU = eco_read_json('quote-fu');
+  $fuBtn = function (string $id, string $k, string $due, string $done) use ($today): string {
+    $st = $done !== '' ? '<span class="up">했음 ' . eco_h(substr($done, 5)) . '</span>' : ($today >= $due ? '<b class="tdr">넘음 (' . eco_h(substr($due, 5)) . ')</b>' : '<span class="note">' . eco_h(substr($due, 5)) . ' 예정</span>');
+    return $st . '<form method="post" class="inl" style="margin-top:4px">' . hid() . '<input type="hidden" name="act" value="fu_done"><input type="hidden" name="id" value="' . eco_h($id) . '"><input type="hidden" name="k" value="' . $k . '"><button class="sub">' . ($done !== '' ? '비우기' : '후속 했음') . '</button></form>'; };
+  $fuRows = '';
+  foreach ($L as $id => $y) { if (($y['stage'] ?? '') !== '견적' || (string)($y['sentq'] ?? '') === '' || (string)($y['paid'] ?? '') !== '') continue; $s = (string)$y['sentq']; $fu = (array)($FU[$id] ?? []);
+    $fuRows .= '<tr><td class="dk"><b>' . eco_h($y['company'] ?? '') . '</b> <span class="note">' . eco_h($id) . '</span></td><td data-l="견적 보낸 날">' . eco_h($s) . ' <span class="note">(' . (int)floor(($now - strtotime($s)) / 86400) . '일 전)</span></td>'
+      . '<td data-l="3일 후속">' . $fuBtn((string)$id, 'f3', date('Y-m-d', strtotime($s . ' +3 day')), (string)($fu['f3'] ?? '')) . '</td><td data-l="7일 후속">' . $fuBtn((string)$id, 'f7', date('Y-m-d', strtotime($s . ' +7 day')), (string)($fu['f7'] ?? '')) . '</td></tr>'; }
+  $fuSec = '<h2 id="fu">견적 후속 (보낸 뒤 3일 · 7일)</h2><div class="wrap lab"><table><tr><th>업체</th><th>견적 보낸 날</th><th>3일 후속</th><th>7일 후속</th></tr>' . ($fuRows ?: '<tr><td colspan="4">후속할 견적이 없습니다(단계 \'견적\' + 견적 보낸 날 있음 + 입금 전인 것만 나옵니다).</td></tr>') . '</table></div>'
+    . '<p class="note">견적 보낸 날을 장부에 적어야 여기에 나옵니다. 날이 지나도 후속 기록이 없으면 대시보드 \'처리할 일\'에 빨갛게 뜹니다. 주문 확정·입금·취소가 되면 빠집니다.</p>';
+  $R = eco_read_json('dm-replies'); uasort($R, fn($a, $b) => strcmp((string)($b['at'] ?? ''), (string)($a['at'] ?? '')));
+  $re = isset($_GET['r'], $R[$_GET['r']]) ? (string)$_GET['r'] : ''; $z = $re !== '' ? $R[$re] : ['kind' => '관심', 'ind' => '기타', 'at' => date('Y-m-d H:i')];
+  $opt = fn(array $all, string $cur): string => implode('', array_map(fn($o) => '<option' . ($o === $cur ? ' selected' : '') . '>' . eco_h($o) . '</option>', $all));
+  $repForm = '<form method="post" class="inl" style="background:#fff;border:1px solid var(--l);border-radius:10px;padding:10px">' . hid() . '<input type="hidden" name="act" value="rep_save"><input type="hidden" name="id" value="' . eco_h($re) . '">'
+    . '<label>업체 <input name="co" value="' . eco_h($z['co'] ?? '') . '" required maxlength="80"></label><label>업종 <select name="ind">' . $opt(REP_IND, (string)($z['ind'] ?? '기타')) . '</select></label>'
+    . '<label>DM 보낸 날 <input type="date" name="sent" value="' . eco_h($z['sent'] ?? '') . '"></label><label>회신 온 시각 <input type="datetime-local" name="at" value="' . eco_h(str_replace(' ', 'T', (string)($z['at'] ?? ''))) . '"></label>'
+    . '<label>회신 종류 <select name="kind">' . $opt(REP_KIND, (string)($z['kind'] ?? '관심')) . '</select></label><label>우리가 답한 시각 <input type="datetime-local" name="ans" value="' . eco_h(str_replace(' ', 'T', (string)($z['ans'] ?? ''))) . '"></label>'
+    . '<label>장부 번호 <input name="lid" value="' . eco_h($z['lid'] ?? '') . '" placeholder="L…(견적 했으면)" maxlength="24" style="width:170px"></label><label>메모(거절 사유는 그대로) <input name="note" value="' . eco_h($z['note'] ?? '') . '" maxlength="200"></label>'
+    . '<button>' . ($re !== '' ? '고쳐 저장' : '회신 넣기') . '</button>' . ($re !== '' ? ' <a href="?f=ledger#rep">새로 쓰기</a>' : '') . '</form>';
+  $repRows = ''; $byK = array_fill_keys(REP_KIND, 0); $byI = [];
+  foreach ($R as $id => $r) { $byK[(string)($r['kind'] ?? '관심')] = ($byK[(string)($r['kind'] ?? '관심')] ?? 0) + 1; $byI[(string)($r['ind'] ?? '기타')] = ($byI[(string)($r['ind'] ?? '기타')] ?? 0) + 1;
+    $t = strtotime((string)($r['at'] ?? '')) ?: $now; $ans = (string)($r['ans'] ?? '');
+    if ($ans !== '') { $h = max(0, (int)round(((strtotime($ans) ?: $t) - $t) / 3600)); $st = '<span class="' . ($h <= 24 ? 'up' : 'tdr') . '">답함 ' . eco_h(substr($ans, 5)) . ' · ' . $h . '시간 만에</span>'; }
+    else { $h = (int)floor(($now - $t) / 3600); $st = $h >= 24 ? '<b class="tdr">답 안 함 · ' . $h . '시간 지남</b>' : '<span class="note">답 대기 · ' . $h . '시간 지남(' . (24 - $h) . '시간 남음)</span>'; }
+    $repRows .= '<tr><td class="dk"><b>' . eco_h($r['co'] ?? '') . '</b> <span class="note">' . eco_h($r['ind'] ?? '') . '</span></td><td data-l="종류"><span class="badge">' . eco_h($r['kind'] ?? '') . '</span></td>'
+      . '<td data-l="DM 보낸 날">' . eco_h(($r['sent'] ?? '') ?: '-') . '</td><td data-l="회신 온 시각">' . eco_h($r['at'] ?? '') . '</td><td data-l="답">' . $st . '</td><td data-l="메모">' . eco_h($r['note'] ?? '') . (($r['lid'] ?? '') !== '' ? ' <a href="?f=ledger&e=' . eco_h(rawurlencode((string)$r['lid'])) . '">' . eco_h($r['lid']) . '</a>' : '') . '</td>'
+      . '<td>' . ($ans === '' ? '<form method="post" class="inl">' . hid() . '<input type="hidden" name="act" value="rep_ans"><input type="hidden" name="id" value="' . eco_h($id) . '"><button>지금 답함</button></form> ' : '') . '<a href="?f=ledger&r=' . eco_h(rawurlencode((string)$id)) . '#rep">고치기</a>'
+      . '<form method="post" class="inl" style="margin-top:4px">' . hid() . '<input type="hidden" name="act" value="rep_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 지우기 확인</label><button style="background:#9a3d10">지우기</button></form></td></tr>'; }
+  arsort($byI); $sum = '';
+  foreach ($byK as $k => $n) $sum .= '<span class="badge">' . eco_h($k) . ' ' . $n . '</span> '; $sum .= '<span class="note">· 업종: </span>';
+  foreach ($byI as $k => $n) $sum .= '<span class="badge">' . eco_h($k) . ' ' . $n . '</span> ';
+  $repSec = '<h2 id="rep">회신 장부 (메일 DM에 온 답)</h2>' . $repForm . '<p>' . ($R ? $sum : '') . '</p><div class="wrap lab"><table><tr><th>업체 · 업종</th><th>종류</th><th>DM 보낸 날</th><th>회신 온 시각</th><th>우리 답</th><th>메모 · 장부</th><th></th></tr>' . ($repRows ?: '<tr><td colspan="7">아직 없음 — 메일로 온 답을 여기에 적으면 24시간 안 답을 셉니다.</td></tr>') . '</table></div>'
+    . '<p class="note">처리 시간 기준(SLA): 회신 온 뒤 24시간 안에 답(거절도 고맙다는 한 줄로 닫음) · 견적 보낸 뒤 3일·7일 후속. 넘으면 대시보드 \'처리할 일\'에 빨강. 거절은 메모에 그 문장을 그대로 적어 두면 같은 반론이 쌓이는지 볼 수 있습니다.</p>';
   $tabsL = nav_tabs('ledger');
-  page('장부', '<h1>에코레버 관리</h1>' . $tabsL . $M . '<h2>' . ($edit !== '' ? '장부 고치기' : '새 견적·주문') . '</h2>' . $form
+  $cssL = '<style>.up{color:#2f6b3d;font-weight:700}button.sub{background:#fff;color:var(--g);border:1px solid var(--g);padding:4px 10px;font-size:13px}'
+    . '@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
+  page('장부', $cssL . '<h1>에코레버 관리</h1>' . $tabsL . $M . $fuSec . $repSec . '<h2>' . ($edit !== '' ? '장부 고치기' : '새 견적·주문') . '</h2>' . $form
     . '<h2>월 합계</h2><div class="wrap"><table><tr><th>월</th><th>견적(작성일 기준, 취소 제외)</th><th>입금 건수</th><th>매출 공급가(입금일 기준)</th><th>부가세</th></tr>' . ($mrows ?: '<tr><td colspan="5">아직 없음</td></tr>') . '</table></div>'
     . '<h2>장부 <a class="note" href="?f=ledger&csv=1">CSV 내려받기</a></h2><div class="wrap"><table><tr><th>번호</th><th>업체</th><th>단계</th><th>품목</th><th>공급가(배송 포함)</th><th>합계</th><th>입금·출고·계산서</th><th></th></tr>' . ($rows ?: '<tr><td colspan="8">아직 없음 — 첫 매출 기록이 여기에 남습니다.</td></tr>') . '</table></div>');
 }
