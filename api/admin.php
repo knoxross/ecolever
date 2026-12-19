@@ -154,7 +154,21 @@ if (empty($_SESSION['ok'])) {
 
 // ---- 여기부터 로그인한 사람만 ----
 $S = eco_read_json('inq-status');                 // {문의 id: {st, note, at, log:[...]}}
-$DM = eco_read_json('dm') + ['sent' => 0, 'form' => 0, 'reply' => 0, 'quote' => 0, 'order' => 0, 'at' => ''];
+// 자동 파기(C-43 기본 12줄 7번 · 처리방침 '상담(처리) 완료 후 1년이 지나면 삭제'): 문의함 단계 '종료'로 바뀐 지 365일 지난 문의를 지움.
+// 하루 한 번, 로그인한 관리 화면을 처음 열 때. 감사 로그에는 지운 건수만(내용·연락처 0). 장부(세금 관련 보존)는 지우지 않음.
+function inq_purge(array &$S): int {
+  $ids = array_flip(inq_purge_due($S, time(), PURGE_DAYS)); if (!$ids) return 0;
+  $pf = eco_dir() . '/inquiry.jsonl.php'; $fh = @fopen($pf, 'c+'); if (!$fh) return 0;
+  flock($fh, LOCK_EX); $keep = []; $n = 0;
+  foreach (explode("\n", (string)stream_get_contents($fh)) as $l) { if ($l === '' || strncmp($l, '<?php', 5) === 0) continue; $j = json_decode($l, true); if (is_array($j) && isset($ids[(string)($j['id'] ?? '')])) { $n++; continue; } $keep[] = $l; }
+  if ($n) { ftruncate($fh, 0); rewind($fh); fwrite($fh, ECO_GUARD . ($keep ? implode("\n", $keep) . "\n" : '')); fflush($fh); }
+  flock($fh, LOCK_UN); fclose($fh);
+  foreach (array_keys($ids) as $id) unset($S[$id]);
+  eco_write_json('inq-status', $S); sec_audit('inq_purge', ['n' => $n, 'days' => PURGE_DAYS]);
+  return $n;
+}
+if ((string)(eco_read_json('purge-last')['day'] ?? '') !== date('Y-m-d')) { $purged = inq_purge($S); eco_write_json('purge-last', ['day' => date('Y-m-d'), 'n' => $purged]); }
+$DM =eco_read_json('dm') + ['sent' => 0, 'form' => 0, 'reply' => 0, 'quote' => 0, 'order' => 0, 'at' => ''];
 // 문의가 어디서 왔는지 다섯 갈래로 묶습니다(메일 utm · 유튜브 · 지마당 카드 · 검색 · 직접/기타)
 function inq_src(array $r): string {
   $u = strtolower((string)($r['src'] ?? '')); $ref = strtolower((string)($r['ref'] ?? ''));
@@ -1165,7 +1179,7 @@ if ($f === 'team') {
     . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
     . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
   $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
-  $EVN = ['view' => '연락처 화면 열람', 'export' => '내보내기', 'login_ok' => '로그인','logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움', 'rep_save' => '회신 저장', 'rep_ans' => '회신 답함', 'rep_del' => '회신 지움', 'fu_done' => '견적 후속'];
+  $EVN = ['view' => '연락처 화면 열람', 'inq_purge' => '문의 자동 파기', 'export' => '내보내기', 'login_ok' => '로그인','logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장', 'post_save' => '게시 기록 저장', 'post_del' => '게시 기록 지움', 'rep_save' => '회신 저장', 'rep_ans' => '회신 답함', 'rep_del' => '회신 지움', 'fu_done' => '견적 후속'];
   foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
@@ -1616,5 +1630,5 @@ foreach ($R as $r) {
 $filt = '<form method="get" class="inl"><input type="hidden" name="f" value="inbox"><input name="q" value="' . eco_h($q) . '" placeholder="회사·담당자·연락처 검색"><select name="st"><option value="">모든 단계</option>';
 foreach (STEPS as $s) $filt .= '<option' . ($only === $s ? ' selected' : '') . '>' . eco_h($s) . '</option>';
 $filt .= '</select><button>찾기</button> <a class="pill sub" href="?f=inbox&csv=1">CSV 내려받기</a></form>';
-page('문의함', $H . $filt . '<p class="note">' . count($R) . '건 · 개인정보: 처리 완료 후 1년이 지나면 지웁니다. 단계: ' . eco_h(implode(' → ', STEPS)) . '</p>'
+page('문의함', $H . $filt . '<p class="note">' . count($R) . '건 · 개인정보: 처리 완료(종료 단계) 후 1년이 지나면 자동으로 지웁니다' . (($w = count(inq_purge_due($S, time() + PURGE_WARN * 86400, PURGE_DAYS))) ? ' · <b class="tdr">7일 안에 지울 문의 ' . $w . '건</b>' : '') . '. 단계: ' . eco_h(implode(' → ', STEPS)) . '</p>'
   . '<div class="wrap"><table><tr><th style="width:140px">번호</th><th>문의</th><th style="width:330px">진행 단계 · 메모</th></tr>' . ($rows ?: '<tr><td colspan="3">해당하는 문의가 없습니다.</td></tr>') . '</table></div>');

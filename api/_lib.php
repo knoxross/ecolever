@@ -147,3 +147,11 @@ function eco_mail_send_raw(string $subject, string $text, string $replyTo = '', 
 }
 // 예전 이름(문의 알림에서 씀): 성공 여부만 돌려줌
 function eco_mail(string $subject, string $text, string $replyTo = ''): bool { return eco_mail_send($subject, $text, $replyTo) === 'ok'; }
+
+// 자동 파기 대상(C-43 기본 12줄 7번, admin.php inq_purge): 문의함 단계 '종료'로 바뀐 때(at)가 days 일 넘게 지난 문의 id. 검사: tools/check_purge.php
+const PURGE_DAYS = 365, PURGE_WARN = 7;
+function inq_purge_due(array $S, int $now, int $days): array {   // 지울(또는 곧 지울) 문의 id
+  $out = [];
+  foreach ($S as $id => $x) { if ((string)($x['st'] ?? '') !== '종료') continue; $t = strtotime((string)($x['at'] ?? '')); if ($t !== false && $t <= $now - $days * 86400) $out[] = (string)$id; }
+  return $out;
+}

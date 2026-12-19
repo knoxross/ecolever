@@ -1,0 +1,13 @@
+# 문의 자동 파기 검사(C-43 기본 12줄 7번): 처리 완료 1년 규칙·처리방침 문구·감사 로그(건수만)
+name: purge-check
+on:
+  pull_request:
+    paths: ['api/_lib.php', 'api/admin.php', 'index.html', 'tools/check_purge.php', '.github/workflows/purge-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: php tools/check_purge.php
