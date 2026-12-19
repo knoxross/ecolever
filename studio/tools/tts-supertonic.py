@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# C-41: sid 미확인, F1·M1 확인 전 쓰지 말 것 (기본 목소리 C-41 은 tools/cm/voice.js — 여 F1 조정판·남 M1 기본, 총괄 12/19)
 """영상뚝딱 — AI 목소리 기본 엔진: Supertonic 3 한국어(sherpa-onnx, MIT 코드·OpenRAIL-M 모델, 상업 사용 가능)
 
   사용: python3 tools/tts-supertonic.py 대사.json 영상.mp4 -o 완성.mp4 [--sample 폴더]
