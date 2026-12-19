@@ -10,13 +10,36 @@ session_name('ECOADM');
 session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Strict', 'path' => '/api/']);
 session_start();
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'");
+// 글꼴은 사이트와 같은 Pretendard(jsdelivr). 스크립트는 여전히 막음 — 그래프는 SVG, 메뉴는 체크박스로 엽니다.
+header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'");
 header('X-Robots-Tag: noindex, nofollow');
 
 $dir = eco_dir();
 eco_digest_maybe();   // 아침 요약(07시 이후 하루 한 번)
 const STEPS = ['접수', '견적 발송', '주문 확정', '출고', '세금계산서', '종료'];
-const TABS = ['today' => '오늘', 'inbox' => '문의함', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'team' => '역할·계정', 'guide' => '안내', 'mail' => '메일 설정'];
+const TABS = ['dash' => '대시보드', 'today' => '오늘(자세히)', 'inbox' => '문의함', 'quote' => '견적 만들기', 'ledger' => '견적·주문 장부', 'visits' => '방문 리포트', 'decide' => '결정 기록', 'team' => '역할·계정', 'guide' => '안내', 'mail' => '메일 설정', 'pw' => '비밀번호 바꾸기'];
+// 메뉴 5묶음(관리 화면 = 대시보드 기준, 총괄 12/19). 기존 화면 주소(?f=…)는 그대로 두고 묶기만 합니다. 묶음 안 화면은 탭.
+const GROUPS = [
+  'dash' => ['🏠', '대시보드', ['dash', 'today']],
+  'sales' => ['💰', '영업·매출', ['inbox', 'quote', 'ledger']],
+  'content' => ['📰', '콘텐츠', ['decide']],
+  'growth' => ['📈', '독자·성장', ['visits']],
+  'set' => ['⚙️', '설정', ['pw', 'mail', 'team', 'guide']],
+];
+function nav_group(string $f): string { foreach (GROUPS as $g => [, , $fs]) if (in_array($f, $fs, true)) return $g; return 'dash'; }
+
+// ---- 에코레버 자기 비밀번호(12/19 대표님 "비밀번호 변경 기능") ----
+// 처음에는 저장된 값이 없고 지금처럼 지마당 관리 비밀번호로 들어갑니다. [설정 → 비밀번호 바꾸기]로 한 번 바꾸면
+// 그때부터 에코레버는 여기 저장한 password_hash 로만 확인하고(지마당 비밀번호는 그대로), 버전 값이 올라가 다른 로그인은 모두 끊깁니다.
+// 값은 data/admin-pw.json.php(저장소에 없음)에만 있습니다.
+function adm_pw(): array { $p = eco_read_json('admin-pw'); return (is_string($p['hash'] ?? null) && $p['hash'] !== '') ? $p : []; }
+function adm_pw_len(string $s): int { return (int)preg_match_all('/./su', $s); }
+// 틀린 횟수(로그인·비밀번호 바꾸기 같은 규칙): 같은 곳 15분 5번, 전체 15분 30번이면 15분 잠금
+function adm_lock_file(string $id): string { return eco_dir() . '/lock-' . substr(hash('sha256', $id), 0, 16) . '.php'; }
+function adm_lock_cnt(string $f): int { if (!is_file($f) || filemtime($f) < time() - 900) return 0; return (int)preg_replace('/^<\?php.*?\?>\n/s', '', (string)file_get_contents($f)); }
+function adm_lock_mine(): string { return adm_lock_file('ip' . ($_SERVER['REMOTE_ADDR'] ?? '0')); }
+function adm_locked(): bool { return adm_lock_cnt(adm_lock_mine()) >= 5 || adm_lock_cnt(adm_lock_file('all')) >= 30; }
+function adm_lock_fail(): void { foreach ([adm_lock_mine(), adm_lock_file('all')] as $lf) @file_put_contents($lf, ECO_GUARD . (adm_lock_cnt($lf) + 1), LOCK_EX); sleep(1); }
 
 function tok(): string { if (empty($_SESSION['t'])) $_SESSION['t'] = bin2hex(random_bytes(16)); return $_SESSION['t']; }
 function chk(): void { if (!hash_equals($_SESSION['t'] ?? '', (string)($_POST['t'] ?? ''))) { http_response_code(400); exit('잘못된 요청입니다(보안 토큰). 화면을 새로 고친 뒤 다시 해 주세요.'); } }
@@ -33,25 +56,38 @@ function dl_begin(string $type, string $file, bool $bom): void {
 function csv_put($o, array $r): void { fputcsv($o, array_map('csv_safe', $r), ',', '"', ''); }
 function page(string $title, string $body): void {
   echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . eco_h($title) . ' · 에코레버 관리</title>'
-    . '<style>:root{--g:#2f5d3a;--l:#d9e1da;--bg:#f4f6f1;--t:#1d2a20;--m:#5b665e}*{box-sizing:border-box}body{font-family:Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;margin:0;background:var(--bg);color:var(--t)}'
-    . 'main{max-width:1080px;margin:0 auto;padding:16px}h1{color:var(--g);font-size:22px;margin:4px 0 8px}h2{font-size:17px;margin:22px 0 8px}'
-    . '.tabs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px}.tabs a{font-weight:700;color:var(--g);text-decoration:none}.tabs a.on{text-decoration:underline}'
+    . '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">'
+    . '<style>:root{--g:#2f5d3a;--gd:#1f3d27;--l:#d9e1da;--bg:#f4f6f1;--t:#1d2a20;--m:#5b665e;--r:#b3261e;--sh:0 1px 3px rgba(29,42,32,.08)}*{box-sizing:border-box}body{font-family:Pretendard,sans-serif;font-variant-numeric:tabular-nums;margin:0;background:var(--bg);color:var(--t)}'
+    . 'main{max-width:1440px;margin:0 0 0 240px;padding:24px 48px 48px}h1{color:var(--g);font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:24px 0 8px}h3{font-size:15px;margin:16px 0 8px}'
+    . '.tabs{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}.tabs a{font-weight:700;color:var(--g);text-decoration:none}'
+    // 왼쪽 고정 5묶음 · 묶음 안 탭(밑줄 대신 버튼) · 휴대폰 위 메뉴 버튼
+    . '.side{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--gd);padding:24px 12px;display:flex;flex-direction:column;gap:4px;z-index:20;overflow-y:auto}'
+    . '.side .brand{color:#fff;font-weight:800;letter-spacing:3px;font-size:18px;padding:0 12px 24px}.side .brand small{display:block;letter-spacing:0;font-weight:400;font-size:12px;opacity:.75;margin-top:4px}'
+    . '.side a{display:flex;align-items:center;gap:12px;color:#e8efe9;text-decoration:none;font-weight:600;padding:12px;border-radius:8px}.side a:hover{background:rgba(255,255,255,.08)}.side a.on{background:var(--g);color:#fff}.side .ic{width:24px;text-align:center}'
+    . '.side .out{margin-top:auto;opacity:.8}.dot{margin-left:auto;background:var(--r);color:#fff;font-size:12px;font-weight:700;min-width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}'
+    . '.gtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.gtabs a{padding:8px 16px;border-radius:99px;background:#fff;border:1px solid var(--l);color:var(--g);font-weight:700;text-decoration:none;font-size:14px}.gtabs a.on{background:var(--g);border-color:var(--g);color:#fff}'
+    . '.mnu-t{position:absolute;opacity:0;pointer-events:none}.topbar{display:none}'
+    . '@media(max-width:900px){main{margin:0;padding:16px 16px 48px}.side{display:none;width:auto;right:0;bottom:auto;top:56px;padding:12px;box-shadow:var(--sh)}.mnu-t:checked~.side{display:flex}'
+    . '.topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:21;background:var(--gd);color:#fff;margin:-16px -16px 16px;padding:12px 16px;height:56px}.mnu-b{background:rgba(255,255,255,.12);padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}.topbar .dot{margin-left:0}main:not(.solo)>h1{display:none}}'
     . 'table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}td,th{border:1px solid var(--l);padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef3ec}'
     . '.wrap{overflow-x:auto}input,select,button,textarea{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid #c9d3cb;max-width:100%}button{background:var(--g);color:#fff;border:0;cursor:pointer}'
     . '.note{color:var(--m);font-size:13px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.card{background:#fff;border:1px solid var(--l);border-radius:10px;padding:10px 12px}'
     . '.card .v{font-size:26px;font-weight:800;color:var(--g)}.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:#eef3ec;font-size:12px}.new{background:#fde8d8;color:#9a3d10}'
     . 'form.inl{display:flex;flex-wrap:wrap;gap:4px}.todo{background:#fff;border:2px solid var(--l);border-radius:10px;padding:8px 12px;margin:0 0 10px}.todo.hot{border-color:#b3261e}.todo a{text-decoration:none;color:inherit;white-space:nowrap}.tdr{color:#b3261e}.tdz{color:var(--g)}.warn{background:#fde8d8;border:1px solid #e8a77f;color:#7a2e08;padding:8px 10px;border-radius:8px;margin:8px 0}.deal{background:#fff;border:2px solid var(--g);border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px}'
-    . '@media(max-width:600px){.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr:first-child{display:none}.wrap tr{background:#fff;border:1px solid var(--l);border-radius:10px;margin:0 0 8px;padding:4px}.wrap td{border:0;padding:4px 6px}}.msg{background:#fff;border:1px solid var(--g);padding:8px 10px;border-radius:8px}</style></head><body><main>' . $body . '</main></body></html>';
+    . '@media(max-width:600px){.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr:first-child{display:none}.wrap tr{background:#fff;border:1px solid var(--l);border-radius:10px;margin:0 0 8px;padding:4px}.wrap td{border:0;padding:4px 6px}}.msg{background:#fff;border:1px solid var(--g);padding:8px 12px;border-radius:8px}.card{box-shadow:var(--sh)}a.pill{display:inline-block;white-space:nowrap;padding:8px 12px;border:1px solid var(--g);border-radius:99px;color:var(--g);font-weight:700;text-decoration:none;font-size:13px;background:#fff}a.pill:hover{background:var(--g);color:#fff}a.pill.sub{border-color:var(--l);color:var(--m)}.acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}main.solo{padding:48px 16px;max-width:560px}</style></head><body><main' . (strpos($body, 'class="side"') === false ? ' class="solo"' : '') . '>' . $body . '</main></body></html>';
   exit;
 }
 
-// 에코레버는 자기 비밀번호를 두지 않습니다. 지마당 관리 비밀번호 하나로 두 곳에 들어갑니다(대표님 지시 2026-11-26 밤).
-// 처음 설정 화면이 없으므로, 주소가 먼저 알려져도 관리자 자리를 차지할 수 없습니다.
+// 처음에는 지마당 관리 비밀번호 하나로 두 곳에 들어갑니다(대표님 지시 2026-11-26 밤). 12/19부터 들어온 뒤
+// [설정 → 비밀번호 바꾸기]로 에코레버만 따로 바꿀 수 있습니다. 처음 설정 화면은 없으므로(로그인한 사람만 바꿈),
+// 주소가 먼저 알려져도 관리자 자리를 차지할 수 없습니다.
 
 if (isset($_GET['out'])) { sec_audit('logout'); $_SESSION = []; session_destroy(); header('Location: admin.php'); exit; }
 
 // 30분 동안 아무것도 안 하면 자동 로그아웃
 if (!empty($_SESSION['ok']) && time() - (int)($_SESSION['seen'] ?? 0) > IDLE_LIMIT) { sec_audit('idle_logout'); $_SESSION = []; session_regenerate_id(true); }
+// 비밀번호를 바꾸면 버전 값이 올라가고, 그 전에 들어온 다른 로그인은 여기서 모두 끊깁니다.
+if (!empty($_SESSION['ok']) && (int)($_SESSION['pwver'] ?? 0) !== (int)(adm_pw()['ver'] ?? 0)) { sec_audit('pw_ver_logout'); $_SESSION = []; session_regenerate_id(true); }
 if (!empty($_SESSION['ok'])) $_SESSION['seen'] = time();
 
 // ---- 로그인: 비밀번호를 지마당 허브가 확인·서명 → 여기서 고정 공개키로 검증 ----
@@ -62,10 +98,11 @@ if (empty($_SESSION['ok'])) {
   $mine = $lk('ip' . ($_SERVER['REMOTE_ADDR'] ?? '0')); $all = $lk('all');
   $fail = function () use ($mine, $all, $cnt): void { foreach ([$mine, $all] as $lf) @file_put_contents($lf, ECO_GUARD . ($cnt($lf) + 1), LOCK_EX); sleep(1); };
   $nonceNew = function (string $k): string { return $_SESSION[$k] = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '='); };
-  $pwForm = function (string $msg = '') use ($nonceNew): string {
+  $own = adm_pw();
+  $pwForm = function (string $msg = '') use ($nonceNew, $own): string {
     $nonceNew('pw_nonce');
     return '<h1>에코레버 관리</h1>' . ($msg !== '' ? '<p class="msg">' . eco_h($msg) . '</p>' : '')
-      . '<p class="note">지마당 관리 비밀번호로 들어갑니다(두 곳이 같은 비밀번호).</p><form method="post">' . hid()
+      . '<p class="note">' . ($own ? '에코레버 관리 비밀번호로 들어갑니다.' : '지마당 관리 비밀번호로 들어갑니다(두 곳이 같은 비밀번호). 들어간 뒤 [설정 → 비밀번호 바꾸기]에서 에코레버만 따로 바꿀 수 있습니다.') . '</p><form method="post">' . hid()
       . '<input type="hidden" name="act" value="pw"><input type="password" name="p" placeholder="관리 비밀번호" required autofocus autocomplete="current-password"> <button>들어가기</button></form>';
   };
   $otpForm = function (string $msg = '') use ($nonceNew): string {
@@ -75,7 +112,7 @@ if (empty($_SESSION['ok'])) {
       . '<input type="hidden" name="act" value="otp"><input name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="6자리" required autofocus autocomplete="one-time-code" style="width:120px;letter-spacing:4px"> <button>들어가기</button></form><p class="note"><a href="admin.php?out=1">처음부터 다시</a></p>';
   };
   $hubDown = ['no_pub', 'hub_down', 'hub_bad', 'hub_no_key', 'kid', 'hub_unreachable'];
-  $enter = function () use ($mine): void { @unlink($mine); session_regenerate_id(true); unset($_SESSION['pw_ok'], $_SESSION['pw_nonce'], $_SESSION['otp_nonce']); $_SESSION['ok'] = 1; $_SESSION['seen'] = time(); $_SESSION['t'] = bin2hex(random_bytes(16)); sec_audit('login_ok');
+  $enter = function () use ($mine, $own): void { @unlink($mine); session_regenerate_id(true); unset($_SESSION['pw_ok'], $_SESSION['pw_nonce'], $_SESSION['otp_nonce']); $_SESSION['ok'] = 1; $_SESSION['seen'] = time(); $_SESSION['pwver'] = (int)($own['ver'] ?? 0); $_SESSION['t'] = bin2hex(random_bytes(16)); sec_audit('login_ok');
     // 원자료(12/7): 관리 화면에 로그인한 브라우저는 '직원'으로 빼고 수만 셈(_ev.php EV_STAFF_COOKIE). 값은 '1'뿐, 로그인 정보 아님.
     setcookie('eco_staff', '1', ['expires' => time() + 400 * 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'httponly' => true, 'samesite' => 'Lax']);
     header('Location: admin.php'); exit; };
@@ -85,7 +122,9 @@ if (empty($_SESSION['ok'])) {
     $act = (string)($_POST['act'] ?? 'pw');
     if ($act === 'pw') {
       $nonce = (string)($_SESSION['pw_nonce'] ?? ''); unset($_SESSION['pw_nonce']);     // 한 번 쓰면 버림
-      [$ok, $why] = $nonce === '' ? [false, 'no_nonce'] : pw_remote_verify((string)($_POST['p'] ?? ''), $nonce);
+      // 에코레버 비밀번호를 따로 바꾼 뒤에는 여기 저장한 값으로만 확인(지마당 허브에 묻지 않음). 바꾸기 전에는 지금처럼 지마당 허브.
+      if ($own) [$ok, $why] = $nonce === '' ? [false, 'no_nonce'] : (password_verify((string)($_POST['p'] ?? ''), (string)$own['hash']) ? [true, ''] : [false, 'local']);
+      else [$ok, $why] = $nonce === '' ? [false, 'no_nonce'] : pw_remote_verify((string)($_POST['p'] ?? ''), $nonce);
       if ($ok) {
         sec_audit('pw_ok');
         if (!ADMIN_2FA) $enter();
@@ -148,7 +187,7 @@ function gm_inq_box(array $rows): string {
     . '<p class="note">지마당에서 온 문의 = 문의서 utm_source=gmadang 이거나 처음 들어온 사이트가 gmadang.com 인 문의. 시험·내부 문의(관리 화면 로그인 브라우저·?qa=1 브라우저·회사 이름에 \'시험\'·\'테스트\')는 뺌' . ($g['skip'] ? ' — 이번에 뺀 것 ' . (int)$g['skip'] . '건' : '') . '. 숫자만 보여 줍니다.</p>';
 }
 $L = eco_read_json('ledger');                     // {장부 id: {...}} 견적·주문 장부
-$f = in_array($_GET['f'] ?? 'today', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'today') : 'today';
+$f = in_array($_GET['f'] ?? 'dash', array_keys(TABS), true) ? (string)($_GET['f'] ?? 'dash') : 'dash';
 const COLORS = ['1칼라', '2칼라'];
 // 정해진 색상 단가는 없습니다(대표님 12/15 "단가는 수량에 따라 결정"). 장부에 주문마다 수량에 맞는 단가를 입력합니다. 코드에 가격 숫자 0.
 // 방문 집계 읽기(api/pv.php 가 쌓은 것)
@@ -339,9 +378,44 @@ const ROLES = [
   '보기' => ['오늘·방문 리포트', '바꿀 수 없음'],
 ];
 const TEAM_STATE = ['예정', '일함', '쉼', '끝남'];
+// 왼쪽 고정 메뉴(5묶음) + 묶음 안 화면 탭. 휴대폰에서는 맨 위 [☰ 메뉴] 버튼으로 엽니다(CSP가 스크립트를 막으므로 체크박스로 열고 닫음).
 function nav_tabs(string $on): string {
-  $o = ''; foreach (TABS as $k => $v) $o .= '<a href="?f=' . $k . '"' . ($k === $on ? ' class="on"' : '') . '>' . $v . '</a>';
-  return '<p class="tabs">' . $o . '<a href="?out=1">나가기</a></p>' . mail_alert();
+  $g = nav_group($on); $todo = todo_count();
+  $side = '';
+  foreach (GROUPS as $k => [$ic, $name, $fs]) $side .= '<a href="?f=' . $fs[0] . '"' . ($k === $g ? ' class="on"' : '') . '><span class="ic">' . $ic . '</span>' . $name
+    . ($k === 'dash' && $todo > 0 ? '<span class="dot" title="처리할 일">' . $todo . '</span>' : '') . '</a>';
+  $tabs = ''; foreach (GROUPS[$g][2] as $k) $tabs .= '<a href="?f=' . $k . '"' . ($k === $on ? ' class="on"' : '') . '>' . TABS[$k] . '</a>';
+  return '<input type="checkbox" id="mnu" class="mnu-t"><div class="topbar"><label for="mnu" class="mnu-b">☰ 메뉴</label><b>' . GROUPS[$g][1] . '</b>' . ($todo > 0 ? '<span class="dot">' . $todo . '</span>' : '') . '</div>'
+    . '<nav class="side"><div class="brand">ECOLEVER<small>관리 화면</small></div>' . $side . '<a href="?out=1" class="out"><span class="ic">↩</span>나가기</a></nav>'
+    . (count(GROUPS[$g][2]) > 1 ? '<div class="gtabs">' . $tabs . '</div>' : '') . mail_alert();
+}
+// 견적 입력 정리(화면·저장 둘 다 같은 함수): 수량·가방 1|2·인쇄 면·색 수·납품지 수·납품 묶음
+function quote_in(array $g): array {
+  return ['qty' => max(0, min(1000000, (int)($g['qty'] ?? 0))), 'color' => (int)($g['color'] ?? 1) === 2 ? 2 : 1, 'sides' => max(0, min(2, (int)($g['sides'] ?? 0))),
+    'inks' => max(0, min(2, (int)($g['inks'] ?? 0))), 'places' => max(1, min(1000, (int)($g['places'] ?? 1))), 'pack' => eco_cut($g['pack'] ?? '', 30)];
+}
+// 처리할 일 수(대시보드 빨간 점): 답 안 한 문의 + 보낼 견적 + 결과 볼 결정
+function todo_count(): int { static $n = null; if ($n === null) { $t = todo_items(eco_read_json('inq-status'), eco_read_json('ledger')); $n = array_sum(array_column($t, 1)); } return $n; }
+// 처리할 일 목록 [이름, 수, 주소, 버튼 글자, 설명] — 0건은 화면에서 숨김
+function todo_items(array $S, array $L): array {
+  $linked = []; $b = 0; $unpaid = 0; $ship = 0;
+  foreach ($L as $x) { if (($x['stage'] ?? '') === '취소') continue; $i = (string)($x['inq'] ?? ''); if ($i !== '') $linked[$i] = 1;
+    if (($x['stage'] ?? '') === '견적' && (string)($x['sentq'] ?? '') === '') $b++;
+    if (($x['stage'] ?? '') === '주문 확정' && (string)($x['paid'] ?? '') === '') $unpaid++;
+    if (($x['stage'] ?? '') === '주문 확정' && (string)($x['paid'] ?? '') !== '' && (string)($x['shipped'] ?? '') === '') $ship++; }
+  $ans = 0; $a = 0; $old = 0; $cut = date('Y-m-d H:i:s', time() - 86400);
+  foreach (eco_rows('inquiry') as $r) { $id = (string)($r['id'] ?? ''); $cur = $S[$id] ?? [];
+    if ((string)($cur['st'] ?? '접수') !== '접수') continue;
+    $ans++; if ((string)($r['at'] ?? '') < $cut) $old++;
+    $sentLog = false; foreach ((array)($cur['log'] ?? []) as $l) if (($l['st'] ?? '') === '견적 발송') $sentLog = true;
+    if (!$sentLog && !isset($linked[$id])) $a++; }
+  return [
+    ['답 안 한 문의', $ans, '?f=inbox&st=' . rawurlencode('접수'), '답하기', $old > 0 ? '24시간 넘음 ' . $old . '건' : '24시간 안'],
+    ['보낼 견적', $a + $b, '?f=ledger', '견적 보내기', '문의에 견적 안 보냄 ' . $a . ' · 장부 \'보냄\' 표시 없음 ' . $b],
+    ['입금 확인 대기', $unpaid, '?f=ledger', '입금 확인', '주문 확정했지만 입금일이 비어 있음'],
+    ['출고할 주문', $ship, '?f=ledger', '출고 적기', '입금됐지만 출고일이 비어 있음'],
+    ['결과 볼 결정', dec_due(), '?f=decide', '결과 적기', '결과 볼 날이 지난 결정'],
+  ];
 }
 // ---- 메일 경고(12/3 총괄 "들어가자마자 놓친 문의가 보여야"): 메일 설정 꺼짐 / 마지막 메일 실패 / 확인 안 한 문의 ----
 function mail_alert(): string {
@@ -433,6 +507,44 @@ $M = isset($_SESSION['msg']) ? '<p class="msg">' . eco_h($_SESSION['msg']) . '</
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   chk(); $act = (string)($_POST['act'] ?? '');
+  // 비밀번호 바꾸기: 지금 비밀번호 확인 → 새 비밀번호 두 번(12자 이상) → password_hash 저장 · 버전 +1(다른 로그인 모두 끊김)
+  if ($act === 'pw_change') {
+    $back = function (string $m): void { $_SESSION['msg'] = $m; header('Location: admin.php?f=pw'); exit; };
+    if (adm_locked()) { sec_audit('locked', ['where' => 'pw_change']); $back('여러 번 틀려 15분 동안 잠겼습니다. 잠시 후 다시 해 주세요.'); }
+    $cur = (string)($_POST['cur'] ?? ''); $n1 = (string)($_POST['n1'] ?? ''); $n2 = (string)($_POST['n2'] ?? '');
+    $own = adm_pw(); $nonce = (string)($_SESSION['pwc_nonce'] ?? ''); unset($_SESSION['pwc_nonce']);
+    if ($own) [$ok, $why] = password_verify($cur, (string)$own['hash']) ? [true, ''] : [false, 'local'];
+    else [$ok, $why] = $nonce === '' ? [false, 'no_nonce'] : pw_remote_verify($cur, $nonce);
+    if (!$ok) {
+      sec_audit('pw_change_fail', ['why' => $why]);
+      if (in_array($why, ['no_pub', 'hub_down', 'hub_bad', 'hub_no_key', 'kid', 'hub_unreachable'], true)) $back('지금은 지금 비밀번호를 확인할 수 없습니다(' . $why . '). 잠시 후 다시 해 주세요.');
+      adm_lock_fail(); $back('지금 비밀번호가 맞지 않습니다.');
+    }
+    if (adm_pw_len($n1) < 12) $back('새 비밀번호는 12자 이상이어야 합니다.');
+    if (strlen($n1) > 200) $back('새 비밀번호가 너무 깁니다(200바이트까지).');
+    if (!hash_equals($n1, $n2)) $back('새 비밀번호 두 칸이 서로 다릅니다.');
+    if (hash_equals($cur, $n1)) $back('지금 비밀번호와 다른 비밀번호를 넣어 주세요.');
+    $ver = (int)($own['ver'] ?? 0) + 1;
+    eco_write_json('admin-pw', ['hash' => password_hash($n1, PASSWORD_DEFAULT), 'ver' => $ver, 'at' => date('Y-m-d H:i:s')]);
+    @unlink(adm_lock_mine()); session_regenerate_id(true); $_SESSION['pwver'] = $ver; $_SESSION['t'] = bin2hex(random_bytes(16));
+    sec_audit('pw_change', ['ver' => $ver, 'from' => $own ? 'local' : 'gmadang']);
+    $back('비밀번호를 바꿨습니다. 다른 곳에 열려 있던 로그인은 모두 끊겼습니다. 다음부터 에코레버는 새 비밀번호로 들어갑니다(지마당 비밀번호는 그대로).');
+  }
+  // 견적 만들기 → 장부에 '견적'으로 넣기(공통 엔진 E-44 eco_deal_quote 로 다시 계산해서 저장, 화면 값은 믿지 않음)
+  if ($act === 'quote_save') {
+    require_once __DIR__ . '/_deal_eco.php';
+    $in = quote_in($_POST); $q = eco_deal_quote($in);
+    $co = eco_cut($_POST['company'] ?? '', 80); $inq = eco_cut($_POST['inq'] ?? '', 24);
+    if (!($q['ok'] ?? false)) { $_SESSION['msg'] = '견적을 내지 못했습니다: ' . (string)($q['err'] ?? ''); header('Location: admin.php?f=quote&' . http_build_query($in + ['inq' => $inq, 'co' => $co])); exit; }
+    if ($co === '') { $_SESSION['msg'] = '업체 이름을 넣어 주세요.'; header('Location: admin.php?f=quote&' . http_build_query($in + ['inq' => $inq])); exit; }
+    $id = 'L' . date('ymd-His') . '-' . bin2hex(random_bytes(2)); $qty = (int)$in['qty'];
+    $L[$id] = ['made' => date('Y-m-d'), 'company' => $co, 'inq' => $inq, 'color' => $in['color'] === 2 ? '2칼라' : '1칼라', 'qty' => $qty,
+      'unit' => $qty > 0 ? intdiv((int)$q['supply'], $qty) : 0, 'supply' => (int)$q['supply'], 'ship' => 0, 'vat' => (int)$q['vat'], 'total' => (int)$q['total'],
+      'stage' => '견적', 'sentq' => '', 'paid' => '', 'shipped' => '', 'tax' => false, 'note' => '견적 만들기(유효 ' . $q['until'] . '까지 · ' . substr((string)$q['hash'], 0, 8) . ')', 'at' => date('Y-m-d H:i')];
+    eco_write_json('ledger', $L); sec_audit('quote_save', ['id' => $id, 'inq' => $inq]);
+    $_SESSION['msg'] = "장부에 견적 $id 를 넣었습니다. 보낸 뒤 '견적 보낸 날'을 적어 주세요.";
+    header('Location: admin.php?f=ledger&e=' . rawurlencode($id)); exit;
+  }
   if ($act === 'stage') {
     $id = (string)($_POST['id'] ?? '');
     if (preg_match('/^Q\d{6}-\d{6}-[0-9a-f]{4}$/', $id)) {
@@ -901,7 +1013,7 @@ if ($f === 'team') {
     . '<label class="w">메모 <input name="note" maxlength="120" value="' . $v('note') . '" placeholder="맡은 일, 담당 고객 등(비밀번호·주민번호는 적지 않음)"></label>'
     . '<button>' . ($e !== '' && isset($T[$e]) ? '고쳐 저장' : '사람 더하기') . '</button>' . ($e !== '' ? ' <a href="?f=team">새로 쓰기</a>' : '') . '</form>';
   $au = array_slice(eco_rows('audit'), 0, 40); $at = '';
-  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험'];
+  $EVN = ['login_ok' => '로그인', 'logout' => '나가기', 'idle_logout' => '자동 나가기', 'pw_fail' => '비밀번호 틀림', 'locked' => '잠김', 'dec_save' => '결정 저장', 'dec_result' => '결정 결과', 'team_save' => '사람 저장', 'inq_delete' => '문의 지움', 'mail_conf_save' => '메일 설정 저장', 'mail_test' => '메일 시험', 'pw_change' => '비밀번호 바꿈', 'pw_change_fail' => '비밀번호 바꾸기 실패', 'pw_ver_logout' => '비밀번호 바뀌어 나가짐', 'quote_save' => '견적 만들기 저장'];
   foreach ($au as $a) { $ex = $a; unset($ex['at'], $ex['ev'], $ex['ip']); $at .= '<tr><td class="dk">' . eco_h(substr((string)($a['at'] ?? ''), 5, 11)) . '</td><td data-l="한 일">' . eco_h($EVN[$a['ev'] ?? ''] ?? (string)($a['ev'] ?? '')) . '</td><td data-l="자세히">' . eco_h(implode(' · ', array_map(fn($k, $v) => $k . ' ' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($ex), $ex))) . '</td></tr>'; }
   $css = '<style>form.dec{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px}form.dec label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--m)}form.dec label.w{flex:1 1 100%}form.dec label.w input{width:100%}form.dec button{align-self:flex-end}'
     . '.steps{background:#fff;border:1px solid var(--l);border-radius:10px;padding:12px 12px 12px 30px;margin:0}.steps li{margin:0 0 6px}@media(max-width:600px){.lab td[data-l]{display:block;padding:6px}.lab td[data-l]::before{content:attr(data-l);display:block;color:var(--m);font-size:12px;margin:0 0 6px}.lab td.dk{font-weight:700;border-bottom:1px solid var(--l)!important}}</style>';
@@ -1054,6 +1166,53 @@ if ($f === 'mail') {
 $R = eco_rows('inquiry');
 $stOf = fn(array $r): string => (string)($S[$r['id'] ?? '']['st'] ?? '접수');
 
+// ---- 견적 만들기(문의 줄의 [견적 만들기] → 공통 엔진 E-44). 값은 data/eco-quote-rates 에서만 읽고, 코드에 숫자 0 ----
+if ($f === 'quote') {
+  require_once __DIR__ . '/_deal_eco.php';
+  $inq = eco_cut($_GET['inq'] ?? '', 24); $r0 = []; foreach ($R as $r) if ((string)($r['id'] ?? '') === $inq) $r0 = $r;
+  $g = $_GET; if ($r0 && !isset($g['qty'])) { $g['qty'] = (string)(int)($r0['qty'] ?? 0); $g['color'] = strpos((string)($r0['lineup'] ?? ''), '2') !== false ? '2' : '1'; }
+  $in = quote_in($g); $co = eco_cut($_GET['co'] ?? ($r0['company'] ?? ''), 80); $go = isset($_GET['qty']) || $r0;
+  $sel = fn(string $k, array $o): string => implode('', array_map(fn($v, $l) => '<option value="' . eco_h((string)$v) . '"' . ((string)$in[$k] === (string)$v ? ' selected' : '') . '>' . eco_h($l) . '</option>', array_keys($o), $o));
+  $packs = ['' => '없음']; foreach ((array)(eco_quote_rates()['pack'] ?? []) as $k => $_) $packs[(string)$k] = (string)$k;
+  $form = '<form method="get" class="qf"><input type="hidden" name="f" value="quote"><input type="hidden" name="inq" value="' . eco_h($inq) . '">'
+    . '<label>업체 <input name="co" maxlength="80" value="' . eco_h($co) . '" required></label><label>수량 <input type="number" name="qty" min="1" value="' . ((int)$in['qty'] ?: '') . '" required></label>'
+    . '<label>가방 <select name="color">' . $sel('color', [1 => '1칼라', 2 => '2칼라']) . '</select></label><label>인쇄 면 <select name="sides">' . $sel('sides', [0 => '인쇄 없음', 1 => '한 면', 2 => '양면']) . '</select></label>'
+    . '<label>인쇄 색 수 <select name="inks">' . $sel('inks', [0 => '0', 1 => '1도', 2 => '2도']) . '</select></label><label>납품지 수 <input type="number" name="places" min="1" value="' . (int)$in['places'] . '"></label>'
+    . '<label>납품 묶음 <select name="pack">' . $sel('pack', $packs) . '</select></label><button>계산</button></form>';
+  $out = '';
+  if ($go) {
+    $q = eco_deal_quote($in);
+    if (!($q['ok'] ?? false)) $out = '<p class="warn">견적을 내지 않습니다: ' . eco_h((string)($q['err'] ?? '')) . '</p>';
+    else {
+      $rows = ''; foreach ($q['lines'] as $l) $rows .= '<tr><td>' . eco_h((string)$l[0]) . '</td><td data-l="수량" style="text-align:right">' . number_format((int)$l[1]) . '</td><td data-l="단가" style="text-align:right">' . number_format((int)$l[2]) . '</td><td data-l="금액" style="text-align:right">' . number_format((int)$l[3]) . '</td></tr>';
+      $out = '<div class="wrap"><table><tr><th>품목</th><th>수량</th><th>단가</th><th>금액</th></tr>' . $rows
+        . '<tr><td colspan="3">공급가</td><td style="text-align:right"><b>' . number_format((int)$q['supply']) . '</b></td></tr><tr><td colspan="3">부가세</td><td style="text-align:right">' . number_format((int)$q['vat']) . '</td></tr>'
+        . '<tr><td colspan="3"><b>합계</b></td><td style="text-align:right"><b>' . number_format((int)$q['total']) . '원</b></td></tr></table></div>'
+        . '<p class="note">' . eco_h((string)($q['note'] ?? '')) . ' · 유효 ' . eco_h((string)$q['until']) . '까지 · 엔진 ' . eco_h((string)$q['ver']) . ' · 지문 ' . eco_h(substr((string)$q['hash'], 0, 12)) . '</p>'
+        . '<details class="more"><summary>계산 근거(관리 화면 전용, 밖으로 보내지 않음)</summary><ul>' . implode('', array_map(fn($b) => '<li>' . eco_h((string)$b) . '</li>', (array)$q['basis'])) . '</ul></details>'
+        . '<form method="post" class="inl" style="margin-top:12px">' . hid() . '<input type="hidden" name="act" value="quote_save"><input type="hidden" name="inq" value="' . eco_h($inq) . '"><input type="hidden" name="company" value="' . eco_h($co) . '">'
+        . implode('', array_map(fn($k) => '<input type="hidden" name="' . $k . '" value="' . eco_h((string)$in[$k]) . '">', array_keys($in))) . '<button>장부에 견적으로 넣기</button></form>';
+    }
+  }
+  page('견적 만들기', '<style>.qf{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--l);border-radius:12px;padding:16px;box-shadow:var(--sh);margin:0 0 16px}.qf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--m)}.qf input[type=number]{width:110px}.more{background:#fff;border:1px solid var(--l);border-radius:12px;padding:12px 16px;margin:12px 0}.more summary{cursor:pointer;font-weight:700}</style>'
+    . '<h1>에코레버 관리</h1>' . nav_tabs('quote') . $M
+    . ($r0 ? '<p class="note">문의 ' . eco_h($inq) . ' · ' . eco_h((string)($r0['company'] ?? '')) . ' · ' . eco_h((string)($r0['lineup'] ?? '')) . ' ' . eco_h((string)($r0['qty'] ?? '')) . '개 · ' . eco_h((string)($r0['print'] ?? '')) . '</p>' : '<p class="note">문의함의 [견적 만들기]를 누르면 수량·가방이 채워집니다. 여기서 바로 써도 됩니다.</p>')
+    . $form . $out . '<p class="note">계산은 공통 견적 엔진(E-44)이 합니다: 원가 하한 아래·줄 합계가 공급가와 다르면 견적을 내지 않습니다. 값 표는 서버의 비공개 파일에서만 읽습니다.</p>');
+}
+
+// ---- 비밀번호 바꾸기 ----
+if ($f === 'pw') {
+  $own = adm_pw(); $_SESSION['pwc_nonce'] = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+  page('비밀번호 바꾸기', '<style>.pwf{display:flex;flex-direction:column;gap:12px;max-width:420px;background:#fff;border:1px solid var(--l);border-radius:12px;padding:16px;box-shadow:var(--sh)}.pwf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--m)}.pwf button{align-self:flex-start}</style>'
+    . '<h1>에코레버 관리</h1>' . nav_tabs('pw') . $M
+    . '<p>' . ($own ? '지금은 <b>에코레버 비밀번호</b>로 들어옵니다(마지막으로 바꾼 때 ' . eco_h(substr((string)($own['at'] ?? ''), 0, 16)) . ').' : '지금은 <b>지마당 관리 비밀번호</b>로 들어옵니다(두 곳이 같은 비밀번호). 여기서 바꾸면 그때부터 에코레버만 새 비밀번호를 쓰고, 지마당 비밀번호는 그대로입니다.') . '</p>'
+    . '<form method="post" class="pwf" autocomplete="off">' . hid() . '<input type="hidden" name="act" value="pw_change">'
+    . '<label>지금 비밀번호 <input type="password" name="cur" required autocomplete="current-password"></label>'
+    . '<label>새 비밀번호 (12자 이상) <input type="password" name="n1" required minlength="12" autocomplete="new-password"></label>'
+    . '<label>새 비밀번호 한 번 더 <input type="password" name="n2" required minlength="12" autocomplete="new-password"></label><button>바꾸기</button></form>'
+    . '<p class="note">바꾸면 이 브라우저만 로그인이 남고, 다른 휴대폰·PC에 열려 있던 로그인은 모두 끊깁니다. 틀린 횟수는 로그인과 같은 규칙으로 셉니다(15분 5번이면 잠금). 비밀번호는 채팅·메일·메모에 적지 마세요.</p>');
+}
+
 // ---- CSV (문의함) ----
 if ($f === 'inbox' && isset($_GET['csv'])) {
   dl_begin('text/csv; charset=utf-8', 'ecolever-inquiries-' . date('Ymd') . '.csv', true); $o = fopen('php://output', 'w');
@@ -1065,6 +1224,87 @@ if ($f === 'inbox' && isset($_GET['csv'])) {
 
 $tabs = nav_tabs($f);
 $H = '<h1>에코레버 관리</h1>' . $tabs . $M;
+
+// ---- 대시보드(첫 화면, 12/19): 큰 숫자 4개 → 처리할 일 → 거래 흐름 → 30일 흐름 → 자세히(접어 둠) ----
+if ($f === 'dash') {
+  $Rx = array_values(array_filter($R, fn($r) => !inq_is_test($r)));                 // 시험·내부 문의 뺌
+  $Lx = array_filter($L, fn($x) => ($x['stage'] ?? '') !== '취소' && !preg_match('/시험|테스트|test/iu', (string)($x['company'] ?? '')));
+  $m0 = date('Y-m'); $m1 = date('Y-m', strtotime(date('Y-m-01') . ' -1 month')); $today = date('Y-m-d');
+  $paidSum = function (string $m) use ($Lx): int { $s = 0; foreach ($Lx as $x) if (substr((string)($x['paid'] ?? ''), 0, 7) === $m) $s += (int)($x['supply'] ?? 0) + (int)($x['ship'] ?? 0); return $s; };
+  $won = fn(int $v): string => number_format($v) . '원';
+  $cmp = function (float $now, float $was, string $what) { if ($was <= 0) return ['', $now > 0 ? '지난달 ' . $what . ' 없음' : '지난달과 같음(0)'];
+    $p = (int)round(($now - $was) * 100 / $was); return [$p >= 0 ? 'up' : 'dn', ($p >= 0 ? '▲ ' : '▼ ') . abs($p) . '% ' . $what . '보다']; };
+  // ① 이번 달 매출(입금, 공급가)
+  $s0 = $paidSum($m0); $s1 = $paidSum($m1); [$c1, $t1] = $cmp($s0, $s1, '지난달');
+  // ② 진행 중 거래 = 견적·주문 확정 중 아직 입금 전(취소 제외). 비교는 이번 달 새로 만든 견적 금액 vs 지난달
+  $open = 0; $openN = 0; $mk = [$m0 => 0, $m1 => 0];
+  foreach ($Lx as $x) { if ((string)($x['paid'] ?? '') === '') { $open += (int)($x['total'] ?? 0); $openN++; } $mm = substr((string)($x['made'] ?? ''), 0, 7); if (isset($mk[$mm])) $mk[$mm] += (int)($x['total'] ?? 0); }
+  [$c2, $t2] = $cmp($mk[$m0], $mk[$m1], '새 견적 금액 지난달');
+  // ③ 오늘 방문(사람) vs 지난달 하루 평균
+  $tv = (int)pv_day($today)['uv']; $lastDays = (int)date('t', strtotime($m1 . '-01')); $lv = 0; for ($i = 1; $i <= $lastDays; $i++) $lv += (int)pv_day($m1 . '-' . sprintf('%02d', $i))['uv'];
+  [$c3, $t3] = $cmp($tv, $lv / max(1, $lastDays), '지난달 하루 평균');
+  // ④ 처리할 일
+  $TD = todo_items($S, $L); $todoN = array_sum(array_column($TD, 1));
+  $big = function (string $l, string $v, string $cls, string $sub, bool $red = false): string {
+    return '<div class="kpi"><div class="kl">' . eco_h($l) . '</div><div class="kv' . ($red ? ' red' : '') . '">' . eco_h($v) . '</div><div class="ks ' . $cls . '">' . eco_h($sub) . '</div></div>'; };
+  $kpi = '<div class="kpis">' . $big('이번 달 매출(입금)', $won($s0), $c1, $t1) . $big('진행 중 거래 금액', $won($open), $c2, $openN . '건 · ' . $t2)
+    . $big('오늘 방문(사람)', $tv . '명', $c3, $t3) . $big('처리할 일', $todoN . '건', $todoN > 0 ? 'dn' : '', $todoN > 0 ? '아래 버튼에서 바로 처리' : '밀린 일 없음', $todoN > 0) . '</div>';
+  // 처리할 일 버튼(0건은 숨김)
+  $tl = ''; foreach ($TD as [$n, $c, $u, $b, $d]) if ($c > 0) $tl .= '<div class="ti"><span class="rd"></span><div class="tt">' . eco_h($n) . ' <b>' . $c . '건</b><div class="note">' . eco_h($d) . '</div></div><a class="pill" href="' . eco_h($u) . '">' . eco_h($b) . '</a></div>';
+  $todoBox = '<section class="panel"><h2>처리할 일</h2>' . ($tl ?: '<p class="note">지금은 밀린 일이 없습니다.</p>') . '<p class="note">0건인 항목은 숨깁니다.</p></section>';
+  // 거래 흐름(최근 90일): 문의 → 견적 → 계약 → 입금·제작·납품 → 연장
+  $from = date('Y-m-d', strtotime('-89 day'));
+  $q90 = array_filter($Rx, fn($r) => substr((string)($r['at'] ?? ''), 0, 10) >= $from);
+  $L90 = array_filter($Lx, fn($x) => (string)($x['made'] ?? '') >= $from);
+  $sumT = fn(array $a): int => array_sum(array_map(fn($x) => (int)($x['total'] ?? 0), $a));
+  $qt = array_filter($L90, fn($x) => (string)($x['sentq'] ?? '') !== '' || in_array($x['stage'] ?? '', ['견적', '주문 확정'], true));
+  $ct = array_filter($L90, fn($x) => ($x['stage'] ?? '') === '주문 확정');
+  $pd = array_filter($ct, fn($x) => (string)($x['paid'] ?? '') !== ''); $dl = array_filter($pd, fn($x) => (string)($x['shipped'] ?? '') !== '');
+  $byCo = []; foreach ($Lx as $x) if (($x['stage'] ?? '') === '주문 확정') $byCo[(string)($x['company'] ?? '')][] = $x;
+  $rn = []; foreach ($byCo as $xs) if (count($xs) > 1) { usort($xs, fn($a, $b) => strcmp((string)$a['made'], (string)$b['made'])); foreach (array_slice($xs, 1) as $x) if ((string)$x['made'] >= $from) $rn[] = $x; }
+  $FN = [['문의', count($q90), null, '건'], ['견적', count($qt), $sumT($qt), '건'], ['계약', count($ct), $sumT($ct), '건'], ['입금·제작·납품', count($pd), $sumT($pd), '건 · 납품 ' . count($dl)], ['연장(다시 주문)', count($rn), $sumT($rn), '건']];
+  $drop = -1; $worst = 2.0; for ($i = 1; $i < count($FN); $i++) { $r = $FN[$i - 1][1] > 0 ? $FN[$i][1] / $FN[$i - 1][1] : 1.0; if ($FN[$i - 1][1] > 0 && $r < $worst) { $worst = $r; $drop = $i; } }
+  $top = max(1, $FN[0][1]); $fl = '';
+  foreach ($FN as $i => [$n, $c, $a, $u]) { $w = max(2, (int)round($c * 100 / $top)); $pc = $i > 0 && $FN[$i - 1][1] > 0 ? round($c * 100 / $FN[$i - 1][1]) . '%' : '';
+    $fl .= '<div class="fr' . ($i === $drop ? ' drop' : '') . '"><div class="fn">' . eco_h($n) . '</div><div class="fb"><i style="width:' . $w . '%"></i></div><div class="fv"><b>' . $c . $u . '</b>'
+      . '<span class="note">' . ($a !== null ? $won($a) : '금액 없음') . ($pc !== '' ? ' · 앞 단계의 ' . $pc . ($i === $drop ? ' ▼' : '') : '') . '</span></div></div>'; }
+  $funnel = '<section class="panel"><h2>거래 흐름 · 최근 90일</h2>' . $fl . '<p class="note">빨간 줄 = 가장 많이 빠지는 단계' . ($drop > 0 ? '(' . $FN[$drop - 1][0] . ' → ' . $FN[$drop][0] . ')' : '') . '. 금액은 장부 합계(부가세 포함), 연장 = 같은 업체가 다시 주문한 것.</p></section>';
+  // 30일 흐름(SVG 선 그래프 3개)
+  $days = []; for ($i = 29; $i >= 0; $i--) $days[] = date('Y-m-d', strtotime("-$i day"));
+  $V = []; $Q = array_fill_keys($days, 0); $SL = array_fill_keys($days, 0);
+  foreach ($days as $d) $V[$d] = (int)pv_day($d)['uv'];
+  foreach ($Rx as $r) { $k = substr((string)($r['at'] ?? ''), 0, 10); if (isset($Q[$k])) $Q[$k]++; }
+  foreach ($Lx as $x) { $k = (string)($x['paid'] ?? ''); if (isset($SL[$k])) $SL[$k] += (int)($x['supply'] ?? 0) + (int)($x['ship'] ?? 0); }
+  $spark = function (array $v, string $col): string { $mx = max(1, max($v)); $n = count($v) - 1; $p = [];
+    foreach (array_values($v) as $i => $y) $p[] = round($i * 300 / max(1, $n), 1) . ',' . round(60 - $y * 54 / $mx, 1);
+    return '<svg viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="30일 흐름"><polyline fill="none" stroke="' . $col . '" stroke-width="2" vector-effect="non-scaling-stroke" points="' . implode(' ', $p) . '"/></svg>'; };
+  $tc = function (string $l, string $avg, string $tot, array $v, string $col) use ($spark): string { return '<div class="tr"><div class="kl">' . eco_h($l) . ' · 30일</div><div class="tv">' . eco_h($avg) . '</div><div class="note">' . eco_h($tot) . '</div>' . $spark($v, $col) . '</div>'; };
+  $trend = '<div class="trends">' . $tc('방문', '하루 평균 ' . round(array_sum($V) / 30, 1) . '명', '합계 ' . array_sum($V) . '명', $V, '#2f5d3a')
+    . $tc('문의', '하루 평균 ' . round(array_sum($Q) / 30, 2) . '건', '합계 ' . array_sum($Q) . '건', $Q, '#b8892b')
+    . $tc('매출(입금)', '하루 평균 ' . $won((int)round(array_sum($SL) / 30)), '합계 ' . $won(array_sum($SL)), $SL, '#8a5a3c') . '</div>';
+  // 자세히(접어 둠)
+  $src = array_fill_keys(['메일·캠페인(utm)', '유튜브', '지마당 카드', '검색', '직접·기타'], 0); foreach ($Rx as $r) $src[inq_src($r)]++;
+  $sl = ''; foreach ($src as $k => $v) $sl .= '<span class="badge">' . eco_h($k) . ' ' . $v . '</span> ';
+  $recent = ''; foreach (array_slice($Rx, 0, 5) as $r) $recent .= '<div class="ri"><div><b>' . eco_h((string)($r['company'] ?? '')) . '</b> <span class="note">' . eco_h(substr((string)($r['at'] ?? ''), 0, 16)) . ' · ' . eco_h(($r['qty'] ?? '') !== '' ? number_format((int)$r['qty']) . '개' : '수량 없음') . ' · ' . eco_h((string)($S[$r['id'] ?? '']['st'] ?? '접수')) . '</span></div>'
+    . '<a class="pill" href="?f=quote&inq=' . eco_h(rawurlencode((string)($r['id'] ?? ''))) . '">견적 만들기</a></div>';
+  $more = '<details class="more"><summary>자세히 — 최근 문의 · 문의 출처 · 오늘 화면</summary><h3>최근 문의 5건</h3>' . ($recent ?: '<p class="note">아직 없음</p>')
+    . '<h3>문의 출처(전체)</h3><p>' . $sl . '</p><p><a class="pill" href="?f=today">오늘(자세히) 화면</a> <a class="pill" href="?f=visits">방문 리포트</a> <a class="pill" href="?f=ledger">장부</a></p></details>';
+  $css = '<style>.hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 16px}.hd h2{margin:0;font-size:22px}'
+    . '.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 16px}.kpi,.panel,.tr,.more{background:#fff;border:1px solid var(--l);border-radius:12px;padding:16px;box-shadow:var(--sh)}'
+    . '.kl{color:var(--m);font-size:13px}.kv{font-size:28px;font-weight:800;margin:4px 0;line-height:1.2;word-break:keep-all}.kv.red{color:var(--r)}.ks{font-size:13px;color:var(--m)}.ks.up{color:var(--g)}.ks.dn{color:var(--r)}'
+    . '.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}.panel h2{margin:0 0 12px;font-size:16px}'
+    . '.ti{display:flex;align-items:center;gap:12px;border:1px solid var(--l);border-radius:8px;padding:12px;margin:0 0 8px}.ti .tt{flex:1;min-width:0}.rd{width:8px;height:8px;border-radius:4px;background:var(--r);flex:none}'
+    . '.fr{display:grid;grid-template-columns:112px 1fr 220px;gap:12px;align-items:center;margin:0 0 12px}.fb{background:#e7ece6;border-radius:6px;height:24px;overflow:hidden}.fb i{display:block;height:100%;background:var(--g);border-radius:6px}'
+    . '.fr.drop .fb i{background:var(--r)}.fr.drop .fn{color:var(--r);font-weight:700}.fv{text-align:right}.fv .note{display:block}'
+    . '.trends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.tv{font-size:20px;font-weight:800;margin:4px 0}.tr svg{display:block;width:100%;height:64px;margin-top:8px}'
+    . '.more summary{cursor:pointer;font-weight:700}.ri{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--l)}'
+    . '@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}'
+    . '@media(max-width:600px){.kpis{gap:8px}.kpi{padding:12px}.kv{font-size:22px}.trends{grid-template-columns:1fr}.fr{grid-template-columns:88px 1fr;gap:8px}.fv{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}.fv .note{display:inline}.ri{flex-wrap:wrap}}</style>';
+  page('대시보드', $css . '<h1>에코레버 관리</h1>' . nav_tabs('dash') . $M
+    . '<div class="hd"><h2>오늘</h2><span class="note">' . eco_h($today) . ' · 지난달과 비교</span></div>'
+    . $kpi . '<div class="two">' . $todoBox . $funnel . '</div>' . $trend . $more
+    . '<p class="note">숫자 출처: 장부(매출 = 입금일 기준 공급가, 진행 중 = 입금 전 견적·주문의 합계) · 문의서 · 방문 기록(사람 수). 내부 점검(?qa=1·관리 화면 로그인 브라우저)·검색 로봇·\'시험\' 문의와 장부는 뺍니다. 지금 ' . eco_h(date('H:i')) . ' 기준.</p>');
+}
 
 if ($f === 'today') {
   $cut = date('Y-m-d H:i:s', time() - 86400);
@@ -1121,11 +1361,11 @@ foreach ($R as $r) {
     . '<td><form method="post" class="inl">' . hid() . '<input type="hidden" name="act" value="stage"><input type="hidden" name="id" value="' . eco_h($id) . '"><select name="st">' . $opts . '</select>'
     . '<input name="note" value="' . eco_h($cur['note'] ?? '') . '" placeholder="메모 (예: 견적서 ECO-20261127-01 보냄)" maxlength="300"><button>저장</button></form>'
     . ($log !== '' ? '<details><summary class="note">기록</summary><div class="note">' . $log . '</div></details>' : '')
-    . '<a class="note" href="?f=ledger&inq=' . eco_h(rawurlencode($id)) . '&co=' . eco_h(rawurlencode((string)($r['company'] ?? ''))) . '">→ 장부에 견적 쓰기</a>'
+    . '<div class="acts"><a class="pill" href="?f=quote&inq=' . eco_h(rawurlencode($id)) . '">견적 만들기</a><a class="pill sub" href="?f=ledger&inq=' . eco_h(rawurlencode($id)) . '&co=' . eco_h(rawurlencode((string)($r['company'] ?? ''))) . '">장부에 직접 쓰기</a></div>'
     . '<details><summary class="note">지우기</summary><form method="post" class="inl">' . hid() . '<input type="hidden" name="act" value="inq_del"><input type="hidden" name="id" value="' . eco_h($id) . '"><label class="note"><input type="checkbox" name="yes" value="1" required> 이 문의를 지웁니다(되돌릴 수 없음)</label><button style="background:#9a3d10">지우기</button></form></details></td></tr>';
 }
 $filt = '<form method="get" class="inl"><input type="hidden" name="f" value="inbox"><input name="q" value="' . eco_h($q) . '" placeholder="회사·담당자·연락처 검색"><select name="st"><option value="">모든 단계</option>';
 foreach (STEPS as $s) $filt .= '<option' . ($only === $s ? ' selected' : '') . '>' . eco_h($s) . '</option>';
-$filt .= '</select><button>찾기</button> <a href="?f=inbox&csv=1">CSV 내려받기</a></form>';
+$filt .= '</select><button>찾기</button> <a class="pill sub" href="?f=inbox&csv=1">CSV 내려받기</a></form>';
 page('문의함', $H . $filt . '<p class="note">' . count($R) . '건 · 개인정보: 처리 완료 후 1년이 지나면 지웁니다. 단계: ' . eco_h(implode(' → ', STEPS)) . '</p>'
   . '<div class="wrap"><table><tr><th style="width:140px">번호</th><th>문의</th><th style="width:330px">진행 단계 · 메모</th></tr>' . ($rows ?: '<tr><td colspan="3">해당하는 문의가 없습니다.</td></tr>') . '</table></div>');
