@@ -390,7 +390,9 @@ function nav_tabs(string $on): string {
     . (count(GROUPS[$g][2]) > 1 ? '<div class="gtabs">' . $tabs . '</div>' : '') . mail_alert();
 }
 // ---- 영상·게시 기록(콘텐츠 묶음, 총괄 12/19) ----
-const POST_CH = ['유튜브', '인스타그램', '블로그', '지마당', '메일', '기타'];
+const POST_CH = ['유튜브', '인스타그램', '틱톡', '블로그', '지마당', '메일', '기타'];
+// 영상 세 곳(대표님 12/19 "틱톡이 유튜브·인스타와 다르다"): 한 편은 이 세 곳에 같은 판으로
+const POST_V3 = ['유튜브', '인스타그램', '틱톡'];
 const POST_KIND = ['쇼츠·릴스', '긴 영상', '글', '사진', '기타'];
 const POST_ST = ['공개', '예약', '비공개', '내림'];
 // utm_campaign 한 개의 방문(사람, 게시일부터 오늘까지)과 문의(유입 주소에 그 캠페인) 수
@@ -1230,9 +1232,26 @@ if ($f === 'posts') {
   $byCh = []; $nw = 0; $ct = 0; $ai = 0; foreach ($PM as $p) { $byCh[$p['ch']] = ($byCh[$p['ch']] ?? 0) + 1; if ((int)$p['cuts'] > 0) { $nw += (int)$p['news']; $ct += (int)$p['cuts']; } if ($p['ai'] === '예') $ai++; }
   $chs = ''; foreach ($byCh as $c => $n) $chs .= '<span class="badge">' . eco_h($c) . ' ' . $n . '</span> ';
   $ratio = $ct > 0 ? (int)round($nw * 100 / $ct) : null;
+  // 세 곳(유튜브·인스타·틱톡) 대조: 같은 편 = 같은 utm_campaign(없으면 같은 제목). 쇼츠·릴스·긴 영상만, 비공개·내림은 안 셈
+  $EP = [];
+  foreach ($PM as $p) {
+    if (!in_array($p['ch'], POST_V3, true) || !in_array($p['kind'], ['쇼츠·릴스', '긴 영상'], true) || ($p['st'] ?? '') === '비공개') continue;
+    $k = trim((string)$p['camp']) !== '' ? 'c:' . strtolower(trim((string)$p['camp'])) : 't:' . trim((string)$p['title']);
+    $EP[$k]['t'] = $EP[$k]['t'] ?? (string)$p['title']; $EP[$k]['d'] = max($EP[$k]['d'] ?? '', (string)$p['date']); $EP[$k]['ch'][$p['ch']] = true;
+  }
+  uasort($EP, fn($a, $b) => strcmp($b['d'], $a['d']));
+  $full = 0; $miss = '';
+  foreach ($EP as $e3) { $no = array_values(array_diff(POST_V3, array_keys($e3['ch'])));
+    if (!$no) { $full++; continue; }
+    $miss .= '<tr><td class="dk">' . eco_h(substr($e3['d'], 5)) . '</td><td data-l="편">' . eco_h($e3['t']) . '</td><td data-l="빠진 곳" class="tdr"><b>' . eco_h(implode(' · ', $no)) . '</b></td></tr>'; }
+  $nMiss = count($EP) - $full;
   $sum = '<div class="cards"><div class="card"><div class="note">이번 달 게시(' . eco_h($m) . ')</div><div class="v">' . count($PM) . '건</div><div class="note">' . ($chs ?: '아직 없음') . '</div></div>'
     . '<div class="card"><div class="note">새 장면 비율(영상)</div><div class="v' . ($ratio !== null && $ratio < 50 ? ' tdr' : '') . '">' . ($ratio === null ? '-' : $ratio . '%') . '</div><div class="note">새 ' . $nw . ' / 전체 ' . $ct . '컷 · 기준 절반 이상</div></div>'
-    . '<div class="card"><div class="note">AI 사용 표시</div><div class="v">' . $ai . '건</div><div class="note">AI 그림·목소리를 쓴 편은 \'예\'</div></div></div>';
+    . '<div class="card"><div class="note">AI 사용 표시</div><div class="v">' . $ai . '건</div><div class="note">AI 그림·목소리를 쓴 편은 \'예\'</div></div>'
+    . '<div class="card"><div class="note">세 곳(유튜브·인스타·틱톡) 다 올라간 편</div><div class="v">' . $full . '편</div><div class="note">영상 ' . count($EP) . '편 중</div></div>'
+    . '<div class="card"><div class="note">빠진 편</div><div class="v' . ($nMiss > 0 ? ' tdr' : '') . '">' . $nMiss . '편</div><div class="note">' . ($nMiss > 0 ? '아래 \'빠진 곳\' 표' : '모두 세 곳에 있음') . '</div></div></div>'
+    . ($miss !== '' ? '<h2 id="miss">빠진 편 <span class="note">(이번 달, 세 곳 중 없는 곳)</span></h2><div class="wrap lab"><table><tr><th>올린 날</th><th>편</th><th>빠진 곳</th></tr>' . $miss . '</table></div>' : '')
+    . '<p class="note">세 곳 대조: 같은 편 = utm_campaign이 같은 기록(비어 있으면 제목이 같은 기록). 쇼츠·릴스·긴 영상만 세고, 비공개·내림은 뺍니다. 예약은 셉니다.</p>';
   // 목록(최근 60건)
   $rows = '';
   foreach (array_slice($P, 0, 60, true) as $id => $p) {
