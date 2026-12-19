@@ -1,0 +1,14 @@
+# data/ 백업 묶기·풀기 검사(C-43 기본 12줄 9번): 시험용 키로 잠그고 풀어 바이트까지 같은지, 다른 키·바뀐 내용은 거절하는지
+name: backup-check
+on:
+  pull_request:
+    paths: ['api/_backup.php', 'api/backup.php', 'tools/backup_*.php', 'tools/check_backup.php', '.github/workflows/backup-check.yml', '.github/workflows/deploy.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: php -l api/_backup.php && php -l api/backup.php && php -l tools/backup_pull.php && php -l tools/backup_setup.php
+      - run: php tools/check_backup.php
