@@ -25,6 +25,33 @@ const { checkSpec } = require('./brand-kit.js');
 const chk = checkSpec(spec0);
 if (chk.errors.length) { console.error(`❌ 브랜드 섞임 검사 실패 — ${chk.kit ? chk.kit.name : spec0.brand}`); chk.errors.forEach(e => console.error('   - ' + e)); process.exit(3); }
 const spec = chk.fixed;
+(chk.warnings || []).forEach(w => console.error('⚠️ ' + w));
+// 2.4.0 출력 전 자동 검사표(만들기 전): 길이·자막 넘침·AI 표시·금지어(키트 + 이 PC 비공개 목록). 실패면 만들지 않음(끝 코드 5)
+const Precheck = require('../www/js/precheck.js');
+const { localForbidden } = require('./brand-kit.js');
+function specPrecheck(sp, kit, silences, duration) {
+  let t = 0;
+  const scenes = (sp.scenes || []).filter(s => s && typeof s === 'object').map(s => { const d = +s.duration || 2.6; const r = { text: s.text, sub: s.sub, narration: s.narration, start: t, end: t + d }; t += d; return r; });
+  if (sp.outro) t += 2.5;
+  const voiced = !!sp.aiVoice || (sp.scenes || []).some(s => s && String(s.narration || '').trim());
+  const priv = kit ? localForbidden(kit.brand).words : [];
+  return Precheck.check({
+    duration: duration || t, aspect: '9:16', platform: 'promo', scenes,
+    overlays: (sp.overlays || []).filter(o => o.text).map(o => ({ text: o.text })),
+    hasAiVoice: voiced, hasAiScene: false, aiLabels: [sp.aiVoice === false ? '' : Precheck.aiVoiceLabel(typeof sp.aiVoice === 'string' ? sp.aiVoice : voiced)],
+    missingSource: (sp.scenes || []).map((s, i) => { const lb = Precheck.sceneLabel(s); return lb.label === 'photo-src' && !lb.src ? i + 1 : 0; }).filter(Boolean),
+    forbidden: [...((kit && kit.forbidden) || []), ...priv], hideWords: true, silences,
+  });
+}
+// 목소리(내레이션)가 있으면 'AI 목소리 · 실제 사람 아님'(C-38) 표시를 저절로 켬. 끄려면 "aiVoice": false
+// 예전 기획의 'AI 목소리'·true 도 C-38 문구로 바꿔 그림(총괄 12/18 통일)
+if (spec.aiVoice === undefined && (spec.scenes || []).some(s => s && String(s.narration || '').trim())) spec.aiVoice = Precheck.AI_VOICE_LABEL;
+else if (spec.aiVoice) spec.aiVoice = Precheck.aiVoiceLabel(spec.aiVoice);
+if (!args.includes('--caption-only')) {
+  const pc = specPrecheck(spec, chk.kit);
+  console.error('📋 출력 전 검사표\n' + Precheck.table(pc.rows));
+  if (!pc.ok) { console.error('❌ 출력 전 검사 실패 — 만들지 않습니다'); process.exit(5); }
+}
 // 0-1) 휴대폰 영상(HEVC/H.265 '고효율' 등)은 렌더러가 못 여는 경우가 많아 H.264 사본으로 바꿔 씀(원본은 그대로, 사본은 완성 폴더 .media/)
 {
   const OK = new Set(['h264', 'vp8', 'vp9', 'av1']);
@@ -60,9 +87,14 @@ const OUT = {
   feed: { aspect: '4:5', platform: 'reels' },
   square: { aspect: '1:1', platform: 'reels' },
   wide: { aspect: '16:9', platform: 'youtube' },
+  // 2.4.0 세로 3종 한 번에(--only social3 또는 "outputs": "social3"): 쇼츠·릴스·틱톡. 화면 가림(안전 영역)과 길이 기준이 플랫폼마다 다름
+  reels: { aspect: '9:16', platform: 'reels' },
+  tiktok: { aspect: '9:16', platform: 'tiktok' },
 };
+const GROUPS = { social3: ['shorts', 'reels', 'tiktok'] };
+const expand = a => a.flatMap(k => GROUPS[k] || [k]);
 const onlyI = args.indexOf('--only');   // 예: --only wide → 그 비율만 다시 만듦(문구에는 이미 있는 파일도 적음)
-const outputs = (onlyI >= 0 ? String(args[onlyI + 1] || '').split(',') : Array.isArray(spec.outputs) && spec.outputs.length ? spec.outputs : ['shorts', 'feed', 'wide']).filter(k => OUT[k]);
+const outputs = expand(onlyI >= 0 ? String(args[onlyI + 1] || '').split(',') : Array.isArray(spec.outputs) && spec.outputs.length ? spec.outputs : typeof spec.outputs === 'string' ? [spec.outputs] : ['shorts', 'feed', 'wide']).filter(k => OUT[k]);
 const jobFiles = outputs.map(k => {
   const j = { ...base, ...OUT[k], export: { quality: 1080, fps: 30, vq: 'high', maxSizeMB: k === 'wide' ? 20 : 9.5, minQuality: k === 'wide' ? 0 : 1080, name: `${slug}-${k}` } };
   const f = path.join(dir, `${k}.json`); fs.writeFileSync(f, JSON.stringify(j, null, 2)); return f;
@@ -101,10 +133,28 @@ if (isFinite(+spec.loudness) && !args.includes('--caption-only')) {
   }
 }
 
+// 2-1) 출력 뒤 검사표(무음 구간 포함): 실패면 파일 이름에 '-검사실패'를 붙이고 문구를 만들지 않음(끝 코드 5)
+if (!args.includes('--caption-only')) {
+  let failed = 0;
+  for (const x of res) {
+    const f = path.join(outDir, x.file);
+    const sd = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', 'silencedetect=noise=-40dB:d=0.5', '-vn', '-f', 'null', '-'], { encoding: 'utf8' });
+    if (!/Audio:/.test(sd.stderr || '')) { console.error(`⚠️ ${x.file}: 소리 없음 — 무음 검사 건너뜀`); continue; }
+    const st = [...sd.stderr.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]), en = [...sd.stderr.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
+    const silences = st.map((s, i) => ({ start: s, end: en[i] ?? x.duration }));
+    const pc = specPrecheck(spec, chk.kit, silences, x.duration);
+    x.precheck = pc.rows;
+    fs.writeFileSync(path.join(outDir, x.file.replace(/\.mp4$/, '.검사표.txt')), Precheck.table(pc.rows) + '\n');
+    console.error(`📋 ${x.file}\n` + Precheck.table(pc.rows));
+    if (!pc.ok) { const bad = f.replace(/\.mp4$/, '-검사실패.mp4'); fs.renameSync(f, bad); failed++; }
+  }
+  if (failed) { console.error(`❌ 출력 뒤 검사 실패 ${failed}편 — '-검사실패' 파일로 남기고 올릴 문구는 만들지 않습니다`); process.exit(5); }
+}
+
 // 3) 표지 · 장면 확인용 한 장
 const ff = a => spawnSync('ffmpeg', ['-loglevel', 'error', '-y', ...a]);
 for (const x of res) {
-  const v = path.join(outDir, x.file), tag = (x.file.match(/-(shorts|feed|square|wide)\.mp4$/) || [])[1] || 'shorts';
+  const v = path.join(outDir, x.file), tag = (x.file.match(/-(shorts|feed|square|wide|reels|tiktok)\.mp4$/) || [])[1] || 'shorts';
   ff(['-ss', '1.0', '-i', v, '-frames:v', '1', '-q:v', '2', path.join(outDir, `cover-${tag}.jpg`)]);
   const n = 8, step = Math.max(0.5, x.duration / n);
   ff(['-i', v, '-vf', `fps=1/${step.toFixed(3)},scale=${x.width > x.height ? 320 : 220}:-1,tile=${n}x1`, '-frames:v', '1', '-q:v', '3', path.join(outDir, `sheet-${tag}.jpg`)]);
@@ -134,12 +184,20 @@ const linkFor = pf => {
 };
 const tags = (spec.upload && spec.upload.hashtags ? spec.upload.hashtags : brand.hashtags || []).map(t => '#' + String(t).replace(/^#/, ''));
 const adLine = spec.ad ? `[${typeof spec.ad === 'string' ? spec.ad : '광고'}] ` : '';
-const srcLine = spec.upload && spec.upload.source ? `출처: ${spec.upload.source}` : '';
+// 2.4.1 장면 표시: 자료사진·자료사진+출처·AI 생성 장면을 설명 끝에 한 줄씩(같은 표시·출처끼리 장면 번호 묶음)
+const labelLines = (() => {
+  const g = new Map();
+  (spec.scenes || []).forEach((s, i) => { const lb = Precheck.sceneLabel(s); if (!s || typeof s !== 'object' || (s.label == null || s.label === '')) return;
+    const k = lb.label === 'ai' ? 'AI 생성' : lb.label === 'photo' ? '자료사진' : lb.label === 'photo-src' ? '자료사진 출처: ' + (lb.src || '(출처 적기)') : '';
+    if (k) g.set(k, (g.get(k) || []).concat(i + 1)); });
+  return [...g].map(([k, n]) => `${k} (${n.join('·')}번 장면)`);
+})();
+const srcLine = [spec.upload && spec.upload.source ? `출처: ${spec.upload.source}` : '', ...labelLines].filter(Boolean).join('\n');
 // C-35(12/7) AI 표시: 실사를 편집만 했으면 '없음'. AI 실사 장면/사람 → 장면, 사람처럼 들리는 AI 목소리(TTS 내레이션·AI 노래) → 목소리, 실제 하지 않은 말·행동 → 기타
 const aiUse = (() => {
   if (spec.ai_use) return String(spec.ai_use);   // 기획에서 직접 적으면 그대로 (예: "목소리 — AI 노래")
   const k = [];
-  if ((spec.scenes || []).some(s => s && typeof s === 'object' && (s.ai || s.aiLabel))) k.push('장면');
+  if ((spec.scenes || []).some(s => s && typeof s === 'object' && (s.ai || s.aiLabel || Precheck.sceneLabel(s).label === 'ai'))) k.push('장면');
   if ((spec.scenes || []).some(s => s && typeof s === 'object' && String(s.narration || '').trim()) || (spec.voice && spec.voice.ai) || spec.song) k.push('목소리');
   return k.length ? k.join('·') : '없음';
 })();
@@ -154,6 +212,7 @@ const aiLine = `AI 사용: ${aiUse}${aiUse === '없음' ? ' (실사 촬영본·�
 const lines = spec.scenes.map(s => (typeof s === 'string' ? s : s.text || '').replace(/\n/g, ' ')).filter(Boolean);
 const outro = `${(spec.outro || '').replace(/\n/g, ' ')}${spec.outro_sub ? ' · ' + spec.outro_sub : ''}`;
 const fileOf = k => (res.find(x => x.file.endsWith(`-${k}.mp4`)) || {}).file || (fs.existsSync(path.join(outDir, `${slug}-${k}.mp4`)) ? `${slug}-${k}.mp4` : '(없음)');
+const pick = k => (fileOf(k) !== '(없음)' ? fileOf(k) : fileOf('shorts'));   // 2.4.0 릴스·틱톡 전용 파일이 있으면 그것
 const md = `${chk.kit && chk.kit.status === 'private' ? '⛔ 게시 금지 — ' + (chk.kit.reason || '비공개 저장만') + '\n\n' : ''}# ${brand.name || spec.brand} 홍보물 — ${slug}
 
 - 주제: ${spec.topic || ''}
@@ -170,7 +229,7 @@ ${outro}
 ${linkFor('youtube')}${srcLine ? '\n' + srcLine : ''}
 ${tags.slice(0, 3).join(' ')} #Shorts
 
-## 인스타그램 — 릴스 ${fileOf('shorts')} · 피드 ${fileOf('feed')} (표지 cover-feed.jpg)
+## 인스타그램 — 릴스 ${pick('reels')} · 피드 ${fileOf('feed')} (표지 cover-feed.jpg)
 ${adLine}${lines[0] || ''}
 ${lines.slice(1).map(l => '· ' + l).join('\n')}
 
@@ -194,7 +253,7 @@ ${lines.slice(1).map(l => '- ' + l).join('\n')}
 (QR 이미지는 글 맨 아래)
 태그: ${tags.map(t => t.slice(1)).join(', ')}
 
-## 틱톡 — @rnk2588 (https://www.tiktok.com/@rnk2588) · ${fileOf('shorts')}
+## 틱톡 — @rnk2588 (https://www.tiktok.com/@rnk2588) · ${pick('tiktok')}
 ${adLine}${lines[0] || ''} ${tags.slice(0, 4).join(' ')}
 ${spec.brand === 'ecolever' ? '1칼라·2칼라 고르고 문의하면 그날 견적 · 프로필 링크\n' : ''}`;
 fs.writeFileSync(path.join(dir, 'caption.md'), md);

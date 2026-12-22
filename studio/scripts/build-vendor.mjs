@@ -54,5 +54,15 @@ for (const [pkg, weights] of fonts) {
     css += c + '\n';
   }
 }
+// 2.4.0 브랜드 프리셋 글꼴 Pretendard(OFL): 이 PC에 깔려 있으면 그것을, PRETENDARD_DIR 에 woff2 가 있으면 복사해 씀.
+// 둘 다 없으면 본고딕으로 보임(글꼴 묶음 "'Pretendard', 'Noto Sans KR'").
+{
+  const src = process.env.PRETENDARD_DIR || path.join(root, 'node_modules', 'pretendard', 'dist', 'web', 'static', 'woff2');
+  for (const [w, name] of [['400', 'Regular'], ['700', 'Bold'], ['900', 'Black']]) {
+    const f = path.join(src, `Pretendard-${name}.woff2`), have = fs.existsSync(f);
+    if (have) fs.copyFileSync(f, path.join(outDir, 'files', `Pretendard-${name}.woff2`));
+    css += `@font-face{font-family:'Pretendard';font-style:normal;font-display:swap;font-weight:${w};src:local('Pretendard ${name}'),local('Pretendard-${name}')${have ? `,url(./files/Pretendard-${name}.woff2) format('woff2')` : ''};}\n`;
+  }
+}
 fs.writeFileSync(path.join(outDir, 'fonts.css'), css);
 console.log('vendor + fonts ready');

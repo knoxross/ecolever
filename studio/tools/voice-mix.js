@@ -51,17 +51,25 @@ function checkScript(sc, spec, videoDur) {
 }
 module.exports = { checkScript, BREATH };
 
-// 이 PC 합성 음성(시험용)
+// 이 PC 합성 음성(시험용) — 2.4.0: 사람처럼 읽기(www/js/talk.js)로 발음대로 바꾼 SSML을 읽고, 치찰음 줄이기 + 짧은 잔향
+const Talk = require('../www/js/talk.js');
+function ssmlDoc(text) { return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ko-KR">${Talk.ssml(text)}</speak>`; }
 function tts(text, out, male) {
+  if (process.env.TTUK_PLAIN_TTS !== '1') return ttsRaw(ssmlDoc(text), out, male, true);
+  return ttsRaw(text, out, male, false);
+}
+const SOFT = 'deesser=i=0.35:m=0.5:f=0.5,equalizer=f=7000:t=q:w=0.9:g=-2,aecho=1.0:1.0:23|41:0.035|0.02';
+function ttsRaw(text, out, male, isSsml) {
+  const call = isSsml ? 'SynthesizeSsmlToStreamAsync' : 'SynthesizeTextToStreamAsync';
   const ps = `[void][Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Foundation,ContentType=WindowsRuntime];Add-Type -AssemblyName System.Runtime.WindowsRuntime;
 $m=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'})[0];
 $s=[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::new();$v=[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices|?{$_.Language -eq 'ko-KR'}|select -First 1;$s.Voice=$v;
-$t=$m.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]).Invoke($null,@($s.SynthesizeTextToStreamAsync([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(text).toString('base64')}')))));[void]$t.Wait(-1);
+$t=$m.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]).Invoke($null,@($s.${call}([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(text).toString('base64')}')))));[void]$t.Wait(-1);
 $st=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($t.Result);$f=[IO.File]::Create('${out.replace(/'/g, "''")}.raw.wav');$st.CopyTo($f);$f.Close()`;
   const r = spawnSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { encoding: 'utf8' });
   if (!fs.existsSync(out + '.raw.wav')) throw new Error('합성 음성 실패: ' + r.stderr);
   const trim = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=stop_periods=-1:stop_duration=0.18:stop_threshold=-45dB';
-  ff('-i', out + '.raw.wav', '-af', trim + (male ? ',aresample=44100,asetrate=44100*0.8,aresample=44100,atempo=1.25' : ''), '-ar', '44100', '-ac', '1', out);
+  ff('-i', out + '.raw.wav', '-af', trim + (male ? ',aresample=44100,asetrate=44100*0.8,aresample=44100,atempo=1.25' : '') + ',' + SOFT, '-ar', '44100', '-ac', '1', out);
 }
 
 // CM 노래 조각 하나를 영상 소리로 씀(대표님 12/1: 내레이션 대신 CM의 여성 목소리와 반주). 문장 중간에서 자르지 않게 노래 구간(from~to)이 phrases 안에 온전히 들어 있어야 함
@@ -78,6 +86,7 @@ function checkSong(g, videoDur) {
   return bad;
 }
 module.exports.checkSong = checkSong;
+module.exports.tts = tts; module.exports.ssmlDoc = ssmlDoc;
 
 // 갑자기 커짐 줄이기(귀 검사 '0.4초 사이 +6 LU 넘게 커짐'): 노래 편곡상 짧게 조용했다가 반주가 한꺼번에 들어오는 자리(예: 12.85초 +11dB)는
 // 그 앞 조용한 자리를 '다음 0.4초 크기 - 5dB'까지(최대 +10dB) 미리 올리고, 올림은 0.3초에 걸쳐 부드럽게 바꿈. 소리를 자르거나 늦추지 않음.

@@ -1,9 +1,10 @@
 // node tests/video-check.test.js — 영상 검사의 글자 규칙과 겹침 계산
 const assert = require('assert'); const { wordRules, hits, voiceRule } = require('../tools/video-check.js');
 const w = t => wordRules([{ where: 'x', text: t }]);
-assert.deepStrictEqual(w('로고 인쇄 없이 50개부터 1칼라 장당 1,000원 · 부가세 별도'), []);
-assert(w('장당 1,000원')[0].includes('부가세'));
-assert(w('장당 900원 부가세 별도')[0].includes('대조표'));
+// E-19(1e7ef26): 공개 영상에는 가격을 쓰지 않음 → 키트 금지어 '1,000원'·'부가세 별도'가 걸려야 함
+assert(w('로고 인쇄 없이 50개부터 1칼라 장당 1,000원 · 부가세 별도').some(x => x.includes("금지어 '1,000원'")));
+assert(w('장당 1,000원').some(x => x.includes('부가세')));
+assert(w('장당 900원 부가세 별도').some(x => x.includes('대조표')));
 assert(w('50개부터 주문')[0].includes('로고 인쇄 없이'));
 assert.deepStrictEqual(w('로고 인쇄는 10,000개부터'), []);
 assert.deepStrictEqual(w('탄소중립포인트 기본 1회 50원'), []);

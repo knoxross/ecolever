@@ -359,7 +359,8 @@ function renderClipPanel() {
           <div class="field"><label>시작(초)</label><input type="number" data-k="voiceDelay" min="0" max="30" step="0.1" value="${c.voiceDelay ?? 0.3}"></div>
         </div>
         <button class="btn btn-sm" data-cmd="voiceFit" style="margin-bottom:10px">⇔ 장면 길이를 목소리에 맞추기</button>` : '<p class="muted small" style="margin-bottom:8px">문장을 적고 AI 성우로 만들거나, 직접 녹음하세요.</p>'}
-      <div class="field"><textarea data-k="narration" rows="2" placeholder="읽어 줄 문장 (예: 튼튼한 황마로 만든 친환경 에코백!)">${esc(c.narration || '')}</textarea></div>
+      <div class="field"><textarea data-k="narration" rows="2" placeholder="읽어 줄 문장 (예: 튼튼한 황마로 만든 에코백이에요)">${esc(c.narration || '')}</textarea></div>
+      <div class="btn-row"><button class="btn btn-sm" data-cmd="voiceTalk" title="'~했다·~이다'처럼 글로 쓴 문장을 '~했어요·~이에요' 말투로 바꿉니다">🗣 기사체 → 말투로 바꾸기</button></div>
       <div class="row2">
         <div class="field"><label>AI 성우</label><select id="vVoice">${opt(TTS_VOICES, Platform.getPref('voice_name') || 'Kore')}</select></div>
         <div class="field"><label>말투</label><select id="vStyle">${opt(TTS_STYLES, Platform.getPref('voice_style') || '')}</select></div>
@@ -376,6 +377,13 @@ function renderClipPanel() {
       </div>
       <div class="btn-row"><button class="btn btn-sm" data-cmd="voiceAll">🔊 모든 장면 내레이션 한 번에 만들기</button></div>
     </div></div>
+    <hr>
+    <div class="sec-title">장면 표시 <small class="muted">(화면 왼쪽 위에 작게 · 출처는 올릴 문구에 저절로)</small></div>
+    <div class="row2">
+      <div class="field"><label>표시</label><select data-k="label">${opt(SCENE_LABELS, c.label || '')}</select></div>
+      ${c.label === 'photo-src' ? `<div class="field"><label>출처</label><input type="text" data-k="labelSrc" maxlength="60" value="${esc(c.labelSrc || '')}" placeholder="예) 픽사베이 · 사진가 이름"></div>` : '<div class="field"></div>'}
+    </div>
+    ${c.label === 'photo-src' && !String(c.labelSrc || '').trim() ? '<p class="muted small" style="margin-bottom:8px">⚠ 출처를 적어 주세요. 비워 두면 문구에 \'(출처 적기)\'로 남고 출력 전 검사에서 멈춥니다.</p>' : ''}
     <hr>
     <div class="btn-row">
       <button class="btn btn-sm" data-cmd="left" ${idx === 0 ? 'disabled' : ''}>◀ 앞으로</button>
@@ -476,7 +484,8 @@ function onClipInput(e) {
     const L = layout().find(l => l.clip === c);
     if (L && (state.time < L.start || state.time >= L.end)) seekTo(L.start + 0.3);
   }
-  if ((k === 'trimStart' || k === 'text') && e.type === 'change') renderClipPanel();
+  if ((k === 'trimStart' || k === 'text' || k === 'label' || k === 'labelSrc') && e.type === 'change') renderClipPanel();
+  if (k === 'label' || k === 'labelSrc') requestRender();
   changed(500);
   requestRender();
 }
@@ -520,6 +529,12 @@ async function onClipCommand(cmd) {
       const m = clipMedia(c);
       c.duration = m?.type === 'video' ? Math.min(need, m.duration - c.trimStart) : need;
       toast(`장면 길이를 ${c.duration}초로 맞췄습니다`);
+      break;
+    }
+    case 'voiceTalk': {
+      const before = c.narration || '', after = Talk.toTalk(before);
+      if (after === before) { toast('바꿀 문장 끝(~다·~니다)이 없습니다'); return; }
+      c.narration = after; toast('말투로 바꿨습니다: ' + after.slice(0, 40));
       break;
     }
     case 'voiceTts': await makeVoiceForClips([c]); return;
@@ -715,10 +730,26 @@ function bindExportDialog() {
     doExport(nm || undefined);
   });
 }
+// 화면의 장면·글자로 출력 전 검사표 입력을 만든다(금지어는 영상 만들기 기획에서 넘어온 브랜드 목록, 없으면 빈 목록)
+function preExportCheck() {
+  let t = 0;
+  const scenes = state.clips.map(c => { const s = { text: c.text, sub: c.sub, narration: c.narration, start: t, end: t + (c.duration || 0) }; t += c.duration || 0; return s; });
+  const voiced = state.clips.some(c => { const m = c.voiceId && mediaById(c.voiceId); return m && /^목소리-/.test(m.name || ''); }) || !!state.aiVoice;
+  return Precheck.check({
+    duration: totalDuration(), aspect: S.aspect, platform: S.platform || (S.aspect === '16:9' ? 'youtube' : 'shorts'),
+    scenes, overlays: state.overlays.filter(o => o.type === 'text').map(o => ({ text: o.text })),
+    hasAiVoice: voiced, hasAiScene: state.overlays.some(o => o.text === 'AI 제작') || state.clips.some(c => c.label === 'ai'),
+    aiLabels: state.overlays.filter(o => o.type === 'text').map(o => o.text).concat(state.clips.filter(c => c.label === 'ai').map(() => 'AI 생성')),
+    missingSource: state.clips.map((c, i) => c.label === 'photo-src' && !String(c.labelSrc || '').trim() ? i + 1 : 0).filter(Boolean),
+    forbidden: (window.__brandForbidden || []), hideWords: true,
+  });
+}
 async function doExport(outName) {
   if (state.busy) return;
   if (!state.clips.length) { toast('먼저 장면을 만들어 주세요.', true); return; }
   if (typeof outName !== "string") outName = undefined;
+  // 2.4.0 출력 전 자동 검사표: 실패가 있으면 내보내지 않음
+  { const pc = preExportCheck(); if (!pc.ok) { toast('출력 전 검사 실패 — 고친 뒤 다시 내보내 주세요\n' + Precheck.table(pc.rows.filter(r => r.result !== '통과')), true); return; } }
   pause();
   const b = busy('⬇ 동영상 만드는 중…', `${S.aspect} · ${S.quality}p · ${S.fps}fps · ${fmt(totalDuration())}${S.maxSizeMB ? ` · ${S.maxSizeMB}MB 이하` : ''}`);
   let prod;

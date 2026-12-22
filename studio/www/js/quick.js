@@ -11,6 +11,8 @@ const QUICK_TPL = [
   { v: 'info', label: '📋 정보·안내', note: '잔잔한 피아노 · 또렷한 자막', music: { style: 'calm', bpm: 80 } },
   { v: 'event', label: '🎉 행사·모집', note: '밝은 어쿠스틱 · 조금 빠르게', music: { style: 'acoustic', bpm: 100 } },
   { v: 'vlog', label: '☕ 일상·브이로그', note: '로파이 · 부드러운 이동', music: { style: 'lofi', bpm: 80 } },
+  // 2.4.0 잘된 공식: 실패 장면 → 50장부터 → 그날 견적 (3막 13초). 누르면 자막 3줄이 채워지고 장면 길이가 4·4.5·4.5초로 맞춰짐
+  { v: 'formula', label: '🎯 잘된 공식 (3막 13초)', note: '실패 장면 → 50장부터 → 그날 견적', music: { style: 'acoustic', bpm: 96 } },
 ];
 const Quick = (() => {
   let files = [], logo = null, step = 1, tpl = 'intro';
@@ -47,7 +49,7 @@ const Quick = (() => {
     for (const t of QUICK_TPL) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'q-tpl' + (t.v === tpl ? ' on' : '');
       const h = document.createElement('b'); h.textContent = t.label; const s = document.createElement('small'); s.textContent = t.note;
-      b.append(h, s); b.onclick = () => { tpl = t.v; renderTpl(); };
+      b.append(h, s); b.onclick = () => { tpl = t.v; if (t.v === 'formula' && typeof Formula !== 'undefined' && !el('qLines').value.trim()) el('qLines').value = Formula.FORMULA.acts.map(a => a.text).join('\n'); renderTpl(); };
       box.appendChild(b);
     }
   }
@@ -68,7 +70,8 @@ const Quick = (() => {
       return {
         image: 'q' + i, text, narration: voice ? text : '', fit: 'blur', motion: i % 2 ? 'zoomOut' : 'zoomIn', filter: 'cine', font: 'serif',
         textBg: !!text, textPos: 'bottom', fontSize: 64, textAnim: 'fade', transition: i ? 'fade' : 'none',
-        duration: /^video\//.test(f.type) ? 0 : (text.length > 18 ? 3.6 : 3), energy: i === 0 ? 1 : i >= files.length - 1 ? 2 : (i % 3 === 2 ? 2 : 1),
+        duration: tpl === 'formula' && typeof Formula !== 'undefined' && Formula.FORMULA.acts[i] ? Formula.FORMULA.acts[i].duration : /^video\//.test(f.type) ? 0 : (text.length > 18 ? 3.6 : 3),
+        ...(tpl === 'formula' && i < 3 ? { act: i + 1 } : {}), energy: i === 0 ? 1 : i >= files.length - 1 ? 2 : (i % 3 === 2 ? 2 : 1),
       };
     });
     return {

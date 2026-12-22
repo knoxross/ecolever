@@ -20,6 +20,7 @@ const FONTS = [
   { v: "'Black Han Sans'", label: '검은고딕 (강렬)', weight: 400 },
   { v: "'Gowun Batang'", label: '고운바탕 (감성·고급)', weight: 700 },
   { v: "'Jua'", label: '주아 (귀여움)', weight: 400 },
+  { v: "'Pretendard', 'Noto Sans KR'", label: '프리텐다드 (브랜드 프리셋)', weight: 700 },
 ];
 const fontWeight = f => FONTS.find(x => x.v === f)?.weight ?? 700;
 const TRANSITIONS = [
@@ -376,6 +377,7 @@ function newClip(kind, extra = {}) {
     fx: '', fxAmt: 0.6, adj: null, filter: '', filterAmt: 1,
     tfS: 1, tfX: 0, tfY: 0, tfR: 0, tfO: 1, flipX: false, flipY: false, kf: [],
     bgStyle: 'gradient', emoji: '',
+    label: '', labelSrc: '',   // 2.4.1 장면 표시: '' 없음 · ai AI 생성 · photo 자료사진 · photo-src 자료사진+출처
   }, extra);
 }
 function clipFromMedia(m, extra = {}) {
@@ -584,7 +586,7 @@ function drawClipBase(clip, local) {
     else drawText(clip, local);
   }
   if (Array.isArray(clip.list) && clip.list.length) drawChecklist(clip, local);
-  if (clip.credit) drawCredit(clip);
+  { const mk = clip.credit || sceneMark(clip); if (mk) drawCredit(clip, mk); }
   ctx.restore();
 }
 /* ---------- 글자 화면 배경 (사진 없이도 영상 제작) ---------- */
@@ -702,12 +704,25 @@ function drawFormula(clip, local) {
     });
   });
 }
+/* 2.4.1 장면 표시(총괄 12/12): 장면마다 없음 / AI 생성 / 자료사진 / 자료사진+출처.
+   화면 구석에는 짧은 말('AI 생성'·'자료사진')만, 출처는 올릴 문구(설명)에 저절로 한 줄 붙음 */
+const SCENE_LABELS = [{ v: '', label: '없음' }, { v: 'ai', label: 'AI 생성' }, { v: 'photo', label: '자료사진' }, { v: 'photo-src', label: '자료사진+출처' }];
+function sceneMark(c) { return c.label === 'ai' ? 'AI 생성' : c.label === 'photo' || c.label === 'photo-src' ? '자료사진' : ''; }
+// 올릴 문구에 붙일 줄: 같은 표시·같은 출처끼리 장면 번호를 묶음. 자료사진+출처인데 출처가 비면 '(출처 적기)'로 남겨 빠뜨리지 않게
+function sceneLabelLines(clips) {
+  const g = new Map();
+  clips.forEach((c, i) => {
+    const k = c.label === 'ai' ? 'AI 생성' : c.label === 'photo' ? '자료사진' : c.label === 'photo-src' ? '자료사진 출처: ' + (String(c.labelSrc || '').trim() || '(출처 적기)') : '';
+    if (k) g.set(k, (g.get(k) || []).concat(i + 1));
+  });
+  return [...g].map(([k, n]) => `${k} (${n.join('·')}번 장면)`);
+}
 /* 자료사진 표기 (무료 라이선스 사진·AI 장면 출처를 화면 왼쪽 위에 작게) */
-function drawCredit(clip) {
+function drawCredit(clip, text = clip.credit) {
   const W = canvas.width, H = canvas.height, M = Math.min(W, H);
   ctx.save();
   // 휴대폰에서 읽히게(총괄 12/7): 글자 키우고 반투명 검은 띠 위에
-  let fz = Math.round(M * (clip.creditSize || 0.036)); const tx = String(clip.credit).slice(0, 60);
+  let fz = Math.round(M * (clip.creditSize || 0.036)); const tx = String(text).slice(0, 60);
   ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`;
   while (ctx.measureText(tx).width > W * 0.76 && fz > M * 0.02) { fz = Math.round(fz * 0.92); ctx.font = `600 ${fz}px 'Noto Sans KR', sans-serif`; }   // 오른쪽 위 로고와 겹치지 않게
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -885,8 +900,15 @@ function drawText(clip, local) {
   if (anim === 'words') {   // 리뷰·브이로그형: 말하는 속도로 한 단어씩(한 단어 약 0.28초, 장면 70% 안에 다 나옴)
     const ws = text.split(/(\s+)/);
     const nW = ws.filter(w => w.trim()).length;
-    const per = Math.min(0.28, Math.max(0.12, clip.duration * 0.7 / Math.max(1, nW)));
-    let k = Math.min(nW, Math.floor(local / per) + 1), out = '';
+    // 2.4.0: 목소리 구간(wordFrom~wordTo)이 있으면 그 사이에 글자 수 비율로 한 낱말씩(목소리를 따라감). 첫 낱말은 처음부터 보임(첫 1초 글)
+    let k;
+    if (clip.wordTo > (clip.wordFrom || 0)) {
+      const wl = ws.filter(w => w.trim()).map(w => Math.max(1, w.replace(/[^0-9A-Za-z가-힣]/g, '').length)), tot = wl.reduce((a, b) => a + b, 0);
+      const p = (local - (clip.wordFrom || 0)) / (clip.wordTo - (clip.wordFrom || 0)); let acc = 0; k = 1;
+      for (let i = 0; i < wl.length; i++) { if (p >= acc / tot) k = i + 1; acc += wl[i]; }
+      k = Math.min(nW, Math.max(1, k));
+    } else k = Math.min(nW, Math.floor(local / Math.min(0.28, Math.max(0.12, clip.duration * 0.7 / Math.max(1, nW)))) + 1);
+    let out = '';
     for (const w of ws) { if (w.trim()) { if (k-- <= 0) break; } out += w; }
     text = out.replace(/\s+$/, '');
   }

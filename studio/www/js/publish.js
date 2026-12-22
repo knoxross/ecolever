@@ -79,7 +79,7 @@ function basicCopy(platform) {
   const tags = [...kws.slice(0, P.tags).map(k => '#' + k.replace(/\s/g, ''))];
   if (platform === 'shorts') tags.push('#Shorts');
   if (platform === 'reels') tags.push('#릴스');
-  const desc = [caps.slice(0, 4).join(' · '), contact ? `문의 ${contact}` : '', platform === 'youtube' ? '구독과 좋아요는 큰 힘이 됩니다!' : ''].filter(Boolean).join('\n');
+  const desc = [caps.slice(0, 4).join(' · '), contact ? `문의 ${contact}` : '', platform === 'youtube' ? '구독과 좋아요는 큰 힘이 됩니다!' : '', ...sceneLabelLines(state.clips)].filter(Boolean).join('\n');
   return { title: String(title).replace(/\n/g, ' ').slice(0, 90), description: desc, hashtags: tags.join(' ') };
 }
 const COPY_SCHEMA = {
@@ -105,7 +105,10 @@ async function aiCopy(platform, signal) {
     ] }],
   }, { signal });
   if (res.stop_reason === 'refusal') throw new Error('AI가 문구 작성을 거절했습니다.');
-  return JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+  const out = JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+  // 2.4.1 장면 표시 줄(자료사진·출처·AI 생성)은 AI 가 쓰지 않고 늘 그대로 붙임
+  const lab = sceneLabelLines(state.clips); if (lab.length) out.description = [String(out.description || '').trim(), ...lab].filter(Boolean).join('\n');
+  return out;
 }
 
 /* ---------- 썸네일 ---------- */
