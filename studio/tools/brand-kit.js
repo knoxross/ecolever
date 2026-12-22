@@ -72,7 +72,7 @@ function checkSpec(spec) {
   };
   walk(fixed, '');
   for (const { key, f } of files) {
-    const ok = kit.assetDirs.some(d => f.startsWith(d)) || allowAssets.has(f);
+    const ok = kit.assetDirs.some(d => f.startsWith(d)) || allowAssets.has(f) || (((ex && ex.allowDirs) || []).some(d => f.startsWith(d)) && !((ex && ex.denyDirs) || []).some(d => f.startsWith(d)));
     if (!ok) errors.push(`다른 브랜드 파일: ${f}${allowAssets.size ? '' : (f.startsWith('assets/ecolever/product') && kit.brand === 'gmadang' ? " (에코백 사진은 \"event\": \"giveaway\" 증정 영상에서만)" : '')}`);
     for (const o of others) if ((o.logoFiles || []).map(norm).includes(f)) errors.push(`다른 브랜드 로고: ${f} (${o.name})`);
   }

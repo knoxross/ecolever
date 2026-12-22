@@ -41,18 +41,19 @@
       "allowTerms": [],
       "sourceLabel": "지마당 창간 이벤트"
     },
-    "shop-ad-ecolever": {
-      "about": "지마당 '동네 가게 맛보기 영상' 시범(12/22 대표님). 예시 가게는 같은 회사 에코레버. 이 사진 6장과 이름만 허용, '광고' 표시 필수. 실제 가게는 가게마다 예외를 따로 추가(사장님 동의서 받은 뒤).",
-      "allowAssets": [
-        "assets/ecolever/photo/blog-224427148917-03.jpg",
-        "assets/ecolever/photo/blog-224404699142-07.jpg",
-        "assets/ecolever/photo/blog-224466104854-10.png",
-        "assets/ecolever/photo/2color-stripe.jpg",
-        "assets/ecolever/photo/blog-224427148917-07.jpg",
-        "assets/ecolever/photo/1color-eco-flat.jpg"
+    "own-brand": {
+      "about": "자사 브랜드 에코레버((주)알앤케이그린월드)는 지마당 영상에 그냥 넣어도 됨(대표님 12/22 \"자사브랜드니까 그냥 넣어\"). 에코레버 사진·이름 허용. 대표님 얼굴이 나오는 촬영 영상·모델 사진은 제외(지마당 CLAUDE.md: 지마당에 김국화 출연 안 함). '광고' 표시는 법(표시광고법·신문법)상 그대로 필수.",
+      "allowDirs": [
+        "assets/ecolever/"
+      ],
+      "denyDirs": [
+        "assets/ecolever/footage/",
+        "assets/ecolever/model/"
       ],
       "allowTerms": [
-        "에코레버"
+        "에코레버",
+        "ECOLEVER",
+        "ecolever"
       ],
       "requireAd": true,
       "sourceLabel": "광고"
