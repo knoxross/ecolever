@@ -40,6 +40,22 @@
       ],
       "allowTerms": [],
       "sourceLabel": "지마당 창간 이벤트"
+    },
+    "shop-ad-ecolever": {
+      "about": "지마당 '동네 가게 맛보기 영상' 시범(12/22 대표님). 예시 가게는 같은 회사 에코레버. 이 사진 6장과 이름만 허용, '광고' 표시 필수. 실제 가게는 가게마다 예외를 따로 추가(사장님 동의서 받은 뒤).",
+      "allowAssets": [
+        "assets/ecolever/photo/blog-224427148917-03.jpg",
+        "assets/ecolever/photo/blog-224404699142-07.jpg",
+        "assets/ecolever/photo/blog-224466104854-10.png",
+        "assets/ecolever/photo/2color-stripe.jpg",
+        "assets/ecolever/photo/blog-224427148917-07.jpg",
+        "assets/ecolever/photo/1color-eco-flat.jpg"
+      ],
+      "allowTerms": [
+        "에코레버"
+      ],
+      "requireAd": true,
+      "sourceLabel": "광고"
     }
   },
   "forbidden": [

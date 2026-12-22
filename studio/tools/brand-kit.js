@@ -36,6 +36,8 @@ function checkSpec(spec) {
   const ex = fixed.event && kit.exceptions && kit.exceptions[fixed.event];
   if (fixed.event && !ex) errors.push(`이 브랜드에 없는 예외 행사: '${fixed.event}'`);
   const allowAssets = new Set((ex && ex.allowAssets) || []);
+  const allowTerms = new Set((ex && ex.allowTerms) || []);   // 예외 행사에서만 허용하는 다른 브랜드 이름(예: 광고주 가게 이름)
+  if (ex && ex.requireAd && !fixed.ad) errors.push(`'${fixed.event}' 영상은 '광고' 표시("ad")가 있어야 합니다`);
   const others = Object.values(kits).filter(k => k.brand !== kit.brand);
 
   // 1) 그림·영상 파일: 이 브랜드 폴더 것만
@@ -66,7 +68,7 @@ function checkSpec(spec) {
   for (const k of ['title', 'description', 'link', 'source']) if (up[k]) texts.push([`upload.${k}`, up[k]]);
   (up.hashtags || []).forEach(t => texts.push(['upload.hashtags', t]));
   for (const [where, t] of texts) {
-    for (const o of others) for (const w of o.terms || []) if (has(t, w)) errors.push(`다른 브랜드(${o.name}) 표현 '${w}' — ${where}: "${String(t).slice(0, 40)}"`);
+    for (const o of others) for (const w of o.terms || []) if (!allowTerms.has(w) && has(t, w)) errors.push(`다른 브랜드(${o.name}) 표현 '${w}' — ${where}: "${String(t).slice(0, 40)}"`);
     for (const w of kit.forbidden || []) if (has(t, w)) errors.push(`금지 표현 '${w}' — ${where}`);
     // 문맥 금지(정규식): 예) '가방'은 제품 이름으로 쓸 때만 막고 "손님 가방 안에" 같은 일반 명사는 통과 (E-11, 총괄 12/7)
     for (const fp of kit.forbidden_patterns || []) { let re; try { re = new RegExp(fp.re, 'i'); } catch (e) { continue; } const m = String(t).match(re); if (m) errors.push(`금지 표현 '${m[0]}'(${fp.why || fp.re}) — ${where}`); }

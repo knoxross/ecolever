@@ -1,0 +1,185 @@
+{
+ "brand": "gmadang",
+ "topic": "[지마당 맛보기 영상 시범] 동네 가게 소개 — 예시 가게: 에코레버(같은 회사)",
+ "trend": "동네 가게 소개 · 질문 훅 · 3막 · 얼굴 없음",
+ "source": "정본 10-에코레버 사양(40×37cm·FITI 혼용률·50개부터) · 실물 사진(대표님 촬영, 얼굴 없음)",
+ "look": "natural",
+ "creative": false,
+ "story": true,
+ "emoji": false,
+ "loudness": -14,
+ "ad": "광고",
+ "ai_use": "목소리 — AI 남·여 목소리(Chatterbox, 목소리 견본은 Supertonic 3 합성음). 사진은 실물, AI 그림 없음",
+ "outro": "지마당 동네 가게 소개",
+ "outro_sub": "맛보기 시범 · 사장님 가게도 한 편 무료로",
+ "card": {
+  "bg": [
+   "#1E5A37",
+   "#1E5A37"
+  ],
+  "bgStyle": "solid",
+  "color": "#FFFFFF"
+ },
+ "logo": {
+  "image": "../../assets/gmadang/icon-192.png",
+  "pos": "tr",
+  "size": 0.08
+ },
+ "endcard": {
+  "image": "../../assets/gmadang/og.png",
+  "text": "gmadang.com",
+  "size": 0.2
+ },
+ "music": {
+  "style": "calm",
+  "meter": "4/4",
+  "bpm": 88,
+  "seed": 12221,
+  "volume": 0.45
+ },
+ "scenes": [
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "동작구에\n에코백 회사가?",
+   "image": "../../assets/ecolever/photo/blog-224427148917-03.jpg",
+   "motion": "zoomIn",
+   "duration": 3.4,
+   "energy": 1,
+   "act": 1
+  },
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "크림 줄무늬 1칼라",
+   "image": "../../assets/ecolever/photo/blog-224404699142-07.jpg",
+   "motion": "zoomOut",
+   "duration": 2.7,
+   "energy": 2,
+   "act": 2
+  },
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "그레이·크림 2칼라",
+   "image": "../../assets/ecolever/photo/blog-224466104854-10.png",
+   "motion": "zoomIn",
+   "duration": 2.7,
+   "energy": 2,
+   "act": 2
+  },
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "면에 황마를 더한 원단",
+   "image": "../../assets/ecolever/photo/2color-stripe.jpg",
+   "motion": "zoomOut",
+   "duration": 2.7,
+   "energy": 2,
+   "act": 2,
+   "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)"
+  },
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "걸어 두고 매일 드는 에코백",
+   "image": "../../assets/ecolever/photo/blog-224427148917-07.jpg",
+   "motion": "zoomIn",
+   "duration": 2.7,
+   "energy": 2,
+   "act": 2
+  },
+  {
+   "fit": "cover",
+   "font": "sans",
+   "textBg": true,
+   "fontSize": 60,
+   "textPos": "bottom",
+   "textAnim": "soft",
+   "transition": "fade",
+   "textBox": {
+    "opacity": 0.88,
+    "style": "gradient"
+   },
+   "transDur": 0.4,
+   "motionAmt": 0.04,
+   "text": "50개부터\n문의하면 그날 견적",
+   "image": "../../assets/ecolever/photo/1color-eco-flat.jpg",
+   "motion": "zoomOut",
+   "duration": 3.0,
+   "energy": 3,
+   "act": 3,
+   "sub": "에코레버 · 서울 동작구"
+  }
+ ],
+ "upload": {
+  "title": "[시범·게시 안 함] 지마당 맛보기 영상 — 동작구 에코백 회사",
+  "hashtags": [
+   "지마당",
+   "동작구",
+   "동네가게",
+   "우리동네"
+  ],
+  "link": "https://www.gmadang.com/?src=video-1222",
+  "source": "실물 사진 · AI 목소리(Chatterbox) · 음악: 영상뚝딱 자체 작곡 · 광고(예시 가게는 같은 회사 에코레버)"
+ },
+ "outputs": [
+  "shorts"
+ ],
+ "event": "shop-ad-ecolever"
+}
