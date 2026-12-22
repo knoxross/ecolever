@@ -55,9 +55,13 @@
    "text": "동작구에\n에코백 회사가?",
    "image": "../../assets/ecolever/photo/blog-224427148917-03.jpg",
    "motion": "zoomIn",
-   "duration": 3.4,
+   "duration": 3.409,
    "energy": 1,
-   "act": 1
+   "act": 1,
+   "wordSync": {
+    "from": 0.3,
+    "to": 2.64
+   }
   },
   {
    "fit": "cover",
@@ -76,9 +80,13 @@
    "text": "크림 줄무늬 1칼라",
    "image": "../../assets/ecolever/photo/blog-224404699142-07.jpg",
    "motion": "zoomOut",
-   "duration": 2.7,
+   "duration": 2.045,
    "energy": 2,
-   "act": 2
+   "act": 2,
+   "wordSync": {
+    "from": 0,
+    "to": 1.5
+   }
   },
   {
    "fit": "cover",
@@ -97,9 +105,13 @@
    "text": "그레이·크림 2칼라",
    "image": "../../assets/ecolever/photo/blog-224466104854-10.png",
    "motion": "zoomIn",
-   "duration": 2.7,
+   "duration": 2.727,
    "energy": 2,
-   "act": 2
+   "act": 2,
+   "wordSync": {
+    "from": 0,
+    "to": 2.53
+   }
   },
   {
    "fit": "cover",
@@ -118,10 +130,14 @@
    "text": "면에 황마를 더한 원단",
    "image": "../../assets/ecolever/photo/2color-stripe.jpg",
    "motion": "zoomOut",
-   "duration": 2.7,
+   "duration": 2.727,
    "energy": 2,
    "act": 2,
-   "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)"
+   "sub": "면 85.2 · 황마 10.9 · 레이온 3.9 (FITI 시험성적서)",
+   "wordSync": {
+    "from": 0.25,
+    "to": 2.38
+   }
   },
   {
    "fit": "cover",
@@ -140,9 +156,13 @@
    "text": "걸어 두고 매일 드는 에코백",
    "image": "../../assets/ecolever/photo/blog-224427148917-07.jpg",
    "motion": "zoomIn",
-   "duration": 2.7,
+   "duration": 2.727,
    "energy": 2,
-   "act": 2
+   "act": 2,
+   "wordSync": {
+    "from": 0.1,
+    "to": 2.18
+   }
   },
   {
    "fit": "cover",
@@ -161,10 +181,14 @@
    "text": "50개부터\n문의하면 그날 견적",
    "image": "../../assets/ecolever/photo/1color-eco-flat.jpg",
    "motion": "zoomOut",
-   "duration": 3.0,
+   "duration": 4.091,
    "energy": 3,
    "act": 3,
-   "sub": "에코레버 · 서울 동작구"
+   "sub": "에코레버 · 서울 동작구",
+   "wordSync": {
+    "from": 0.21,
+    "to": 2.63
+   }
   }
  ],
  "upload": {
@@ -181,5 +205,6 @@
  "outputs": [
   "shorts"
  ],
- "event": "shop-ad-ecolever"
+ "event": "shop-ad-ecolever",
+ "aiVoice": "AI 목소리 · 실제 사람 아님"
 }
